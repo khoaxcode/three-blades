@@ -5,14 +5,34 @@ extends CharacterBody3D
 
 @onready var sprite: AnimatedSprite3D = $AnimatedSprite3D
 
-# Lưu hướng nhìn cuối cùng (front / back / side)
+# Lưu hướng nhìn cuối cùng (front / back / side) và vị trí trại ban đầu
 var _facing: String = "front"
+var _camp_spawn: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
 	# Hỗ trợ leo dốc/bậc thang mượt và bám mặt đất ổn định khi xuống dốc
 	floor_max_angle = deg_to_rad(52.0)
 	floor_snap_length = 0.25
+	_camp_spawn = global_position
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Nhấn R để quay ngay về vị trí trại lửa
+	var pressed_r := event.is_action_pressed("return_camp")
+	if not pressed_r and event is InputEventKey:
+		var key_ev := event as InputEventKey
+		pressed_r = key_ev.pressed and not key_ev.echo and key_ev.physical_keycode == KEY_R
+	if pressed_r:
+		return_to_camp()
+
+
+func return_to_camp() -> void:
+	global_position = _camp_spawn
+	velocity = Vector3.ZERO
+	_facing = "front"
+	sprite.flip_h = false
+	_play_if_needed("idle_front")
 
 
 func _physics_process(delta: float) -> void:

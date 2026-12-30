@@ -329,7 +329,7 @@ surface_material_override/0 = ExtResource("8_rock_mat")
 shape = SubResource("BoxShape3D_rock2")
 
 [node name="Rock3" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.5, -1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 1.5, -0.5)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Rock3"]
 mesh = ExtResource("11_rock3")
@@ -382,7 +382,7 @@ flip_x = true
 shade_shift = -0.04
 
 [node name="Tree3" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.04, 0, 0, 0, 1.04, 0, 0, 0, 1.04, 8.5, 3, -7.2)
+transform = Transform3D(1.04, 0, 0, 0, 1.04, 0, 0, 0, 1.04, 10, 3, -7.2)
 shade_shift = 0.03
 
 [node name="Tree4" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
@@ -391,14 +391,14 @@ flip_x = true
 shade_shift = -0.03
 
 [node name="Tree5" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.12, 0, 0, 0, 1.12, 0, 0, 0, 1.12, 12.5, 2, 1.5)
+transform = Transform3D(1.12, 0, 0, 0, 1.12, 0, 0, 0, 1.12, 13.8, 2, 1.5)
 flip_x = true
 shade_shift = 0.02
 
 [node name="Landmarks" type="Node3D" parent="."]
 
 [node name="TitanHead" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(0.84, 0, 0, 0, 0.84, 0, 0, 0, 0.84, -2.8, 0.25, 1.2)
+transform = Transform3D(0.84, 0, 0, 0, 0.84, 0, 0, 0, 0.84, -3.4, 0.96, 0.1)
 
 [node name="Sprite3D" type="Sprite3D" parent="Landmarks/TitanHead"]
 cast_shadow = 2
@@ -418,12 +418,12 @@ shape = SubResource("BoxShape3D_titan")
 [node name="BaseRocks" type="Node3D" parent="Landmarks"]
 
 [node name="SmallRock1" type="MeshInstance3D" parent="Landmarks/BaseRocks"]
-transform = Transform3D(0.46, 0, 0.14, 0, 0.36, 0, -0.14, 0, 0.46, -5.0, 1.18, 1.6)
+transform = Transform3D(0.46, 0, 0.14, 0, 0.36, 0, -0.14, 0, 0.46, -5.7, 1.18, 0.55)
 mesh = ExtResource("9_rock1")
 surface_material_override/0 = ExtResource("8_rock_mat")
 
 [node name="SmallRock2" type="MeshInstance3D" parent="Landmarks/BaseRocks"]
-transform = Transform3D(0.42, 0, -0.18, 0, 0.34, 0, 0.18, 0, 0.42, -0.6, 1.18, 1.7)
+transform = Transform3D(0.42, 0, -0.18, 0, 0.34, 0, 0.18, 0, 0.42, -1.1, 1.18, 0.65)
 mesh = ExtResource("11_rock3")
 surface_material_override/0 = ExtResource("8_rock_mat")
 
@@ -488,7 +488,7 @@ shape = SubResource("CylinderShape3D_barrel")
 [node name="FallenPillars" type="Node3D" parent="Landmarks"]
 
 [node name="Pillar1" type="StaticBody3D" parent="Landmarks/FallenPillars"]
-transform = Transform3D(0.896605, -0.062697, 0.438371, 0.069756, 0.997564, 0, -0.437303, 0.030579, 0.898794, -6.3, 1.24, 0.7)
+transform = Transform3D(0.896605, -0.062697, 0.438371, 0.069756, 0.997564, 0, -0.437303, 0.030579, 0.898794, -6.9, 1.24, 0.5)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/FallenPillars/Pillar1"]
 mesh = ExtResource("22_pillar_long")
@@ -498,7 +498,7 @@ surface_material_override/0 = ExtResource("8_rock_mat")
 shape = SubResource("BoxShape3D_pillar_long")
 
 [node name="Pillar2" type="StaticBody3D" parent="Landmarks/FallenPillars"]
-transform = Transform3D(0.785012, 0.06868, -0.615661, -0.087156, 0.996195, 0, 0.613319, 0.053658, 0.788011, 1.2, 1.22, 1.8)
+transform = Transform3D(0.785012, 0.06868, -0.615661, -0.087156, 0.996195, 0, 0.613319, 0.053658, 0.788011, 0.5, 1.22, 1.0)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/FallenPillars/Pillar2"]
 mesh = ExtResource("23_pillar_short")

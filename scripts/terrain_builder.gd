@@ -85,7 +85,6 @@ var _terrain_mesh_inst: MeshInstance3D
 var _terrain_body: StaticBody3D
 var _terrain_col: CollisionShape3D
 var _walls_body: StaticBody3D
-var _walls_col: CollisionShape3D
 var _sea_mesh_inst: MeshInstance3D
 var _tufts_mm: MultiMeshInstance3D
 
@@ -138,12 +137,6 @@ func _ensure_generated_nodes() -> void:
 		_walls_body = StaticBody3D.new()
 		_walls_body.name = "InvisibleWalls"
 		add_child(_walls_body)
-
-	_walls_col = _walls_body.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if not _walls_col:
-		_walls_col = CollisionShape3D.new()
-		_walls_col.name = "CollisionShape3D"
-		_walls_body.add_child(_walls_col)
 
 	_sea_mesh_inst = get_node_or_null("SeaMesh") as MeshInstance3D
 	if not _sea_mesh_inst:
@@ -763,7 +756,6 @@ func _build_geometry_and_collision() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	var col_faces := PackedVector3Array()
-	var wall_faces := PackedVector3Array()
 	var tuft_xforms: Array[Transform3D] = []
 
 	# Danh sách các đoạn vách đá & mép cỏ để tính pháp tuyến đỉnh chung, khép kín tuyệt đối các góc
@@ -792,7 +784,7 @@ func _build_geometry_and_collision() -> void:
 				for dz in range(SUB + 1):
 					for dx in range(SUB + 1):
 						ramp_verts[Vector2i(sx0 + dx, sz0 + dz)] = true
-				_emit_ramp_cell(st, col_faces, wall_faces, c, r, cliff_bottom_sea)
+				_emit_ramp_cell(st, col_faces, c, r, cliff_bottom_sea)
 				continue
 
 			var h := _cell_height[idx]
@@ -802,7 +794,20 @@ func _build_geometry_and_collision() -> void:
 				for dx in range(SUB + 1):
 					anchored_levels[Vector3i(sx0 + dx, sz0 + dz, y_key)] = true
 
-			# Mặt trên chia 2x2 ô phụ dùng tọa độ đã rung đỉnh
+			# Va chạm mặt đất dùng tọa độ lưới chuẩn (không rung đỉnh để tuyệt đối không hở khe)
+			var gx0 := origin_x + float(c) * cell_size
+			var gx1 := gx0 + cell_size
+			var gz0 := origin_z + float(r) * cell_size
+			var gz1 := gz0 + cell_size
+			_add_quad_col(
+				col_faces,
+				Vector3(gx0, y_top, gz0),
+				Vector3(gx1, y_top, gz0),
+				Vector3(gx1, y_top, gz1),
+				Vector3(gx0, y_top, gz1)
+			)
+
+			# Mặt trên hiển thị chia 2x2 ô phụ dùng tọa độ đã rung đỉnh
 			for dz in range(SUB):
 				for dx in range(SUB):
 					var p00 := _get_sub_xz(sx0 + dx, sz0 + dz)
@@ -814,7 +819,6 @@ func _build_geometry_and_collision() -> void:
 					var v2 := Vector3(p11.x, y_top, p11.y)
 					var v3 := Vector3(p01.x, y_top, p01.y)
 					_add_quad_visual(st, v0, v1, v2, v3, Vector3.UP, Color(1.0, 0.0, 0.0, 1.0))
-					_add_quad_col(col_faces, v0, v1, v2, v3)
 
 			# Kiểm tra 4 cạnh của ô để dựng vách đá, mép cỏ nhô, cỏ rủ và tường vô hình
 			var sides := [
@@ -831,22 +835,15 @@ func _build_geometry_and_collision() -> void:
 				var ntype := CELL_SEA if out_of_map else _cell_type[_idx(nc, nr)]
 
 				# Xác định xem cạnh này có phải vách rơi xuống hay không
-				var needs_wall := false
 				var needs_cliff := false
 				var is_sea_drop := false
 
-				if out_of_map:
-					needs_wall = true
-					needs_cliff = true
-					is_sea_drop = true
-				elif ntype == CELL_SEA:
-					needs_wall = true
+				if out_of_map or ntype == CELL_SEA:
 					needs_cliff = true
 					is_sea_drop = true
 				elif ntype == CELL_LAND or ntype == CELL_PATH:
 					var ny := float(_cell_height[_idx(nc, nr)]) * tier_height
 					if ny < y_top - 0.05:
-						needs_wall = true
 						needs_cliff = true
 				elif ntype == CELL_RAMP:
 					# Kiểm tra mép dốc ở cạnh tiếp giáp xem có thấp hơn ô hiện tại không
@@ -855,11 +852,37 @@ func _build_geometry_and_collision() -> void:
 					var min_ry := minf(edge_pair.x, edge_pair.y)
 					if min_ry < y_top - 0.05:
 						needs_cliff = true
-					if min_ry < y_top - 0.35:
-						needs_wall = true
 
-				if not needs_cliff and not needs_wall:
+				if not needs_cliff:
 					continue
+
+				# Va chạm vách đá phẳng theo tọa độ lưới chuẩn (không rung đỉnh)
+				var g_col_bot := cliff_bottom_sea
+				if not is_sea_drop and (ntype == CELL_LAND or ntype == CELL_PATH):
+					g_col_bot = float(_cell_height[_idx(nc, nr)]) * tier_height
+				var gp0 := Vector2(origin_x + float(side.s0.x) * (cell_size / float(SUB)), origin_z + float(side.s0.y) * (cell_size / float(SUB)))
+				var gp1 := Vector2(
+					origin_x + float(side.s0.x + side.step.x * SUB) * (cell_size / float(SUB)),
+					origin_z + float(side.s0.y + side.step.y * SUB) * (cell_size / float(SUB))
+				)
+				if ntype == CELL_RAMP:
+					var rinfo_c: Dictionary = _ramp_info[_idx(nc, nr)]
+					var ep_c := _ramp_shared_edge_heights(rinfo_c, side.dc, side.dr)
+					_add_quad_col(
+						col_faces,
+						Vector3(gp0.x, y_top, gp0.y),
+						Vector3(gp1.x, y_top, gp1.y),
+						Vector3(gp1.x, ep_c.y, gp1.y),
+						Vector3(gp0.x, ep_c.x, gp0.y)
+					)
+				else:
+					_add_quad_col(
+						col_faces,
+						Vector3(gp0.x, y_top, gp0.y),
+						Vector3(gp1.x, y_top, gp1.y),
+						Vector3(gp1.x, g_col_bot, gp1.y),
+						Vector3(gp0.x, g_col_bot, gp0.y)
+					)
 
 				for k in range(SUB):
 					var sv0: Vector2i = side.s0 + side.step * k
@@ -868,12 +891,6 @@ func _build_geometry_and_collision() -> void:
 					var p1 := _get_sub_xz(sv1.x, sv1.y)
 					var edge_vec := p1 - p0
 					var out_n := Vector3(-edge_vec.y, 0.0, edge_vec.x).normalized()
-
-					if needs_wall:
-						_emit_invisible_wall_seg(wall_faces, p0, p1, y_top)
-
-					if not needs_cliff:
-						continue
 
 					var y_bot0 := cliff_bottom_sea
 					var y_bot1 := cliff_bottom_sea
@@ -926,7 +943,7 @@ func _build_geometry_and_collision() -> void:
 	# Dựng toàn bộ vách đá dùng pháp tuyến đỉnh chung để không bao giờ hở khe góc
 	for seg in cliff_segments:
 		_emit_craggy_cliff_seg(
-			st, col_faces,
+			st,
 			seg.sv0, seg.sv1, seg.p0, seg.p1, seg.out_n,
 			seg.y_top, seg.y_bot0, seg.y_bot1, seg.is_sea_drop,
 			wall_normals, anchored_levels, ramp_verts
@@ -941,16 +958,13 @@ func _build_geometry_and_collision() -> void:
 		mesh.surface_set_material(0, _runtime_terrain_mat)
 	_terrain_mesh_inst.mesh = mesh
 
-	# Xuất va chạm địa hình
+	# Xuất va chạm địa hình chuẩn lưới (không bị hở do rung đỉnh)
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(col_faces)
 	_terrain_col.shape = shape
 
-	# Xuất tường vô hình chống rơi khỏi vách
-	var wall_shape := ConcavePolygonShape3D.new()
-	wall_shape.backface_collision = true
-	wall_shape.set_faces(wall_faces)
-	_walls_col.shape = wall_shape
+	# Xuất tường vô hình dạng khối hộp đặc (BoxShape3D) chặn kín mọi mép chênh độ cao trừ lối cầu thang
+	_build_invisible_wall_boxes()
 
 	# Xuất MultiMesh cỏ rủ & cỏ viền mép vách
 	_populate_cliff_tufts(tuft_xforms)
@@ -974,7 +988,6 @@ func _ramp_shared_edge_heights(rinfo: Dictionary, dc: int, dr: int) -> Vector2:
 func _emit_ramp_cell(
 	st: SurfaceTool,
 	col_faces: PackedVector3Array,
-	wall_faces: PackedVector3Array,
 	c: int,
 	r: int,
 	cliff_bottom_sea: float
@@ -992,8 +1005,18 @@ func _emit_ramp_cell(
 	var v_se := Vector3(p_se.x, info.y_se, p_se.y)
 	var v_sw := Vector3(p_sw.x, info.y_sw, p_sw.y)
 
-	# Va chạm dốc phẳng mượt để nhân vật đi lên xuống không bị khựng
-	_add_quad_col(col_faces, v_nw, v_ne, v_se, v_sw)
+	# Va chạm dốc phẳng mượt theo tọa độ lưới chuẩn (không rung đỉnh)
+	var gx0 := origin_x + float(c) * cell_size
+	var gx1 := gx0 + cell_size
+	var gz0 := origin_z + float(r) * cell_size
+	var gz1 := gz0 + cell_size
+	_add_quad_col(
+		col_faces,
+		Vector3(gx0, info.y_nw, gz0),
+		Vector3(gx1, info.y_ne, gz0),
+		Vector3(gx1, info.y_se, gz1),
+		Vector3(gx0, info.y_sw, gz1)
+	)
 
 	# Hình khối hiển thị: bậc thang đá/đất hoặc mặt dốc trơn
 	var dir_x: int = info.dir_x
@@ -1126,13 +1149,9 @@ func _emit_ramp_cell(
 			_add_quad_visual(st, vt0, vt1, vb1, vb0, out_n, Color(0.88, 0.0, 0.0, 1.0))
 			_add_quad_col(col_faces, vt0, vt1, vb1, vb0)
 
-		if is_sea or maxf(s.y0, s.y1) - minf(ny0, ny1) > 0.35:
-			_emit_invisible_wall_seg(wall_faces, s.p0, s.p1, maxf(s.y0, s.y1))
-
 
 func _emit_craggy_cliff_seg(
 	st: SurfaceTool,
-	col_faces: PackedVector3Array,
 	sv0: Vector2i,
 	sv1: Vector2i,
 	p0: Vector2,
@@ -1149,12 +1168,8 @@ func _emit_craggy_cliff_seg(
 	var max_drop := y_top - minf(y_bot0, y_bot1)
 	var v_steps := maxi(2, int(round(max_drop * 2.0)))
 
-	# Va chạm vách đá phẳng gọn theo đường đỉnh để giữ physics nhẹ và chuẩn
 	var ct0 := Vector3(p0.x, y_top, p0.y)
 	var ct1 := Vector3(p1.x, y_top, p1.y)
-	var cb1 := Vector3(p1.x, y_bot1, p1.y)
-	var cb0 := Vector3(p0.x, y_bot0, p0.y)
-	_add_quad_col(col_faces, ct0, ct1, cb1, cb0)
 
 	# Dùng pháp tuyến đỉnh chung để mọi góc vách tiếp giáp khép kín hoàn toàn, không hở khe
 	var wn0: Vector3 = wall_normals.get(sv0, out_n)
@@ -1320,14 +1335,111 @@ func _populate_cliff_tufts(xforms: Array[Transform3D]) -> void:
 	_tufts_mm.multimesh = mm
 
 
-func _emit_invisible_wall_seg(wall_faces: PackedVector3Array, p0: Vector2, p1: Vector2, y_top: float) -> void:
-	var y_lo := y_top - 0.1
-	var y_hi := y_top + 2.6
-	var v0 := Vector3(p0.x, y_hi, p0.y)
-	var v1 := Vector3(p1.x, y_hi, p1.y)
-	var v2 := Vector3(p1.x, y_lo, p1.y)
-	var v3 := Vector3(p0.x, y_lo, p0.y)
-	_add_quad_col(wall_faces, v0, v1, v2, v3)
+func is_edge_passable(c1: int, r1: int, c2: int, r2: int) -> bool:
+	# Chỉ cho phép đi qua cạnh giữa 2 ô cùng độ cao hoặc đúng đầu lên/xuống của cầu thang R
+	if not _in_bounds(c1, r1) or not _in_bounds(c2, r2):
+		return false
+	var dc := c2 - c1
+	var dr := r2 - r1
+	if absi(dc) + absi(dr) != 1:
+		return false
+
+	var i1 := _idx(c1, r1)
+	var i2 := _idx(c2, r2)
+	var t1 := _cell_type[i1]
+	var t2 := _cell_type[i2]
+	if t1 == CELL_SEA or t2 == CELL_SEA:
+		return false
+
+	if (t1 == CELL_LAND or t1 == CELL_PATH) and (t2 == CELL_LAND or t2 == CELL_PATH):
+		return _cell_height[i1] == _cell_height[i2]
+
+	if t1 == CELL_RAMP and t2 == CELL_RAMP:
+		var r1_info: Dictionary = _ramp_info[i1]
+		var r2_info: Dictionary = _ramp_info[i2]
+		var e1 := _ramp_shared_edge_heights(r2_info, dc, dr)
+		var e2 := _ramp_shared_edge_heights(r1_info, -dc, -dr)
+		# Hai cạnh tiếp giáp ngược chiều nhau nên đảo cặp điểm khi so sánh
+		return absf(e1.x - e2.y) <= 0.05 and absf(e1.y - e2.x) <= 0.05
+
+	# Một bên là cầu thang R, bên kia là mặt đất/đường phẳng
+	var ramp_idx := i1 if t1 == CELL_RAMP else i2
+	var land_idx := i2 if t1 == CELL_RAMP else i1
+	var dir_to_land := Vector2i(dc, dr) if t1 == CELL_RAMP else Vector2i(-dc, -dr)
+	var rinfo: Dictionary = _ramp_info[ramp_idx]
+	var climb := Vector2i(rinfo.dir_x, rinfo.dir_z)
+	if dir_to_land != climb and dir_to_land != -climb:
+		return false
+	var land_y := float(_cell_height[land_idx]) * tier_height
+	var ep := _ramp_shared_edge_heights(rinfo, -dir_to_land.x, -dir_to_land.y)
+	return absf(ep.x - land_y) <= 0.05 and absf(ep.y - land_y) <= 0.05
+
+
+func _edge_needs_wall(c1: int, r1: int, c2: int, r2: int) -> bool:
+	var w1 := _in_bounds(c1, r1) and _cell_type[_idx(c1, r1)] != CELL_SEA
+	var w2 := _in_bounds(c2, r2) and _cell_type[_idx(c2, r2)] != CELL_SEA
+	if not w1 and not w2:
+		return false
+	return not is_edge_passable(c1, r1, c2, r2)
+
+
+func _build_invisible_wall_boxes() -> void:
+	# Xóa các khối tường cũ trước khi dựng mới
+	for child in _walls_body.get_children():
+		_walls_body.remove_child(child)
+		child.queue_free()
+
+	# Dựng các khối BoxShape3D đặc, dày 0.26 m và chồng mép góc 0.13 m để tuyệt đối không hở khe
+	const WALL_THICK: float = 0.26
+	var y_bot := sea_level - 2.0
+	var y_top := 3.0 * tier_height + 4.0
+	var wall_h := y_top - y_bot
+	var wall_cy := (y_bot + y_top) * 0.5
+	var box_idx := 0
+
+	# 1. Các cạnh ngang (giữa hàng r-1 và hàng r)
+	for r in range(grid_h + 1):
+		var c := 0
+		while c < grid_w:
+			if not _edge_needs_wall(c, r - 1, c, r):
+				c += 1
+				continue
+			var c_start := c
+			while c < grid_w and _edge_needs_wall(c, r - 1, c, r):
+				c += 1
+			var c_end := c - 1
+			var len_x := float(c_end - c_start + 1) * cell_size + WALL_THICK
+			var cx := origin_x + float(c_start + c_end + 1) * 0.5 * cell_size
+			var cz := origin_z + float(r) * cell_size
+			_add_wall_box(box_idx, Vector3(cx, wall_cy, cz), Vector3(len_x, wall_h, WALL_THICK))
+			box_idx += 1
+
+	# 2. Các cạnh dọc (giữa cột c-1 và cột c)
+	for c in range(grid_w + 1):
+		var r := 0
+		while r < grid_h:
+			if not _edge_needs_wall(c - 1, r, c, r):
+				r += 1
+				continue
+			var r_start := r
+			while r < grid_h and _edge_needs_wall(c - 1, r, c, r):
+				r += 1
+			var r_end := r - 1
+			var len_z := float(r_end - r_start + 1) * cell_size + WALL_THICK
+			var cx := origin_x + float(c) * cell_size
+			var cz := origin_z + float(r_start + r_end + 1) * 0.5 * cell_size
+			_add_wall_box(box_idx, Vector3(cx, wall_cy, cz), Vector3(WALL_THICK, wall_h, len_z))
+			box_idx += 1
+
+
+func _add_wall_box(index: int, pos: Vector3, size: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	cs.name = "Wall_%d" % index
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	cs.position = pos
+	_walls_body.add_child(cs)
 
 
 func _build_sea_mesh() -> void:
@@ -1422,6 +1534,25 @@ func has_terrain_data() -> bool:
 
 func get_world_bounds() -> Rect2:
 	return Rect2(origin_x, origin_z, float(grid_w) * cell_size, float(grid_h) * cell_size)
+
+
+func get_cell_coords(world_x: float, world_z: float) -> Vector2i:
+	return Vector2i(
+		int(floor((world_x - origin_x) / cell_size)),
+		int(floor((world_z - origin_z) / cell_size))
+	)
+
+
+func get_cell_height_at_grid(c: int, r: int) -> int:
+	if not _in_bounds(c, r):
+		return -1
+	return _cell_height[_idx(c, r)]
+
+
+func get_cell_type_at_grid(c: int, r: int) -> int:
+	if not _in_bounds(c, r):
+		return CELL_SEA
+	return _cell_type[_idx(c, r)]
 
 
 func get_cell_type_at(world_x: float, world_z: float) -> int:
