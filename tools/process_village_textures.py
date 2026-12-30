@@ -91,11 +91,11 @@ def harmonize_to_terrain(img: Image.Image, name: str, terrain_pal: list[tuple[in
         img = ImageEnhance.Contrast(img).enhance(1.15)
         img = ImageEnhance.Color(img).enhance(0.86)
     elif name == "wood":
-        img = ImageEnhance.Contrast(img).enhance(1.18)
-        img = ImageEnhance.Color(img).enhance(0.92)
+        img = ImageEnhance.Contrast(img).enhance(1.24)
+        img = ImageEnhance.Color(img).enhance(1.06)
     elif name == "stonewall":
-        img = ImageEnhance.Contrast(img).enhance(1.16)
-        img = ImageEnhance.Color(img).enhance(0.94)
+        img = ImageEnhance.Contrast(img).enhance(1.18)
+        img = ImageEnhance.Color(img).enhance(0.95)
 
     out = img.copy()
     px = out.load()
@@ -124,23 +124,23 @@ def harmonize_to_terrain(img: Image.Image, name: str, terrain_pal: list[tuple[in
                     b = int(min(255, b * 0.78))
                     blend = 0.24
             elif name == "wood":
-                # Gỗ sồi cũ trầm ấm neo theo dải nâu vách đá (cliff.png)
-                r = int(min(255, r * 1.08 + 5))
-                g = int(min(255, g * 1.03 + 3))
-                b = int(min(255, b * 0.96 + 2))
-                blend = 0.48
+                # Gỗ sồi ấm sáng hơn ~30% để các đường ghép ván và vân gỗ đọc rõ
+                r = int(min(255, r * 1.46 + 14))
+                g = int(min(255, g * 1.38 + 10))
+                b = int(min(255, b * 1.24 + 5))
+                blend = 0.24
             else:
-                # Tường đá & rêu neo trực tiếp theo rock.png và grass.png
+                # Tường đá nền sáng rõ hơn, vẫn giữ rêu xanh olive ăn nhập mặt cỏ
                 if g > r * 0.98 and g > b * 1.18:
-                    r = int(min(255, r * 0.86))
-                    g = int(min(255, g * 1.04))
-                    b = int(min(255, b * 0.82))
-                    blend = 0.65
+                    r = int(min(255, r * 0.96 + 4))
+                    g = int(min(255, g * 1.10 + 4))
+                    b = int(min(255, b * 0.88 + 2))
+                    blend = 0.50
                 else:
-                    r = int(min(255, r * 0.92))
-                    g = int(min(255, g * 0.91))
-                    b = int(min(255, b * 0.88))
-                    blend = 0.55
+                    r = int(min(255, r * 1.16 + 10))
+                    g = int(min(255, g * 1.14 + 9))
+                    b = int(min(255, b * 1.09 + 7))
+                    blend = 0.34
 
             tr, tg, tb = nearest_color((r, g, b), terrain_pal)
             nr = int(round(r + (tr - r) * blend))
@@ -182,7 +182,7 @@ def process_one(name: str, terrain_pal: list[tuple[int, int, int]]) -> None:
 def main() -> None:
     terrain_pal = load_terrain_palette()
     print(f"Loaded {len(terrain_pal)} shared terrain palette colors")
-    for name in ("roof", "wood", "plaster", "stonewall"):
+    for name in ("wood", "stonewall"):
         process_one(name, terrain_pal)
 
 

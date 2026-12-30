@@ -7,12 +7,12 @@
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/albedo_tex = ExtResource("2_tex")
-shader_parameter/tint = Color(0.94, 0.92, 0.88, 1)
+shader_parameter/tint = Color(0.98, 0.96, 0.92, 1)
 shader_parameter/tile_size = 2.0
 shader_parameter/mapping_mode = 2
-shader_parameter/base_height = 0.75
-shader_parameter/base_darken = 0.42
-shader_parameter/base_moss_strength = 0.65
-shader_parameter/base_dirt_strength = 0.55
+shader_parameter/base_height = 0.62
+shader_parameter/base_darken = 0.3
+shader_parameter/base_moss_strength = 0.6
+shader_parameter/base_dirt_strength = 0.48
 shader_parameter/moss_color = Color(0.24, 0.35, 0.13, 1)
 shader_parameter/dirt_color = Color(0.22, 0.17, 0.12, 1)

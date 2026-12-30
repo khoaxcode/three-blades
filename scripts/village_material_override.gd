@@ -7,6 +7,7 @@ extends Node3D
 @export var mat_rock_trim: Material
 @export var mat_plaster: Material
 @export var mat_wood: Material
+@export var mat_wood_door: Material
 @export var mat_wood_prop: Material
 @export var mat_roof: Material
 @export var mat_metal: Material
@@ -25,7 +26,7 @@ func apply_overrides() -> void:
 		"MI_RockTrim": mat_rock_trim,
 		"MI_Plaster": mat_plaster,
 		"MI_WoodTrim": mat_wood,
-		"MI_WoodTrim_Wear": mat_wood,
+		"MI_WoodTrim_Wear": mat_wood_door if mat_wood_door else mat_wood,
 		"MI_RoundTiles": mat_roof,
 		"MI_MetalOrnaments": mat_metal,
 		"MI_Vine": mat_vine,
