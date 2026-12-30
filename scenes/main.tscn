@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/camera_follow.gd" id="2_camera"]
@@ -6,56 +6,46 @@
 [ext_resource type="CameraAttributesPractical" path="res://scenes/hd2d_camera_attributes.tres" id="4_cam_attr"]
 [ext_resource type="Script" path="res://scripts/campfire_flicker.gd" id="5_campfire"]
 [ext_resource type="Shader" path="res://scripts/vignette.gdshader" id="6_vignette"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
-albedo_color = Color(0.25, 0.55, 0.25, 1)
+[ext_resource type="Material" path="res://scenes/terrain_material.tres" id="7_terrain_mat"]
+[ext_resource type="Material" path="res://scenes/rock_material.tres" id="8_rock_mat"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
-material = SubResource("StandardMaterial3D_floor")
+material = ExtResource("7_terrain_mat")
 size = Vector3(60, 0.2, 60)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(60, 0.2, 60)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_platform"]
-albedo_color = Color(0.55, 0.5, 0.42, 1)
-
 [sub_resource type="BoxMesh" id="BoxMesh_platform"]
-material = SubResource("StandardMaterial3D_platform")
+material = ExtResource("7_terrain_mat")
 size = Vector3(12, 2, 6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_platform"]
 size = Vector3(12, 2, 6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ramp"]
-albedo_color = Color(0.65, 0.58, 0.48, 1)
-
 [sub_resource type="BoxMesh" id="BoxMesh_ramp"]
-material = SubResource("StandardMaterial3D_ramp")
+material = ExtResource("7_terrain_mat")
 size = Vector3(3, 0.4, 4.6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ramp"]
 size = Vector3(3, 0.4, 4.6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rock"]
-albedo_color = Color(0.45, 0.47, 0.5, 1)
-
 [sub_resource type="BoxMesh" id="BoxMesh_rock1"]
-material = SubResource("StandardMaterial3D_rock")
+material = ExtResource("8_rock_mat")
 size = Vector3(1.4, 1.2, 1.4)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rock1"]
 size = Vector3(1.4, 1.2, 1.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_rock2"]
-material = SubResource("StandardMaterial3D_rock")
+material = ExtResource("8_rock_mat")
 size = Vector3(1.8, 1.5, 1.2)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rock2"]
 size = Vector3(1.8, 1.5, 1.2)
 
 [sub_resource type="BoxMesh" id="BoxMesh_rock3"]
-material = SubResource("StandardMaterial3D_rock")
+material = ExtResource("8_rock_mat")
 size = Vector3(1.2, 1, 1.6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rock3"]

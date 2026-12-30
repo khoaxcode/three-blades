@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://scripts/terrain_triplanar.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass.png" id="2_grass"]
+[ext_resource type="Texture2D" path="res://assets/textures/cliff.png" id="3_cliff"]
+[ext_resource type="Texture2D" path="res://assets/textures/path.png" id="4_path"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/base_color = Color(1, 1, 1, 1)
+shader_parameter/grass_tex = ExtResource("2_grass")
+shader_parameter/cliff_tex = ExtResource("3_cliff")
+shader_parameter/path_tex = ExtResource("4_path")
+shader_parameter/tile_size = 2.0
+shader_parameter/roughness_value = 0.92
+shader_parameter/grass_variation_scale = 0.11
+shader_parameter/grass_variation_strength = 0.12
+shader_parameter/path_width = 0.85
+shader_parameter/path_edge_noise = 0.22
