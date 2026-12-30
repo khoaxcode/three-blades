@@ -58,11 +58,12 @@ float sd_segment(vec2 p, vec2 a, vec2 b) {
 }
 
 float path_distance(vec2 p) {
-	// Đường uốn lượn từ lửa trại (2.4, 3.0) tới chân dốc (0.0, 0.0)
+	// Đường uốn lượn từ lửa trại (2.4, 3.0) tới chân dốc rồi tiếp tục leo lên đỉnh dốc
 	float d = sd_segment(p, vec2(2.4, 3.0), vec2(1.7, 2.3));
 	d = min(d, sd_segment(p, vec2(1.7, 2.3), vec2(1.85, 1.35)));
 	d = min(d, sd_segment(p, vec2(1.85, 1.35), vec2(0.8, 0.75)));
-	d = min(d, sd_segment(p, vec2(0.8, 0.75), vec2(0.0, -0.05)));
+	d = min(d, sd_segment(p, vec2(0.8, 0.75), vec2(0.0, 0.0)));
+	d = min(d, sd_segment(p, vec2(0.0, 0.0), vec2(0.0, -4.35)));
 	// Khoảng đất nhỏ quanh lửa trại
 	d = min(d, length(p - vec2(2.4, 3.0)) - 0.12);
 	return d;
@@ -107,12 +108,11 @@ void fragment() {
 	float val_shift = 1.0 + (n2 - 0.5) * 2.0 * grass_variation_strength;
 	grass_col *= mix(vec3(1.0), tint_shift, clamp(grass_variation_strength * 4.0, 0.0, 1.0)) * val_shift;
 
-	// Hòa trộn mềm, lởm chởm giữa đường đất và cỏ
+	// Hòa trộn mềm, lởm chởm giữa đường đất và cỏ (gồm cả mặt dốc đi lên)
 	float coarse_wobble = (fbm(pix_xz * 1.5 + vec2(3.1, 7.4)) - 0.5) * 2.0 * path_edge_noise;
 	float tuft_breakup = (value_noise(pix_xz * 7.5 + vec2(9.2, 2.8)) - 0.5) * 0.24;
 	float d_path = path_distance(pix_xz) + coarse_wobble + tuft_breakup;
-	float is_ground = 1.0 - smoothstep(0.18, 0.42, world_pos.y);
-	float path_mask = smoothstep(path_width + path_softness, path_width - path_softness, d_path) * is_ground;
+	float path_mask = smoothstep(path_width + path_softness, path_width - path_softness, d_path);
 
 	vec3 top_col = mix(grass_col, path_col, path_mask);
 
