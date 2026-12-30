@@ -15,6 +15,10 @@ uniform float gust_speed : hint_range(0.5, 6.0) = 2.0;
 uniform float layer_seed : hint_range(0.0, 20.0) = 1.0;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 
+// Tham số riêng từng cá thể để lật ngang và đổi nhẹ sắc độ mà không làm hỏng normal
+instance uniform float flip_x = 0.0;
+instance uniform float shade_shift = 0.0;
+
 varying vec3 inst_pos;
 
 float hash21(vec2 p) {
@@ -50,8 +54,11 @@ vec2 voronoi_cluster_id(vec2 px, float cell_size) {
 }
 
 void vertex() {
-	// Không biến dạng quad
+	// Không biến dạng quad; chỉ lật ngang UV nếu flip_x > 0.5
 	inst_pos = MODEL_MATRIX[3].xyz;
+	if (flip_x > 0.5) {
+		UV.x = 1.0 - UV.x;
+	}
 }
 
 void fragment() {
@@ -83,7 +90,7 @@ void fragment() {
 	}
 
 	vec4 tex = texture(albedo_tex, (sample_px + 0.5) / tex_size);
-	ALBEDO = tex.rgb * tint.rgb;
+	ALBEDO = tex.rgb * tint.rgb * (1.0 + shade_shift);
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = roughness_value;

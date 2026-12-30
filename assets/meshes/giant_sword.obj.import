@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bchyichaa8kni"
+path="res://.godot/imported/giant_sword.obj-860238d3fc6d537b52ddea0fc78d18bb.mesh"
+
+[deps]
+
+files=["res://.godot/imported/giant_sword.obj-860238d3fc6d537b52ddea0fc78d18bb.mesh"]
+
+source_file="res://assets/meshes/giant_sword.obj"
+dest_files=["res://.godot/imported/giant_sword.obj-860238d3fc6d537b52ddea0fc78d18bb.mesh", "res://.godot/imported/giant_sword.obj-860238d3fc6d537b52ddea0fc78d18bb.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

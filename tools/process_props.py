@@ -170,10 +170,11 @@ def tune_prop_colors(img: Image.Image, filename: str) -> Image.Image:
             if a == 0:
                 continue
             if filename == "prop_grass.png":
-                gain = 0.94 + 0.38 * tip
-                nr = int(min(255, r * 0.62 * gain))
-                ng = int(min(255, g * 1.02 * gain))
-                nb = int(min(255, b * 0.68 * gain))
+                # Khớp nền cỏ xanh olive, đầu ngọn tối dịu hơn để không chói
+                gain = 0.88 + 0.16 * tip
+                nr = int(min(255, r * 0.60 * gain))
+                ng = int(min(255, g * 1.00 * gain))
+                nb = int(min(255, b * 0.66 * gain))
                 px[x, y] = (nr, ng, nb, a)
             elif filename == "prop_flowers.png":
                 luma = 0.299 * r + 0.587 * g + 0.114 * b
@@ -304,6 +305,50 @@ def find_raw_props() -> Path:
     raise FileNotFoundError("Missing raw props sprite sheet in assets/sprites/raw/")
 
 
+def process_titan_head() -> None:
+    """Tách đầu tượng đá khỏi nền magenta, bỏ watermark góc dưới-phải, thu nhỏ cao 160 px (5 m)."""
+    matches = [p for p in sorted(RAW_DIR.glob("titan_head.*")) if p.suffix.lower() in (".png", ".webp", ".jpg", ".jpeg")]
+    if not matches:
+        return
+    clean = remove_magenta(Image.open(matches[0]))
+    w, h = clean.size
+    px = clean.load()
+
+    # Giữ lại đúng khối lớn nhất (đầu tượng), loại bỏ sạch watermark ngôi sao góc dưới-phải
+    visited = bytearray(w * h)
+    best: list[tuple[int, int]] = []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3] > 0 and not visited[y * w + x]:
+                comp: list[tuple[int, int]] = []
+                q = deque([(x, y)])
+                visited[y * w + x] = 1
+                while q:
+                    cx, cy = q.popleft()
+                    comp.append((cx, cy))
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < w and 0 <= ny < h and not visited[ny * w + nx] and px[nx, ny][3] > 0:
+                                visited[ny * w + nx] = 1
+                                q.append((nx, ny))
+                if len(comp) > len(best):
+                    best = comp
+
+    xs = [p[0] for p in best]
+    ys = [p[1] for p in best]
+    x0, y0, x1, y1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
+    crop = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
+    cpx = crop.load()
+    for x, y in best:
+        cpx[x - x0, y - y0] = px[x, y]
+
+    small = downscale_crisp(crop, 160)
+    dst = OUT_DIR / "prop_titan_head.png"
+    small.save(dst)
+    print(f"Saved {dst} ({small.width}x{small.height})")
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     clean = remove_magenta(Image.open(find_raw_props()))
@@ -324,6 +369,8 @@ def main() -> None:
         dst = OUT_DIR / filename
         out_img.save(dst)
         print(f"Saved {dst} ({out_img.width}x{out_img.height})")
+
+    process_titan_head()
 
 
 if __name__ == "__main__":

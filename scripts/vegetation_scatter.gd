@@ -13,7 +13,7 @@ extends Node3D
 @onready var grass_mm: MultiMeshInstance3D = $GrassMultiMesh
 @onready var flower_mm: MultiMeshInstance3D = $FlowerMultiMesh
 
-# Vị trí đá và cây để gom cụm cỏ dày hơn quanh chân gốc (x, z, bán kính thân, y)
+# Vị trí đá, cây và trụ đổ để gom cụm cỏ dày hơn quanh chân gốc (x, z, bán kính thân, y)
 const ANCHORS: Array[Vector4] = [
 	Vector4(-4.5, 2.0, 1.05, 0.0),   # Rock1
 	Vector4(4.5, 0.5, 1.15, 0.0),    # Rock2
@@ -22,13 +22,19 @@ const ANCHORS: Array[Vector4] = [
 	Vector4(-8.5, -4.5, 0.75, 0.0),  # Tree2
 	Vector4(-4.8, -9.2, 0.75, 2.0),  # Tree3
 	Vector4(4.6, -9.0, 0.75, 2.0),   # Tree4
-	Vector4(7.6, -1.8, 0.75, 0.0),   # Tree5
+	Vector4(9.2, -2.6, 0.75, 0.0),   # Tree5
+	Vector4(2.95, -1.1, 0.85, 0.0),  # Pillar1
+	Vector4(7.2, 1.35, 0.75, 0.0),   # Pillar2
+	Vector4(-3.4, -4.3, 0.9, 2.0),   # GiantSword
 ]
 
-# Vùng thoáng quanh người chơi và lửa trại (x, z, bán kính thoáng)
+# Vùng thoáng quanh người chơi, lửa trại và đồ cắm trại (x, z, bán kính thoáng)
 const CLEAR_ZONES: Array[Vector3] = [
-	Vector3(0.0, 3.5, 2.7),   # Player start
-	Vector3(2.4, 3.0, 2.5),   # Campfire
+	Vector3(0.0, 3.5, 2.7),    # Player start
+	Vector3(2.4, 3.0, 2.5),    # Campfire
+	Vector3(5.1, 3.7, 1.65),   # Tent
+	Vector3(3.9, 4.5, 1.15),   # Crates
+	Vector3(3.85, 2.15, 0.85), # Barrel
 ]
 
 # Vệt bước chân đàn hồi để cỏ bật ngược lại sau khi người chơi đi qua
@@ -105,11 +111,13 @@ func _scatter_all() -> void:
 	rng.seed = scatter_seed
 
 	var grass_xforms: Array[Transform3D] = []
-	# 1. Cỏ mọc dày quanh chân đá và gốc cây
+	# 1. Cỏ mọc dày quanh chân đá, gốc cây và trụ đổ
 	_add_anchor_grass(rng, grass_xforms)
-	# 2. Cỏ mọc dọc hai bên mép đường đất
+	# 2. Cỏ mọc dày che chân đế đầu tượng đá TitanHead (x: 2.2..9.6, z: -0.9..-0.2)
+	_add_titan_base_grass(rng, grass_xforms)
+	# 3. Cỏ mọc dọc hai bên mép đường đất
 	_add_path_edge_grass(rng, grass_xforms)
-	# 3. Cụm cỏ tự nhiên trên bãi cỏ và bục cao (nhiều nhánh nhỏ mỗi bụi)
+	# 4. Cụm cỏ tự nhiên trên bãi cỏ và bục cao (nhiều nhánh nhỏ mỗi bụi)
 	_add_field_clumps(rng, grass_xforms, field_grass_clumps, grass_per_clump, 1.25, 0.7, 1.05, 2)
 
 	# Rất ít cụm hoa nhỏ điểm xuyết, đặt xa người chơi và lửa trại
@@ -121,11 +129,19 @@ func _scatter_all() -> void:
 
 
 func _add_blade_cluster(rng: RandomNumberGenerator, out: Array[Transform3D], p: Vector2, y: float, min_s: float, max_s: float, blades: int) -> void:
-	# Xếp nhiều nhánh cỏ nhỏ lệch nhẹ X/Z để tạo chiều sâu thay vì một tấm phẳng đơn lẻ
 	out.append(_make_transform(rng, p, y, min_s, max_s))
 	for _b in range(blades - 1):
 		var offset := Vector2(rng.randf_range(-0.22, 0.22), rng.randf_range(-0.18, 0.18))
 		out.append(_make_transform(rng, p + offset, y, min_s * 0.85, max_s * 0.95))
+
+
+func _add_titan_base_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
+	# Hàng cỏ rậm dọc mép chân đầu tượng đá để che đường cắt sát đất
+	for i in range(28):
+		var t := float(i) / 27.0
+		var x := lerpf(2.2, 9.6, t) + rng.randf_range(-0.2, 0.2)
+		var z := -0.45 + rng.randf_range(-0.35, 0.45)
+		_add_blade_cluster(rng, out, Vector2(x, z), 0.0, 0.85, 1.25, 2)
 
 
 func _add_anchor_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
@@ -189,7 +205,6 @@ func _add_field_clumps(
 
 
 func _make_transform(rng: RandomNumberGenerator, p: Vector2, y: float, min_s: float, max_s: float) -> Transform3D:
-	# Giữ scale dương và góc xoay rất nhẹ để texel luôn sắc nét
 	var s := rng.randf_range(min_s, max_s)
 	var rot_y := rng.randf_range(-0.18, 0.18)
 	var basis := Basis(Vector3.UP, rot_y).scaled(Vector3(s, s, s))
@@ -216,6 +231,10 @@ func _is_valid_point(p: Vector2, on_platform: bool, path_margin: float) -> bool:
 	for a in ANCHORS:
 		if p.distance_to(Vector2(a.x, a.y)) < a.z:
 			return false
+
+	# Tránh phần thân trong của đầu tượng đá TitanHead
+	if not on_platform and p.x > 2.0 and p.x < 10.0 and p.y > -1.7 and p.y < -0.5:
+		return false
 
 	if on_platform:
 		if p.x < -5.4 or p.x > 5.4 or p.y < -9.4 or p.y > -4.5:
