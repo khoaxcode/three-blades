@@ -21,6 +21,7 @@ uniform float path_softness : hint_range(0.05, 0.8) = 0.32;
 
 // Bản đồ khoảng cách đường đất sinh tự động từ heightmap text (tắt mặc định để tương thích ngược)
 uniform bool use_path_map = false;
+uniform bool use_vertex_flags = true;
 uniform sampler2D path_dist_tex : filter_linear, repeat_disable;
 uniform vec4 terrain_bounds = vec4(-20.0, -20.0, 40.0, 40.0);
 uniform float path_dist_max = 4.0;
@@ -131,7 +132,7 @@ void fragment() {
 	float top_mask = smoothstep(0.55, 0.72, world_normal.y);
 	float ao = 1.0;
 	float wetness = 0.0;
-	if (use_path_map) {
+	if (use_path_map && use_vertex_flags) {
 		// Kênh R = bóng đổ/AO dưới mép cỏ nhô, G = cờ ép phủ cỏ cho mép cỏ vách, B = đá ẩm gần mặt nước
 		ao = clamp(v_color.r, 0.28, 1.0);
 		float lip_mask = step(0.5, v_color.g);

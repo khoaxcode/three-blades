@@ -1,0 +1,763 @@
+[gd_scene load_steps=79 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/camera_follow.gd" id="2_camera"]
+[ext_resource type="Environment" path="res://scenes/hd2d_environment.tres" id="3_env"]
+[ext_resource type="CameraAttributesPractical" path="res://scenes/hd2d_camera_attributes.tres" id="4_cam_attr"]
+[ext_resource type="Script" path="res://scripts/campfire_flicker.gd" id="5_flicker"]
+[ext_resource type="Shader" path="res://scripts/vignette.gdshader" id="6_vignette"]
+[ext_resource type="Material" path="res://scenes/village/mat_corner_terrain.tres" id="7_terrain_mat"]
+[ext_resource type="Script" path="res://scripts/village_material_override.gd" id="8_mat_override"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_stone.tres" id="9_mat_stone"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_brick.tres" id="10_mat_brick"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_rock_trim.tres" id="11_mat_rock_trim"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_plaster.tres" id="12_mat_plaster"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_wood.tres" id="13_mat_wood"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_roof.tres" id="14_mat_roof"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_metal.tres" id="15_mat_metal"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_vine.tres" id="16_mat_vine"]
+[ext_resource type="Material" path="res://scenes/village/mat_village_window.tres" id="17_mat_window"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Wall_UnevenBrick_Straight.gltf" id="18_wall_stone"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Wall_UnevenBrick_Door_Round.gltf" id="19_wall_stone_door"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Wall_UnevenBrick_Window_Wide_Flat.gltf" id="20_wall_stone_win"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Wall_Plaster_Straight.gltf" id="21_wall_plaster"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Wall_Plaster_Window_Wide_Flat2.gltf" id="22_wall_plaster_win"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Corner_Exterior_Brick.gltf" id="23_corner_brick"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Corner_Exterior_Wood.gltf" id="24_corner_wood"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/DoorFrame_Round_WoodDark.gltf" id="25_door_frame"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Door_2_Round.gltf" id="26_door"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Window_Wide_Flat1.gltf" id="27_window"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/WindowShutters_Wide_Flat_Open.gltf" id="28_shutters"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Roof_RoundTiles_4x6.gltf" id="29_roof_4x6"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Roof_Front_Brick4.gltf" id="30_roof_gable"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Roof_Dormer_RoundTile.gltf" id="31_roof_dormer"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Prop_Chimney.gltf" id="32_chimney"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Prop_Vine1.gltf" id="33_vine"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Prop_Wagon.gltf" id="34_wagon"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Prop_Crate.gltf" id="35_crate"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Prop_WoodenFence_Single.gltf" id="36_fence_single"]
+[ext_resource type="PackedScene" path="res://assets/meshes/village/Prop_WoodenFence_Extension1.gltf" id="37_fence_ext"]
+[ext_resource type="Shader" path="res://scripts/foliage_cluster_pixel.gdshader" id="38_cluster_shader"]
+[ext_resource type="Shader" path="res://scripts/foliage_wind.gdshader" id="39_wind_shader"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/tree_oak.png" id="40_tex_oak"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/tree_pine.png" id="41_tex_pine"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/bush_round.png" id="42_tex_bush_round"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/bush_flower.png" id="43_tex_bush_flower"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/bush_berry.png" id="44_tex_bush_berry"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/rock_mossy.png" id="45_tex_rock_mossy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/rock_boulder.png" id="46_tex_rock_boulder"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/rock_stone.png" id="47_tex_rock_stone"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/log_mossy.png" id="48_tex_log_mossy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/flower_daisies.png" id="49_tex_flower_daisies"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/flower_yellow.png" id="50_tex_flower_yellow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/flower_red.png" id="51_tex_flower_red"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+material = ExtResource("7_terrain_mat")
+size = Vector3(160, 0.2, 160)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(160, 0.2, 160)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bound_x"]
+size = Vector3(0.4, 4, 11)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bound_z"]
+size = Vector3(11, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_house"]
+size = Vector3(6.2, 6.2, 4.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wagon"]
+size = Vector3(1.5, 1.15, 2.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_crate"]
+size = Vector3(0.82, 0.82, 0.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fence"]
+size = Vector3(3.1, 0.8, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lantern_iron"]
+albedo_color = Color(0.16, 0.15, 0.17, 1)
+metallic = 0.65
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lantern_glow"]
+albedo_color = Color(1, 0.86, 0.52, 1)
+emission_enabled = true
+emission = Color(1, 0.72, 0.28, 1)
+emission_energy_multiplier = 2.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_lantern_arm"]
+material = SubResource("StandardMaterial3D_lantern_iron")
+size = Vector3(0.06, 0.06, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lantern_cap"]
+material = SubResource("StandardMaterial3D_lantern_iron")
+size = Vector3(0.22, 0.05, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lantern_glass"]
+material = SubResource("StandardMaterial3D_lantern_glow")
+size = Vector3(0.16, 0.24, 0.16)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tree_oak"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("40_tex_oak")
+shader_parameter/tint = Color(1.08, 1.08, 1.08, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 18.0
+shader_parameter/max_shift_px = 2.0
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 38.0
+shader_parameter/wind_speed = 2.1
+shader_parameter/gust_speed = 1.9
+shader_parameter/layer_seed = 1.2
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_tree_oak"]
+material = SubResource("ShaderMaterial_tree_oak")
+size = Vector2(3.9375, 3.53125)
+center_offset = Vector3(0, 1.765625, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tree_pine"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("41_tex_pine")
+shader_parameter/tint = Color(1.1, 1.1, 1.1, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 16.0
+shader_parameter/max_shift_px = 1.5
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 22.0
+shader_parameter/wind_speed = 2.0
+shader_parameter/gust_speed = 1.8
+shader_parameter/layer_seed = 4.7
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_tree_pine"]
+material = SubResource("ShaderMaterial_tree_pine")
+size = Vector2(2.5, 3.71875)
+center_offset = Vector3(0, 1.859375, 0)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tree"]
+height = 2.4
+radius = 0.45
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bush_round"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("42_tex_bush_round")
+shader_parameter/tint = Color(1.08, 1.08, 1.08, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 9.0
+shader_parameter/max_shift_px = 1.0
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 6.0
+shader_parameter/wind_speed = 2.4
+shader_parameter/gust_speed = 2.1
+shader_parameter/layer_seed = 2.1
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_bush_round"]
+material = SubResource("ShaderMaterial_bush_round")
+size = Vector2(1.4375, 1.1875)
+center_offset = Vector3(0, 0.59375, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bush_flower"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("43_tex_bush_flower")
+shader_parameter/tint = Color(1.08, 1.08, 1.08, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 9.0
+shader_parameter/max_shift_px = 1.0
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 6.0
+shader_parameter/wind_speed = 2.3
+shader_parameter/gust_speed = 2.0
+shader_parameter/layer_seed = 5.3
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_bush_flower"]
+material = SubResource("ShaderMaterial_bush_flower")
+size = Vector2(1.53125, 1.3125)
+center_offset = Vector3(0, 0.65625, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bush_berry"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("44_tex_bush_berry")
+shader_parameter/tint = Color(1.08, 1.08, 1.08, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 9.0
+shader_parameter/max_shift_px = 1.0
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 6.0
+shader_parameter/wind_speed = 2.5
+shader_parameter/gust_speed = 2.2
+shader_parameter/layer_seed = 7.4
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_bush_berry"]
+material = SubResource("ShaderMaterial_bush_berry")
+size = Vector2(1.4375, 1.125)
+center_offset = Vector3(0, 0.5625, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rock_mossy"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("45_tex_rock_mossy")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/roughness_value = 0.92
+
+[sub_resource type="QuadMesh" id="QuadMesh_rock_mossy"]
+material = SubResource("ShaderMaterial_rock_mossy")
+size = Vector2(1.625, 1.21875)
+center_offset = Vector3(0, 0.609375, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rock_mossy"]
+size = Vector3(1.25, 1.0, 0.8)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rock_boulder"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("46_tex_rock_boulder")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/roughness_value = 0.92
+
+[sub_resource type="QuadMesh" id="QuadMesh_rock_boulder"]
+material = SubResource("ShaderMaterial_rock_boulder")
+size = Vector2(1.15625, 1.03125)
+center_offset = Vector3(0, 0.515625, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rock_boulder"]
+size = Vector3(0.9, 0.85, 0.7)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rock_stone"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("47_tex_rock_stone")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/roughness_value = 0.92
+
+[sub_resource type="QuadMesh" id="QuadMesh_rock_stone"]
+material = SubResource("ShaderMaterial_rock_stone")
+size = Vector2(0.875, 0.78125)
+center_offset = Vector3(0, 0.390625, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rock_stone"]
+size = Vector3(0.68, 0.65, 0.55)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_log_mossy"]
+render_priority = 0
+shader = ExtResource("38_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("48_tex_log_mossy")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/roughness_value = 0.92
+
+[sub_resource type="QuadMesh" id="QuadMesh_log_mossy"]
+material = SubResource("ShaderMaterial_log_mossy")
+size = Vector2(1.71875, 0.71875)
+center_offset = Vector3(0, 0.359375, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_log_mossy"]
+size = Vector3(1.45, 0.55, 0.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flower_daisies"]
+render_priority = 0
+shader = ExtResource("39_wind_shader")
+shader_parameter/albedo_tex = ExtResource("49_tex_flower_daisies")
+shader_parameter/tint = Color(1.05, 1.05, 1.05, 1)
+shader_parameter/random_flip = true
+shader_parameter/anim_fps = 8.0
+shader_parameter/fixed_bottom_rows = 4.0
+shader_parameter/wind_strength = 0.85
+shader_parameter/wind_speed = 2.4
+shader_parameter/gust_speed = 2.0
+shader_parameter/gust_pixels = 1.4
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_flower_daisies"]
+material = SubResource("ShaderMaterial_flower_daisies")
+size = Vector2(1.03125, 0.625)
+center_offset = Vector3(0, 0.3125, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flower_yellow"]
+render_priority = 0
+shader = ExtResource("39_wind_shader")
+shader_parameter/albedo_tex = ExtResource("50_tex_flower_yellow")
+shader_parameter/tint = Color(1.05, 1.05, 1.05, 1)
+shader_parameter/random_flip = true
+shader_parameter/anim_fps = 8.0
+shader_parameter/fixed_bottom_rows = 4.0
+shader_parameter/wind_strength = 0.85
+shader_parameter/wind_speed = 2.5
+shader_parameter/gust_speed = 2.1
+shader_parameter/gust_pixels = 1.4
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_flower_yellow"]
+material = SubResource("ShaderMaterial_flower_yellow")
+size = Vector2(0.84375, 0.6875)
+center_offset = Vector3(0, 0.34375, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flower_red"]
+render_priority = 0
+shader = ExtResource("39_wind_shader")
+shader_parameter/albedo_tex = ExtResource("51_tex_flower_red")
+shader_parameter/tint = Color(1.05, 1.05, 1.05, 1)
+shader_parameter/random_flip = true
+shader_parameter/anim_fps = 8.0
+shader_parameter/fixed_bottom_rows = 4.0
+shader_parameter/wind_strength = 0.85
+shader_parameter/wind_speed = 2.3
+shader_parameter/gust_speed = 1.9
+shader_parameter/gust_pixels = 1.4
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_flower_red"]
+material = SubResource("ShaderMaterial_flower_red")
+size = Vector2(0.875, 0.6875)
+center_offset = Vector3(0, 0.34375, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = ExtResource("6_vignette")
+shader_parameter/intensity = 0.45
+shader_parameter/softness = 0.45
+shader_parameter/radius = 0.78
+shader_parameter/tint = Color(0.05, 0.03, 0.08, 1)
+
+[node name="CornerTest" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("3_env")
+camera_attributes = ExtResource("4_cam_attr")
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("BoxMesh_ground")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="PlayableBounds" type="StaticBody3D" parent="."]
+
+[node name="WestWall" type="CollisionShape3D" parent="PlayableBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 2, 0)
+shape = SubResource("BoxShape3D_bound_x")
+
+[node name="EastWall" type="CollisionShape3D" parent="PlayableBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 2, 0)
+shape = SubResource("BoxShape3D_bound_x")
+
+[node name="NorthWall" type="CollisionShape3D" parent="PlayableBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -5.2)
+shape = SubResource("BoxShape3D_bound_z")
+
+[node name="SouthWall" type="CollisionShape3D" parent="PlayableBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5.2)
+shape = SubResource("BoxShape3D_bound_z")
+
+[node name="VillageArchitecture" type="Node3D" parent="."]
+script = ExtResource("8_mat_override")
+mat_stone = ExtResource("9_mat_stone")
+mat_brick = ExtResource("10_mat_brick")
+mat_rock_trim = ExtResource("11_mat_rock_trim")
+mat_plaster = ExtResource("12_mat_plaster")
+mat_wood = ExtResource("13_mat_wood")
+mat_roof = ExtResource("14_mat_roof")
+mat_metal = ExtResource("15_mat_metal")
+mat_vine = ExtResource("16_mat_vine")
+mat_window = ExtResource("17_mat_window")
+
+[node name="House" type="Node3D" parent="VillageArchitecture"]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, -2.55)
+
+[node name="HouseCollision" type="StaticBody3D" parent="VillageArchitecture/House"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VillageArchitecture/House/HouseCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
+shape = SubResource("BoxShape3D_house")
+
+[node name="Floor1_StoneBase" type="Node3D" parent="VillageArchitecture/House"]
+
+[node name="Wall_F_L" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("20_wall_stone_win")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 2)
+
+[node name="Win_F_L" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("27_window")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 2)
+
+[node name="Shutters_F_L" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("28_shutters")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 2)
+
+[node name="Wall_F_C" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("19_wall_stone_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+
+[node name="DoorFrame" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("25_door_frame")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+
+[node name="Door" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("26_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.515, 0, 2.02)
+
+[node name="Wall_F_R" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("20_wall_stone_win")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
+
+[node name="Win_F_R" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("27_window")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
+
+[node name="Shutters_F_R" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("28_shutters")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
+
+[node name="Wall_L_1" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("18_wall_stone")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 0, -1)
+
+[node name="Wall_L_2" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("20_wall_stone_win")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 0, 1)
+
+[node name="Win_L_2" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("27_window")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 0, 1)
+
+[node name="Wall_R_1" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("18_wall_stone")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0, -1)
+
+[node name="Wall_R_2" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("20_wall_stone_win")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0, 1)
+
+[node name="Win_R_2" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("27_window")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0, 1)
+
+[node name="Wall_B_L" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("18_wall_stone")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2, 0, -2)
+
+[node name="Wall_B_C" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("18_wall_stone")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -2)
+
+[node name="Wall_B_R" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("18_wall_stone")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2, 0, -2)
+
+[node name="Corner_FL" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("23_corner_brick")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 2)
+
+[node name="Corner_FR" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("23_corner_brick")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0, 2)
+
+[node name="Corner_BR" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("23_corner_brick")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3, 0, -2)
+
+[node name="Corner_BL" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("23_corner_brick")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 0, -2)
+
+[node name="Vine_FL" parent="VillageArchitecture/House/Floor1_StoneBase" instance=ExtResource("33_vine")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 5.15, 2.08)
+
+[node name="Floor2_TimberPlaster" type="Node3D" parent="VillageArchitecture/House"]
+
+[node name="Wall2_F_L" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("22_wall_plaster_win")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3, 2)
+
+[node name="Win2_F_L" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("27_window")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3, 2)
+
+[node name="Shutters2_F_L" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("28_shutters")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3, 2)
+
+[node name="Wall2_F_C" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("21_wall_plaster")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 2)
+
+[node name="Wall2_F_R" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("22_wall_plaster_win")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3, 2)
+
+[node name="Win2_F_R" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("27_window")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3, 2)
+
+[node name="Shutters2_F_R" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("28_shutters")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3, 2)
+
+[node name="Wall2_L_1" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("21_wall_plaster")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 3, -1)
+
+[node name="Wall2_L_2" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("21_wall_plaster")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 3, 1)
+
+[node name="Wall2_R_1" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("21_wall_plaster")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 3, -1)
+
+[node name="Wall2_R_2" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("21_wall_plaster")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 3, 1)
+
+[node name="Wall2_B_L" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("21_wall_plaster")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2, 3, -2)
+
+[node name="Wall2_B_C" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("21_wall_plaster")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 3, -2)
+
+[node name="Wall2_B_R" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("21_wall_plaster")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2, 3, -2)
+
+[node name="Corner2_FL" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("24_corner_wood")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3, 2)
+
+[node name="Corner2_FR" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("24_corner_wood")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 3, 2)
+
+[node name="Corner2_BR" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("24_corner_wood")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 3, -2)
+
+[node name="Corner2_BL" parent="VillageArchitecture/House/Floor2_TimberPlaster" instance=ExtResource("24_corner_wood")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3, -2)
+
+[node name="Roof" type="Node3D" parent="VillageArchitecture/House"]
+
+[node name="RoofTiles" parent="VillageArchitecture/House/Roof" instance=ExtResource("29_roof_4x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 6, 0)
+
+[node name="Gable_L" parent="VillageArchitecture/House/Roof" instance=ExtResource("30_roof_gable")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 6, 0)
+
+[node name="Gable_R" parent="VillageArchitecture/House/Roof" instance=ExtResource("30_roof_gable")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 6, 0)
+
+[node name="Dormer" parent="VillageArchitecture/House/Roof" instance=ExtResource("31_roof_dormer")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 6.2, 0.75)
+
+[node name="Chimney" parent="VillageArchitecture/House/Roof" instance=ExtResource("32_chimney")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 6.6, -0.75)
+
+[node name="VillageProps" type="Node3D" parent="VillageArchitecture"]
+
+[node name="Wagon" type="StaticBody3D" parent="VillageArchitecture/VillageProps"]
+transform = Transform3D(0.882948, 0, 0.469472, 0, 1, 0, -0.469472, 0, 0.882948, -3.55, 0, 1.35)
+
+[node name="Model" parent="VillageArchitecture/VillageProps/Wagon" instance=ExtResource("34_wagon")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0.8)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VillageArchitecture/VillageProps/Wagon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
+shape = SubResource("BoxShape3D_wagon")
+
+[node name="Crate1" type="StaticBody3D" parent="VillageArchitecture/VillageProps"]
+transform = Transform3D(0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, 0.965926, 2.55, 0, -0.5)
+
+[node name="Model" parent="VillageArchitecture/VillageProps/Crate1" instance=ExtResource("35_crate")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VillageArchitecture/VillageProps/Crate1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
+shape = SubResource("BoxShape3D_crate")
+
+[node name="Crate2" type="StaticBody3D" parent="VillageArchitecture/VillageProps"]
+transform = Transform3D(0.951057, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.951057, 3.25, 0, -0.15)
+
+[node name="Model" parent="VillageArchitecture/VillageProps/Crate2" instance=ExtResource("35_crate")]
+transform = Transform3D(0.68, 0, 0, 0, 0.68, 0, 0, 0, 0.68, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VillageArchitecture/VillageProps/Crate2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+shape = SubResource("BoxShape3D_crate")
+
+[node name="FenceRow" type="StaticBody3D" parent="VillageArchitecture/VillageProps"]
+transform = Transform3D(0.996195, 0, -0.087156, 0, 1, 0, 0.087156, 0, 0.996195, 3.15, 0, 3.7)
+
+[node name="FenceSingle" parent="VillageArchitecture/VillageProps/FenceRow" instance=ExtResource("36_fence_single")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, -0.75, 0, 0)
+
+[node name="FenceExt" parent="VillageArchitecture/VillageProps/FenceRow" instance=ExtResource("37_fence_ext")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0.75, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VillageArchitecture/VillageProps/FenceRow"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("BoxShape3D_fence")
+
+[node name="DoorLantern" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 1.94, -0.95)
+
+[node name="Bracket" type="MeshInstance3D" parent="DoorLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, -0.05)
+mesh = SubResource("BoxMesh_lantern_arm")
+
+[node name="Cap" type="MeshInstance3D" parent="DoorLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0.09)
+mesh = SubResource("BoxMesh_lantern_cap")
+
+[node name="Base" type="MeshInstance3D" parent="DoorLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.14, 0.09)
+mesh = SubResource("BoxMesh_lantern_cap")
+
+[node name="Glass" type="MeshInstance3D" parent="DoorLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0.09)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lantern_glass")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="DoorLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0.25)
+light_color = Color(1, 0.68, 0.3, 1)
+light_energy = 2.1
+shadow_enabled = true
+shadow_blur = 2.0
+omni_range = 5.0
+omni_attenuation = 1.7
+script = ExtResource("5_flicker")
+base_energy = 2.1
+flicker_amount = 0.2
+flicker_speed = 5.5
+
+[node name="Nature" type="Node3D" parent="."]
+
+[node name="TreeOak" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.35, 0, -1.75)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreeOak"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreeOak"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreePine" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 0, -2.65)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreePine"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreePine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="BushRound" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0, -0.15)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_round")
+
+[node name="BushFlower" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0, 0.95)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_flower")
+
+[node name="BushBerry" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.85, 0, 3.65)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_berry")
+
+[node name="RockMossy" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 0, 3.95)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/RockMossy"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_rock_mossy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/RockMossy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_rock_mossy")
+
+[node name="RockBoulder" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 0, -1.2)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/RockBoulder"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_rock_boulder")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/RockBoulder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_rock_boulder")
+
+[node name="RockStone" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 0, 3.95)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/RockStone"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_rock_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/RockStone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.325, 0)
+shape = SubResource("BoxShape3D_rock_stone")
+
+[node name="LogMossy" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 2.35)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/LogMossy"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_log_mossy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/LogMossy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+shape = SubResource("BoxShape3D_log_mossy")
+
+[node name="FlowerClumps" type="Node3D" parent="Nature"]
+
+[node name="Daisies1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 0, -0.58)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_daisies")
+
+[node name="Daisies2" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 0, -0.62)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_daisies")
+
+[node name="Yellow1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -0.75)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_yellow")
+
+[node name="Yellow2" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 0, 2.95)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_yellow")
+
+[node name="Red1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, 3.25)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_red")
+
+[node name="Red2" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.85, 0, 3.35)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_red")
+
+[node name="Daisies3" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, 0, 3.7)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_daisies")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.8)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707107, -0.264887, 0.655618, 0, 0.927184, 0.374607, -0.707107, -0.264887, 0.655618, 0, 6, 0)
+light_color = Color(1, 0.9, 0.72, 1)
+light_energy = 1.25
+shadow_enabled = true
+shadow_bias = 0.05
+shadow_blur = 2.5
+directional_shadow_max_distance = 45.0
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, 0, 11.985, 14.573)
+attributes = ExtResource("4_cam_attr")
+fov = 30.0
+script = ExtResource("2_camera")
+target = NodePath("../Player")
+
+[node name="VignetteLayer" type="CanvasLayer" parent="."]
+
+[node name="VignetteRect" type="ColorRect" parent="VignetteLayer"]
+material = SubResource("ShaderMaterial_vignette")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
