@@ -74,18 +74,17 @@ def add_box(
 
 
 def build_giant_sword(path: Path) -> None:
-    """Kiếm đá khổng lồ dài ~8 m: lưỡi kim cương thuôn nhọn, chắn tay dày, chuôi và đốc kiếm."""
+    """Kiếm đá khổng lồ dài ~5 m: lưỡi kim cương dày, chắn tay rộng, chuôi và đốc kiếm."""
     verts: list[tuple[float, float, float]] = []
     uvs: list[tuple[float, float]] = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
     faces: list = []
 
-    # Lưỡi kiếm cắm từ y = -2.0 (mũi ngập trong bục) lên tới y = 4.0 (chắn tay)
-    # Mặt cắt kim cương 4 cạnh (mép trái, sống trước, mép phải, sống sau)
+    # Lưỡi kiếm cắm từ y = -1.8 (mũi ngập trong bục) lên tới y = 1.95 (chắn tay)
     blade_rings = [
-        (-2.0, 0.05, 0.04),  # Mũi kiếm
-        (-1.1, 0.42, 0.16),
-        (1.6, 0.56, 0.22),
-        (4.0, 0.64, 0.26),   # Gốc lưỡi tại chắn tay
+        (-1.8, 0.04, 0.03),
+        (-1.0, 0.34, 0.14),
+        (0.6, 0.44, 0.18),
+        (1.95, 0.50, 0.20),
     ]
     ring_idx: list[list[int]] = []
     for y, wx, wz in blade_rings:
@@ -99,14 +98,14 @@ def build_giant_sword(path: Path) -> None:
             ni = (i + 1) % 4
             add_quad(faces, a[i], a[ni], b[ni], b[i], 0, 1, 2, 3)
 
-    # Chắn tay đá (crossguard) rộng ~2.5 m ở y = 4.25, hơi vát hai đầu
-    add_box(verts, uvs, faces, 0.0, 4.25, 0.0, 2.35, 0.48, 0.56)
-    add_box(verts, uvs, faces, -1.28, 4.32, 0.0, 0.34, 0.36, 0.46)
-    add_box(verts, uvs, faces, 1.28, 4.32, 0.0, 0.34, 0.36, 0.46)
+    # Chắn tay đá rộng ~1.85 m ở y = 2.12
+    add_box(verts, uvs, faces, 0.0, 2.12, 0.0, 1.65, 0.34, 0.42)
+    add_box(verts, uvs, faces, -0.92, 2.17, 0.0, 0.24, 0.26, 0.34)
+    add_box(verts, uvs, faces, 0.92, 2.17, 0.0, 0.24, 0.26, 0.34)
 
-    # Cán kiếm (grip) từ y = 4.49 -> 5.65 và đốc kiếm (pommel) lên tới y = 6.05 (tổng dài 8.05 m)
-    add_box(verts, uvs, faces, 0.0, 5.05, 0.0, 0.36, 1.2, 0.32)
-    add_box(verts, uvs, faces, 0.0, 5.82, 0.0, 0.62, 0.46, 0.54)
+    # Cán kiếm và đốc kiếm lên tới y = 3.20 (tổng chiều dài đúng 5.0 m)
+    add_box(verts, uvs, faces, 0.0, 2.65, 0.0, 0.26, 0.78, 0.24)
+    add_box(verts, uvs, faces, 0.0, 3.08, 0.0, 0.44, 0.32, 0.38)
 
     write_obj(path, verts, uvs, faces)
 
@@ -235,7 +234,8 @@ def build_pillar(path: Path, length: float, radius: float, seed: int) -> None:
 
     for s in range(sides):
         ns = (s + 1) % sides
-        add_quad(faces, s, ns, sides + ns, sides + s, 0, 1, 2, 3)
+        # Thứ tự đỉnh ngược chiều kim đồng hồ nhìn từ ngoài để pháp tuyến hướng ra ngoài
+        add_quad(faces, s, sides + s, sides + ns, ns, 0, 1, 2, 3)
 
     c0 = len(verts)
     verts.append((-half_l - 0.05, 0.0, 0.0))
@@ -243,8 +243,8 @@ def build_pillar(path: Path, length: float, radius: float, seed: int) -> None:
     verts.append((half_l + 0.05, 0.0, 0.0))
     for s in range(sides):
         ns = (s + 1) % sides
-        faces.append(((c0, 0), (ns, 1), (s, 2)))
-        faces.append(((c1, 0), (sides + s, 1), (sides + ns, 2)))
+        faces.append(((c0, 0), (s, 1), (ns, 2)))
+        faces.append(((c1, 0), (sides + ns, 1), (sides + s, 2)))
 
     write_obj(path, verts, uvs, faces)
 

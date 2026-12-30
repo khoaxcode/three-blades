@@ -1,7 +1,7 @@
 @tool
 extends Node3D
 
-# Cấu hình rải cỏ (mỗi bụi gồm nhiều nhánh nhỏ tạo độ dày) và rất ít hoa điểm xuyết
+# Cấu hình rải cỏ (mỗi bụi gồm nhiều nhánh nhỏ) và rất ít hoa điểm xuyết
 @export var scatter_seed: int = 42
 @export var field_grass_clumps: int = 34
 @export var grass_per_clump: int = 6
@@ -13,29 +13,11 @@ extends Node3D
 @onready var grass_mm: MultiMeshInstance3D = $GrassMultiMesh
 @onready var flower_mm: MultiMeshInstance3D = $FlowerMultiMesh
 
-# Vị trí đá, cây và trụ đổ để gom cụm cỏ dày hơn quanh chân gốc (x, z, bán kính thân, y)
-const ANCHORS: Array[Vector4] = [
-	Vector4(-4.5, 2.0, 1.05, 0.0),   # Rock1
-	Vector4(4.5, 0.5, 1.15, 0.0),    # Rock2
-	Vector4(-3.0, -2.0, 1.05, 0.0),  # Rock3
-	Vector4(-7.8, 1.5, 0.75, 0.0),   # Tree1
-	Vector4(-8.5, -4.5, 0.75, 0.0),  # Tree2
-	Vector4(-4.8, -9.2, 0.75, 2.0),  # Tree3
-	Vector4(4.6, -9.0, 0.75, 2.0),   # Tree4
-	Vector4(9.2, -2.6, 0.75, 0.0),   # Tree5
-	Vector4(2.95, -1.1, 0.85, 0.0),  # Pillar1
-	Vector4(7.2, 1.35, 0.75, 0.0),   # Pillar2
-	Vector4(-3.4, -4.3, 0.9, 2.0),   # GiantSword
-]
-
-# Vùng thoáng quanh người chơi, lửa trại và đồ cắm trại (x, z, bán kính thoáng)
-const CLEAR_ZONES: Array[Vector3] = [
-	Vector3(0.0, 3.5, 2.7),    # Player start
-	Vector3(2.4, 3.0, 2.5),    # Campfire
-	Vector3(5.1, 3.7, 1.65),   # Tent
-	Vector3(3.9, 4.5, 1.15),   # Crates
-	Vector3(3.85, 2.15, 0.85), # Barrel
-]
+# Danh sách neo & vùng trống được đọc trực tiếp từ các node thật trong main.tscn
+var _anchors: Array[Vector4] = []
+var _clear_zones: Array[Vector3] = []
+var _titan_pos: Vector2 = Vector2(5.7, -2.0)
+var _has_titan: bool = false
 
 # Vệt bước chân đàn hồi để cỏ bật ngược lại sau khi người chơi đi qua
 const TRAIL_COUNT: int = 4
@@ -51,6 +33,7 @@ var _trail_idx: int = 0
 
 
 func _ready() -> void:
+	_collect_scene_nodes()
 	_scatter_all()
 	if Engine.is_editor_hint():
 		return
@@ -72,6 +55,68 @@ func _ready() -> void:
 		_trail_age.append(99.0)
 
 
+func _collect_scene_nodes() -> void:
+	# Đọc tọa độ thật của cây, đá, mốc cảnh quan và đồ trại để tự đồng bộ khi kéo trong editor
+	_anchors.clear()
+	_clear_zones.clear()
+	_has_titan = false
+
+	var root := get_parent()
+	if not root:
+		return
+
+	var trees := get_node_or_null("Trees")
+	if trees:
+		for child in trees.get_children():
+			if child is Node3D:
+				var p := (child as Node3D).position
+				_anchors.append(Vector4(p.x, p.z, 0.8, p.y))
+
+	for rock_name in ["Rock1", "Rock2", "Rock3"]:
+		var r := root.get_node_or_null(rock_name)
+		if r is Node3D:
+			var p := (r as Node3D).position
+			_anchors.append(Vector4(p.x, p.z, 1.1, 0.0))
+
+	var landmarks := root.get_node_or_null("Landmarks")
+	if landmarks:
+		var pillars := landmarks.get_node_or_null("FallenPillars")
+		if pillars:
+			for child in pillars.get_children():
+				if child is Node3D:
+					var p := (child as Node3D).position
+					_anchors.append(Vector4(p.x, p.z, 0.85, 0.0))
+
+		var sword := landmarks.get_node_or_null("GiantSword")
+		if sword is Node3D:
+			var p := (sword as Node3D).position
+			_anchors.append(Vector4(p.x, p.z, 0.9, p.y))
+
+		var titan := landmarks.get_node_or_null("TitanHead")
+		if titan is Node3D:
+			var p := (titan as Node3D).position
+			_titan_pos = Vector2(p.x, p.z)
+			_has_titan = true
+
+		var camp_props := landmarks.get_node_or_null("CampProps")
+		if camp_props:
+			for child in camp_props.get_children():
+				if child is Node3D:
+					var p := (child as Node3D).position
+					var rad := 1.65 if child.name == "Tent" else 0.95
+					_clear_zones.append(Vector3(p.x, p.z, rad))
+
+	var player_node := get_node_or_null(player_path)
+	if player_node is Node3D:
+		var p := (player_node as Node3D).position
+		_clear_zones.append(Vector3(p.x, p.z, 2.7))
+
+	var campfire := root.get_node_or_null("Campfire")
+	if campfire is Node3D:
+		var p := (campfire as Node3D).position
+		_clear_zones.append(Vector3(p.x, p.z, 2.5))
+
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or not _player or _mats.is_empty():
 		return
@@ -82,7 +127,6 @@ func _process(delta: float) -> void:
 		_last_move_dir = move.normalized()
 	_last_player_pos = pos
 
-	# Ghi nhận vị trí vừa bước qua để tạo nhịp đàn hồi bật lại cho cỏ
 	var pos_xz := Vector2(pos.x, pos.z)
 	if pos_xz.distance_to(_last_drop_pos) >= 0.34:
 		_trail_pos[_trail_idx] = _last_drop_pos
@@ -95,7 +139,6 @@ func _process(delta: float) -> void:
 	for i in range(TRAIL_COUNT):
 		_trail_age[i] += delta
 		var age := _trail_age[i]
-		# Dao động tắt dần (rẽ ra -> bật ngược nhẹ -> đứng yên)
 		var amp := 0.0 if age > 1.1 else exp(-age * 4.2) * cos(age * 16.0)
 		trails.append(Vector4(_trail_pos[i].x, _trail_pos[i].y, _trail_dir[i], amp))
 
@@ -111,16 +154,12 @@ func _scatter_all() -> void:
 	rng.seed = scatter_seed
 
 	var grass_xforms: Array[Transform3D] = []
-	# 1. Cỏ mọc dày quanh chân đá, gốc cây và trụ đổ
 	_add_anchor_grass(rng, grass_xforms)
-	# 2. Cỏ mọc dày che chân đế đầu tượng đá TitanHead (x: 2.2..9.6, z: -0.9..-0.2)
-	_add_titan_base_grass(rng, grass_xforms)
-	# 3. Cỏ mọc dọc hai bên mép đường đất
+	if _has_titan:
+		_add_titan_base_grass(rng, grass_xforms)
 	_add_path_edge_grass(rng, grass_xforms)
-	# 4. Cụm cỏ tự nhiên trên bãi cỏ và bục cao (nhiều nhánh nhỏ mỗi bụi)
 	_add_field_clumps(rng, grass_xforms, field_grass_clumps, grass_per_clump, 1.25, 0.7, 1.05, 2)
 
-	# Rất ít cụm hoa nhỏ điểm xuyết, đặt xa người chơi và lửa trại
 	var flower_xforms: Array[Transform3D] = []
 	_add_field_clumps(rng, flower_xforms, flower_clumps, flowers_per_clump, 0.75, 0.78, 0.96, 1)
 
@@ -136,19 +175,19 @@ func _add_blade_cluster(rng: RandomNumberGenerator, out: Array[Transform3D], p: 
 
 
 func _add_titan_base_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
-	# Hàng cỏ rậm dọc mép chân đầu tượng đá để che đường cắt sát đất
-	for i in range(28):
-		var t := float(i) / 27.0
-		var x := lerpf(2.2, 9.6, t) + rng.randf_range(-0.2, 0.2)
-		var z := -0.45 + rng.randf_range(-0.35, 0.45)
-		_add_blade_cluster(rng, out, Vector2(x, z), 0.0, 0.85, 1.25, 2)
+	# Hàng cỏ rậm dọc chân đầu tượng đá để che đường tiếp giáp với mặt đất
+	for i in range(26):
+		var t := float(i) / 25.0
+		var x := _titan_pos.x + lerpf(-3.3, 3.2, t) + rng.randf_range(-0.18, 0.18)
+		var z := _titan_pos.y + rng.randf_range(-0.15, 0.55)
+		_add_blade_cluster(rng, out, Vector2(x, z), 0.0, 0.85, 1.22, 2)
 
 
 func _add_anchor_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
-	for a in ANCHORS:
+	for a in _anchors:
 		var center := Vector2(a.x, a.y)
 		var on_platform := a.w > 1.0
-		var count := 9 if a.z > 0.9 else 7
+		var count := 9 if a.z > 0.95 else 7
 		for _i in range(count):
 			var ang := rng.randf() * TAU
 			var dist := a.z + rng.randf_range(0.08, 0.95)
@@ -224,17 +263,17 @@ func _is_valid_point(p: Vector2, on_platform: bool, path_margin: float) -> bool:
 	if _path_distance(p) < path_margin:
 		return false
 
-	for z in CLEAR_ZONES:
+	for z in _clear_zones:
 		if p.distance_to(Vector2(z.x, z.y)) < z.z:
 			return false
 
-	for a in ANCHORS:
+	for a in _anchors:
 		if p.distance_to(Vector2(a.x, a.y)) < a.z:
 			return false
 
-	# Tránh phần thân trong của đầu tượng đá TitanHead
-	if not on_platform and p.x > 2.0 and p.x < 10.0 and p.y > -1.7 and p.y < -0.5:
-		return false
+	if _has_titan and not on_platform:
+		if absf(p.x - _titan_pos.x) < 3.4 and p.y > _titan_pos.y - 1.0 and p.y < _titan_pos.y + 0.35:
+			return false
 
 	if on_platform:
 		if p.x < -5.4 or p.x > 5.4 or p.y < -9.4 or p.y > -4.5:
