@@ -1,9 +1,9 @@
 extends OmniLight3D
 
 # Cường độ sáng cơ bản của lửa trại
-@export var base_energy: float = 3.2
+@export var base_energy: float = 2.2
 # Biên độ nhấp nháy
-@export var flicker_amount: float = 1.1
+@export var flicker_amount: float = 0.65
 # Tốc độ nhấp nháy
 @export var flicker_speed: float = 9.0
 

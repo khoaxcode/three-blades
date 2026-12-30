@@ -12,11 +12,12 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.92;
 
 // Biến thiên màu diện rộng để giảm cảm giác lặp ô cỏ
 uniform float grass_variation_scale : hint_range(0.02, 0.5) = 0.11;
-uniform float grass_variation_strength : hint_range(0.0, 0.3) = 0.12;
+uniform float grass_variation_strength : hint_range(0.0, 0.3) = 0.11;
 
-// Thông số đường đất uốn lượn từ lửa trại đến dốc
-uniform float path_width : hint_range(0.3, 2.5) = 0.85;
-uniform float path_edge_noise : hint_range(0.0, 0.6) = 0.22;
+// Đường đất uốn lượn với viền mềm, lởm chởm hòa vào cỏ
+uniform float path_width : hint_range(0.3, 2.5) = 0.75;
+uniform float path_edge_noise : hint_range(0.0, 0.6) = 0.28;
+uniform float path_softness : hint_range(0.05, 0.8) = 0.32;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -62,9 +63,23 @@ float path_distance(vec2 p) {
 	d = min(d, sd_segment(p, vec2(1.7, 2.3), vec2(1.85, 1.35)));
 	d = min(d, sd_segment(p, vec2(1.85, 1.35), vec2(0.8, 0.75)));
 	d = min(d, sd_segment(p, vec2(0.8, 0.75), vec2(0.0, -0.05)));
-	// Khoảng đất tròn quanh lửa trại
-	d = min(d, length(p - vec2(2.4, 3.0)) - 0.15);
+	// Khoảng đất nhỏ quanh lửa trại
+	d = min(d, length(p - vec2(2.4, 3.0)) - 0.12);
 	return d;
+}
+
+vec3 sample_grass_varied(vec2 uv, vec2 pix_xz) {
+	// Phá lặp ô cỏ bằng 3 hướng xoay 0/90/180 độ chọn theo noise bám lưới pixel
+	vec2 uv0 = uv;
+	vec2 uv90 = vec2(-uv.y, uv.x) + vec2(23.0, 39.0) / 64.0;
+	vec2 uv180 = -uv + vec2(41.0, 17.0) / 64.0;
+	float sel = fbm(pix_xz * 0.42 + vec2(5.2, 11.7));
+	if (sel < 0.43) {
+		return texture(grass_tex, uv0).rgb;
+	} else if (sel < 0.57) {
+		return texture(grass_tex, uv90).rgb;
+	}
+	return texture(grass_tex, uv180).rgb;
 }
 
 void vertex() {
@@ -75,28 +90,29 @@ void vertex() {
 void fragment() {
 	float uv_scale = 1.0 / tile_size;
 	vec3 n = abs(world_normal);
+	vec2 pix_xz = floor(world_pos.xz * 32.0) / 32.0;
 
 	// Lấy mẫu triplanar theo tọa độ thế giới
-	vec3 grass_col = texture(grass_tex, world_pos.xz * uv_scale).rgb;
+	vec3 grass_col = sample_grass_varied(world_pos.xz * uv_scale, pix_xz);
 	vec3 path_col = texture(path_tex, world_pos.xz * uv_scale).rgb;
 	vec3 cliff_x = texture(cliff_tex, vec2(world_pos.z, -world_pos.y) * uv_scale).rgb;
 	vec3 cliff_z = texture(cliff_tex, vec2(world_pos.x, -world_pos.y) * uv_scale).rgb;
 	float side_blend = smoothstep(0.45, 0.55, n.x / max(n.x + n.z, 0.001));
 	vec3 cliff_col = mix(cliff_z, cliff_x, side_blend);
 
-	// Biến thiên màu diện rộng nhẹ cho thảm cỏ
+	// Biến thiên màu diện rộng nhẹ cho thảm cỏ (giữ sắc xanh olive)
 	float n1 = fbm(world_pos.xz * grass_variation_scale);
 	float n2 = fbm(world_pos.xz * grass_variation_scale * 0.45 + vec2(17.3, 9.1));
-	vec3 tint_shift = mix(vec3(0.94, 1.0, 0.97), vec3(1.06, 1.02, 0.93), n1);
+	vec3 tint_shift = mix(vec3(0.93, 1.03, 0.96), vec3(1.04, 1.01, 0.92), n1);
 	float val_shift = 1.0 + (n2 - 0.5) * 2.0 * grass_variation_strength;
 	grass_col *= mix(vec3(1.0), tint_shift, clamp(grass_variation_strength * 4.0, 0.0, 1.0)) * val_shift;
 
-	// Mặt nạ đường đất bám theo lưới pixel 32 px/m
-	vec2 pix_xz = floor(world_pos.xz * 32.0) / 32.0;
-	float edge_wobble = (fbm(pix_xz * 1.45 + vec2(3.1, 7.4)) - 0.5) * 2.0 * path_edge_noise;
-	float d_path = path_distance(pix_xz) + edge_wobble;
-	float is_ground = step(world_pos.y, 0.35);
-	float path_mask = step(d_path, path_width) * is_ground;
+	// Hòa trộn mềm, lởm chởm giữa đường đất và cỏ
+	float coarse_wobble = (fbm(pix_xz * 1.5 + vec2(3.1, 7.4)) - 0.5) * 2.0 * path_edge_noise;
+	float tuft_breakup = (value_noise(pix_xz * 7.5 + vec2(9.2, 2.8)) - 0.5) * 0.24;
+	float d_path = path_distance(pix_xz) + coarse_wobble + tuft_breakup;
+	float is_ground = 1.0 - smoothstep(0.18, 0.42, world_pos.y);
+	float path_mask = smoothstep(path_width + path_softness, path_width - path_softness, d_path) * is_ground;
 
 	vec3 top_col = mix(grass_col, path_col, path_mask);
 
