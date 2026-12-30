@@ -1,0 +1,647 @@
+[gd_scene load_steps=49 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/camera_follow.gd" id="2_camera"]
+[ext_resource type="Environment" path="res://scenes/hd2d_environment.tres" id="3_env"]
+[ext_resource type="CameraAttributesPractical" path="res://scenes/hd2d_camera_attributes.tres" id="4_cam_attr"]
+[ext_resource type="Shader" path="res://scripts/vignette.gdshader" id="5_vignette"]
+[ext_resource type="Script" path="res://scripts/market_terrain_builder.gd" id="6_terrain_builder"]
+[ext_resource type="Material" path="res://scenes/village/mat_market_terrain.tres" id="7_market_mat"]
+[ext_resource type="Script" path="res://scripts/house_builder.gd" id="8_house_builder"]
+[ext_resource type="Shader" path="res://scripts/foliage_cluster_pixel.gdshader" id="9_cluster_shader"]
+[ext_resource type="Shader" path="res://scripts/foliage_wind.gdshader" id="10_wind_shader"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/tree_oak.png" id="11_tex_oak"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/tree_pine.png" id="12_tex_pine"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/bush_round.png" id="13_tex_bush_round"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/bush_flower.png" id="14_tex_bush_flower"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/bush_berry.png" id="15_tex_bush_berry"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/rock_mossy.png" id="16_tex_rock_mossy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/rock_boulder.png" id="17_tex_rock_boulder"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/rock_stone.png" id="18_tex_rock_stone"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/log_mossy.png" id="19_tex_log_mossy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/flower_daisies.png" id="20_tex_flower_daisies"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/flower_yellow.png" id="21_tex_flower_yellow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nature/flower_red.png" id="22_tex_flower_red"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tree_oak"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("11_tex_oak")
+shader_parameter/tint = Color(1.08, 1.08, 1.08, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 18.0
+shader_parameter/max_shift_px = 2.0
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 38.0
+shader_parameter/wind_speed = 2.1
+shader_parameter/gust_speed = 1.9
+shader_parameter/layer_seed = 1.2
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_tree_oak"]
+material = SubResource("ShaderMaterial_tree_oak")
+size = Vector2(3.9375, 3.53125)
+center_offset = Vector3(0, 1.765625, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tree_pine"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("12_tex_pine")
+shader_parameter/tint = Color(1.1, 1.1, 1.1, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 16.0
+shader_parameter/max_shift_px = 1.5
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 22.0
+shader_parameter/wind_speed = 2.0
+shader_parameter/gust_speed = 1.8
+shader_parameter/layer_seed = 4.7
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_tree_pine"]
+material = SubResource("ShaderMaterial_tree_pine")
+size = Vector2(2.5, 3.71875)
+center_offset = Vector3(0, 1.859375, 0)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tree"]
+height = 2.4
+radius = 0.45
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bush_round"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("13_tex_bush_round")
+shader_parameter/tint = Color(1.08, 1.08, 1.08, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 9.0
+shader_parameter/max_shift_px = 1.0
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 6.0
+shader_parameter/wind_speed = 2.4
+shader_parameter/gust_speed = 2.1
+shader_parameter/layer_seed = 2.1
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_bush_round"]
+material = SubResource("ShaderMaterial_bush_round")
+size = Vector2(1.4375, 1.1875)
+center_offset = Vector3(0, 0.59375, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bush_flower"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("14_tex_bush_flower")
+shader_parameter/tint = Color(1.08, 1.08, 1.08, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 9.0
+shader_parameter/max_shift_px = 1.0
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 6.0
+shader_parameter/wind_speed = 2.3
+shader_parameter/gust_speed = 2.0
+shader_parameter/layer_seed = 5.3
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_bush_flower"]
+material = SubResource("ShaderMaterial_bush_flower")
+size = Vector2(1.53125, 1.3125)
+center_offset = Vector3(0, 0.65625, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bush_berry"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("15_tex_bush_berry")
+shader_parameter/tint = Color(1.08, 1.08, 1.08, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 9.0
+shader_parameter/max_shift_px = 1.0
+shader_parameter/vertical_shift_px = 1.0
+shader_parameter/fixed_bottom_rows = 6.0
+shader_parameter/wind_speed = 2.5
+shader_parameter/gust_speed = 2.2
+shader_parameter/layer_seed = 7.4
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_bush_berry"]
+material = SubResource("ShaderMaterial_bush_berry")
+size = Vector2(1.4375, 1.125)
+center_offset = Vector3(0, 0.5625, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rock_mossy"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("16_tex_rock_mossy")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/roughness_value = 0.92
+
+[sub_resource type="QuadMesh" id="QuadMesh_rock_mossy"]
+material = SubResource("ShaderMaterial_rock_mossy")
+size = Vector2(1.625, 1.21875)
+center_offset = Vector3(0, 0.609375, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rock_mossy"]
+size = Vector3(1.25, 1.0, 0.8)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rock_boulder"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("17_tex_rock_boulder")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/roughness_value = 0.92
+
+[sub_resource type="QuadMesh" id="QuadMesh_rock_boulder"]
+material = SubResource("ShaderMaterial_rock_boulder")
+size = Vector2(1.15625, 1.03125)
+center_offset = Vector3(0, 0.515625, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rock_boulder"]
+size = Vector3(0.9, 0.85, 0.7)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rock_stone"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("18_tex_rock_stone")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/roughness_value = 0.92
+
+[sub_resource type="QuadMesh" id="QuadMesh_rock_stone"]
+material = SubResource("ShaderMaterial_rock_stone")
+size = Vector2(0.875, 0.78125)
+center_offset = Vector3(0, 0.390625, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rock_stone"]
+size = Vector3(0.68, 0.65, 0.55)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_log_mossy"]
+render_priority = 0
+shader = ExtResource("9_cluster_shader")
+shader_parameter/albedo_tex = ExtResource("19_tex_log_mossy")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/roughness_value = 0.92
+
+[sub_resource type="QuadMesh" id="QuadMesh_log_mossy"]
+material = SubResource("ShaderMaterial_log_mossy")
+size = Vector2(1.71875, 0.71875)
+center_offset = Vector3(0, 0.359375, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_log_mossy"]
+size = Vector3(1.45, 0.55, 0.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flower_daisies"]
+render_priority = 0
+shader = ExtResource("10_wind_shader")
+shader_parameter/albedo_tex = ExtResource("20_tex_flower_daisies")
+shader_parameter/tint = Color(1.05, 1.05, 1.05, 1)
+shader_parameter/random_flip = true
+shader_parameter/anim_fps = 8.0
+shader_parameter/fixed_bottom_rows = 4.0
+shader_parameter/wind_strength = 0.85
+shader_parameter/wind_speed = 2.4
+shader_parameter/gust_speed = 2.0
+shader_parameter/gust_pixels = 1.4
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_flower_daisies"]
+material = SubResource("ShaderMaterial_flower_daisies")
+size = Vector2(1.03125, 0.625)
+center_offset = Vector3(0, 0.3125, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flower_yellow"]
+render_priority = 0
+shader = ExtResource("10_wind_shader")
+shader_parameter/albedo_tex = ExtResource("21_tex_flower_yellow")
+shader_parameter/tint = Color(1.05, 1.05, 1.05, 1)
+shader_parameter/random_flip = true
+shader_parameter/anim_fps = 8.0
+shader_parameter/fixed_bottom_rows = 4.0
+shader_parameter/wind_strength = 0.85
+shader_parameter/wind_speed = 2.5
+shader_parameter/gust_speed = 2.1
+shader_parameter/gust_pixels = 1.4
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_flower_yellow"]
+material = SubResource("ShaderMaterial_flower_yellow")
+size = Vector2(0.84375, 0.6875)
+center_offset = Vector3(0, 0.34375, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flower_red"]
+render_priority = 0
+shader = ExtResource("10_wind_shader")
+shader_parameter/albedo_tex = ExtResource("22_tex_flower_red")
+shader_parameter/tint = Color(1.05, 1.05, 1.05, 1)
+shader_parameter/random_flip = true
+shader_parameter/anim_fps = 8.0
+shader_parameter/fixed_bottom_rows = 4.0
+shader_parameter/wind_strength = 0.85
+shader_parameter/wind_speed = 2.3
+shader_parameter/gust_speed = 1.9
+shader_parameter/gust_pixels = 1.4
+shader_parameter/roughness_value = 0.9
+
+[sub_resource type="QuadMesh" id="QuadMesh_flower_red"]
+material = SubResource("ShaderMaterial_flower_red")
+size = Vector2(0.875, 0.6875)
+center_offset = Vector3(0, 0.34375, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = ExtResource("5_vignette")
+shader_parameter/intensity = 0.45
+shader_parameter/softness = 0.45
+shader_parameter/radius = 0.78
+shader_parameter/tint = Color(0.05, 0.03, 0.08, 1)
+
+[node name="CentralMarket" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("3_env")
+camera_attributes = ExtResource("4_cam_attr")
+
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("6_terrain_builder")
+heightmap_path = "res://levels/market.txt"
+terrain_material = ExtResource("7_market_mat")
+stairs_per_tier = 4
+surround_extend = 85.0
+
+[node name="Houses" type="Node3D" parent="."]
+
+[node name="NorthWestTownhouse" type="Node3D" parent="Houses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 0, -8.2)
+script = ExtResource("8_house_builder")
+width_bays = 3
+depth_bays = 2
+floors = 2
+roof_type = 1
+door_position = 1
+door_style = 0
+window_style = 0
+module_scale = 0.89
+upper_shutters = true
+add_vine = true
+add_lantern = true
+
+[node name="TerraceGuildHall" type="Node3D" parent="Houses"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, -10)
+script = ExtResource("8_house_builder")
+width_bays = 4
+depth_bays = 2
+floors = 2
+roof_type = 2
+door_position = 1
+door_style = 2
+window_style = 1
+module_scale = 0.89
+upper_shutters = false
+add_vine = false
+add_lantern = true
+roof_tint = Color(0.92, 0.86, 0.82, 1)
+
+[node name="WestBakeryCottage" type="Node3D" parent="Houses"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -11.2, 0, -0.2)
+script = ExtResource("8_house_builder")
+width_bays = 2
+depth_bays = 2
+floors = 1
+roof_type = 3
+door_position = 0
+door_style = 1
+window_style = 0
+module_scale = 0.89
+upper_shutters = false
+add_vine = false
+add_lantern = true
+roof_tint = Color(1.06, 0.96, 0.88, 1)
+
+[node name="EastApothecary" type="Node3D" parent="Houses"]
+transform = Transform3D(0.927184, 0, -0.374607, 0, 1, 0, 0.374607, 0, 0.927184, 11.2, 0, 3.8)
+script = ExtResource("8_house_builder")
+width_bays = 3
+depth_bays = 2
+floors = 1
+roof_type = 4
+door_position = 2
+door_style = 0
+window_style = 1
+module_scale = 0.89
+upper_shutters = false
+add_vine = false
+add_lantern = true
+roof_tint = Color(0.95, 0.92, 0.86, 1)
+
+[node name="Nature" type="Node3D" parent="."]
+
+[node name="TreeOak_NW1" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 0, -10.2)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreeOak_NW1"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreeOak_NW1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreePine_NW2" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 0, -5.8)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreePine_NW2"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreePine_NW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreePine_NC" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0, -12.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreePine_NC"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreePine_NC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreePine_TerraceW" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 1, -13)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreePine_TerraceW"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreePine_TerraceW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreePine_TerraceE1" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 1, -12.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreePine_TerraceE1"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreePine_TerraceE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreeOak_TerraceE2" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0, -7.8)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreeOak_TerraceE2"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreeOak_TerraceE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreePine_EastMid" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0, -2.4)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreePine_EastMid"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreePine_EastMid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreeOak_SW" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, 0, 10.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreeOak_SW"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreeOak_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreePine_SW2" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, 12.8)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreePine_SW2"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreePine_SW2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreeOak_SE" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, 11.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreeOak_SE"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreeOak_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="TreePine_SE2" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0, 13.2)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/TreePine_SE2"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/TreePine_SE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CylinderShape3D_tree")
+
+[node name="BackdropTree_W1" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, -17.5, 0, -6.5)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="BackdropTree_W2" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -17.2, 0, 1.5)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="BackdropTree_W3" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -17.8, 0, 9.2)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="BackdropTree_N1" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1.12, 0, 0, 0, 1.12, 0, 0, 0, 1.12, -10.5, 0, -17.2)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="BackdropTree_N2" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1.06, 0, 0, 0, 1.06, 0, 0, 0, 1.06, -4.5, 0, -17.8)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="BackdropTree_E1" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, 17.6, 0, -10.5)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="BackdropTree_E2" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 17.4, 0, -1.8)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_oak")
+
+[node name="BackdropTree_E3" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 17.6, 0, 10.2)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_tree_pine")
+
+[node name="BushRound_NW" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 0, -6.2)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_round")
+
+[node name="BushFlower_Terrace" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1, -6.4)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_flower")
+
+[node name="BushFlower_East" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 0, -2.2)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_flower")
+
+[node name="BushBerry_SW" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.8, 0, 9.6)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_berry")
+
+[node name="BushRound_SE" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0, 10.4)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_round")
+
+[node name="BushFlower_W" type="MeshInstance3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 0, 2.2)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush_flower")
+
+[node name="RockMossy_SW" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, 10.4)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/RockMossy_SW"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_rock_mossy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/RockMossy_SW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_rock_mossy")
+
+[node name="RockBoulder_NW" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0, -4.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/RockBoulder_NW"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_rock_boulder")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/RockBoulder_NW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_rock_boulder")
+
+[node name="RockStone_SE" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0, 11.2)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/RockStone_SE"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_rock_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/RockStone_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.325, 0)
+shape = SubResource("BoxShape3D_rock_stone")
+
+[node name="LogMossy_SE" type="StaticBody3D" parent="Nature"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0, 9.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Nature/LogMossy_SE"]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_log_mossy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nature/LogMossy_SE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+shape = SubResource("BoxShape3D_log_mossy")
+
+[node name="FlowerClumps" type="Node3D" parent="Nature"]
+
+[node name="Daisies_NW1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 0, -5.8)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_daisies")
+
+[node name="Yellow_NW2" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -5.9)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_yellow")
+
+[node name="Red_Terrace1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, -7.8)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_red")
+
+[node name="Daisies_Terrace2" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 1, -7.6)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_daisies")
+
+[node name="Yellow_W1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 0, 1.8)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_yellow")
+
+[node name="Red_E1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 0, 6.2)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_red")
+
+[node name="Daisies_SW1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0, 9.8)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_daisies")
+
+[node name="Yellow_SE1" type="MeshInstance3D" parent="Nature/FlowerClumps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0, 10.2)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_flower_yellow")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707107, -0.264887, 0.655618, 0, 0.927184, 0.374607, -0.707107, -0.264887, 0.655618, 0, 8, 0)
+light_color = Color(1, 0.9, 0.72, 1)
+light_energy = 1.25
+shadow_enabled = true
+shadow_bias = 0.05
+shadow_blur = 2.5
+directional_shadow_max_distance = 55.0
+
+[node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, 0, 11.985, 15.773)
+attributes = ExtResource("4_cam_attr")
+fov = 30.0
+script = ExtResource("2_camera")
+target = NodePath("../Player")
+
+[node name="VignetteLayer" type="CanvasLayer" parent="."]
+
+[node name="VignetteRect" type="ColorRect" parent="VignetteLayer"]
+material = SubResource("ShaderMaterial_vignette")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

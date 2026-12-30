@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://scripts/market_terrain.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass.png" id="2_grass"]
+[ext_resource type="Texture2D" path="res://assets/textures/village/cobble.png" id="3_cobble"]
+[ext_resource type="Texture2D" path="res://assets/textures/path.png" id="4_path"]
+[ext_resource type="Texture2D" path="res://assets/textures/village/stonewall.png" id="5_wall"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/base_color = Color(1, 1, 1, 1)
+shader_parameter/grass_tex = ExtResource("2_grass")
+shader_parameter/cobble_tex = ExtResource("3_cobble")
+shader_parameter/path_tex = ExtResource("4_path")
+shader_parameter/wall_tex = ExtResource("5_wall")
+shader_parameter/tile_size = 2.0
+shader_parameter/roughness_value = 0.96
+shader_parameter/grass_variation_scale = 0.11
+shader_parameter/grass_variation_strength = 0.11
+shader_parameter/cobble_variation_strength = 0.08
+shader_parameter/terrain_bounds = Vector4(-15, -15, 30, 30)
+shader_parameter/dist_max = 4.0
+shader_parameter/cobble_width = 0.58
+shader_parameter/cobble_edge_noise = 0.14
+shader_parameter/cobble_softness = 0.1
+shader_parameter/path_width = 0.62
+shader_parameter/path_edge_noise = 0.22
+shader_parameter/path_softness = 0.24

@@ -1,9 +1,10 @@
-"""Xử lý 4 texture nhà làng (roof, wood, plaster, stonewall) theo đúng chuẩn terrain:
-- Cắt vùng sạch bỏ watermark góc dưới-phải, làm liền mạch (seamless) ở chu kỳ 512 px.
+"""Xử lý texture nhà làng (roof, wood, plaster, stonewall, cobble) theo đúng chuẩn terrain:
+- Cắt vùng sạch bỏ watermark góc dưới-phải, làm liền mạch (seamless).
 - Thu nhỏ 64x64 px (1 tile = 2 m -> đúng 32 px/m).
 - Cân màu ấm dịu và lượng tử hóa theo bảng màu giới hạn dùng chung với địa hình (grass, cliff, path, rock).
 """
 
+import sys
 from pathlib import Path
 from PIL import Image, ImageEnhance
 
@@ -96,6 +97,9 @@ def harmonize_to_terrain(img: Image.Image, name: str, terrain_pal: list[tuple[in
     elif name == "stonewall":
         img = ImageEnhance.Contrast(img).enhance(1.18)
         img = ImageEnhance.Color(img).enhance(0.95)
+    elif name == "cobble":
+        img = ImageEnhance.Contrast(img).enhance(1.16)
+        img = ImageEnhance.Color(img).enhance(0.92)
 
     out = img.copy()
     px = out.load()
@@ -129,6 +133,18 @@ def harmonize_to_terrain(img: Image.Image, name: str, terrain_pal: list[tuple[in
                 g = int(min(255, g * 1.38 + 10))
                 b = int(min(255, b * 1.24 + 5))
                 blend = 0.24
+            elif name == "cobble":
+                # Đá cuội quảng trường ấm nhẹ, mạch rêu xanh olive hòa hợp thảm cỏ và đường đất
+                if g > r * 0.98 and g > b * 1.18:
+                    r = int(min(255, r * 0.92 + 3))
+                    g = int(min(255, g * 1.06 + 3))
+                    b = int(min(255, b * 0.84 + 2))
+                    blend = 0.56
+                else:
+                    r = int(min(255, r * 1.06 + 8))
+                    g = int(min(255, g * 1.03 + 6))
+                    b = int(min(255, b * 0.97 + 4))
+                    blend = 0.40
             else:
                 # Tường đá nền sáng rõ hơn, vẫn giữ rêu xanh olive ăn nhập mặt cỏ
                 if g > r * 0.98 and g > b * 1.18:
@@ -160,8 +176,8 @@ def process_one(name: str, terrain_pal: list[tuple[int, int, int]]) -> None:
     img = Image.open(src_path).convert("RGB")
     side = min(img.size)
 
-    # Cắt vùng sạch bỏ watermark góc dưới-phải; roof & wood giữ đúng chu kỳ 512 px, stonewall lấy 720 px cho cỡ đá vừa nhà
-    tile_size = 720 if name == "stonewall" else int(side * 0.5)
+    # Cắt vùng sạch bỏ watermark góc dưới-phải; stonewall/cobble lấy 720 px cho cỡ đá vừa tỉ lệ 32 px/m
+    tile_size = 720 if name in ("stonewall", "cobble") else int(side * 0.5)
     overlap = int(side * 0.125)
     seamless = make_seamless(img, tile_size, overlap)
     small = seamless.resize((TARGET_SIZE, TARGET_SIZE), Image.Resampling.BOX)
@@ -182,7 +198,8 @@ def process_one(name: str, terrain_pal: list[tuple[int, int, int]]) -> None:
 def main() -> None:
     terrain_pal = load_terrain_palette()
     print(f"Loaded {len(terrain_pal)} shared terrain palette colors")
-    for name in ("wood", "stonewall"):
+    targets = sys.argv[1:] if len(sys.argv) > 1 else ["roof", "wood", "plaster", "stonewall", "cobble"]
+    for name in targets:
         process_one(name, terrain_pal)
 
 
