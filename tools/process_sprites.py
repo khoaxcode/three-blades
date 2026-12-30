@@ -173,7 +173,7 @@ def process_sheet(src_path: Path, out_names: list[str], target_height: int = TAR
 NPC_SHEETS: list[tuple[str, int]] = [
     ("npc_fruit", TARGET_HEIGHT),
     ("npc_smith", TARGET_HEIGHT),
-    ("npc_elder", TARGET_HEIGHT),
+    ("npc_elder", 49),
     ("npc_child", 42),
 ]
 

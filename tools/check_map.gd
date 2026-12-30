@@ -13,11 +13,16 @@ var _ticks: int = 0
 
 
 func _initialize() -> void:
-	var packed := load("res://scenes/main.tscn") as PackedScene
+	var scene_path := "res://scenes/main.tscn"
+	var uargs := OS.get_cmdline_user_args()
+	if uargs.size() > 0 and not uargs[0].is_empty():
+		scene_path = uargs[0]
+	var packed := load(scene_path) as PackedScene
 	if not packed:
-		printerr("[CHECK_MAP] Không tải được res://scenes/main.tscn")
+		printerr("[CHECK_MAP] Không tải được ", scene_path)
 		quit(1)
 		return
+	print("[CHECK_MAP] Kiểm tra bản đồ: ", scene_path)
 	_root_node = packed.instantiate() as Node3D
 	root.add_child(_root_node)
 

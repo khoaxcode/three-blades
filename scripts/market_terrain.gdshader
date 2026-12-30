@@ -38,6 +38,7 @@ uniform float cobble_softness : hint_range(0.02, 0.4) = 0.10;
 uniform float path_width : hint_range(0.2, 1.5) = 0.62;
 uniform float path_edge_noise : hint_range(0.0, 0.5) = 0.22;
 uniform float path_softness : hint_range(0.05, 0.5) = 0.24;
+uniform float water_level = -2.0;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -164,9 +165,18 @@ void fragment() {
 	float wall_contact_ao = mix(1.0, 0.84, (1.0 - smoothstep(0.0, 0.45, wall_d)) * (1.0 - is_step_edge));
 
 	float top_mask = smoothstep(0.58, 0.75, world_normal.y);
-	if (top_mask < 0.5 && world_pos.y < 0.45) {
-		float base_f = clamp(1.0 - world_pos.y / 0.45, 0.0, 1.0);
-		wall_col *= mix(1.0, 0.74, base_f * base_f);
+	if (top_mask < 0.5) {
+		if (world_pos.y >= -0.05 && world_pos.y < 0.45) {
+			float base_f = clamp(1.0 - max(world_pos.y, 0.0) / 0.45, 0.0, 1.0);
+			wall_col *= mix(1.0, 0.76, base_f * base_f);
+		} else if (world_pos.y < -0.05) {
+			// Tường kè đá ven sông: tối ẩm và bám rêu xanh sẫm gần mực nước
+			float above_w = max(world_pos.y - water_level, 0.0);
+			float wet_f = 1.0 - smoothstep(0.0, 0.72, above_w + (moss_n - 0.5) * 0.28);
+			wall_col *= mix(1.0, 0.56, wet_f);
+			float bank_moss = (1.0 - smoothstep(0.05, 0.88, above_w)) * step(0.46, moss_n * 0.65 + moss_det * 0.35);
+			wall_col = mix(wall_col, moss_color * 0.72, bank_moss * 0.62);
+		}
 	}
 
 	vec3 top_col = mix(grass_col, path_col, path_mask * (1.0 - force_grass));
