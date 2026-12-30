@@ -166,12 +166,51 @@ def find_raw_props() -> Path:
     raise FileNotFoundError("Missing raw props sprite sheet in assets/sprites/raw/")
 
 
+def tune_prop_colors(img: Image.Image, filename: str) -> Image.Image:
+    """Chỉnh màu cỏ cho khớp nền xanh olive (ngọn sáng nhẹ) và dịu màu hoa xuống."""
+    if filename not in ("prop_grass.png", "prop_flowers.png"):
+        return img
+
+    out = img.copy()
+    px = out.load()
+    w, h = out.size
+    for y in range(h):
+        # 0 ở gốc (đáy), 1 ở ngọn (đỉnh)
+        tip = 1.0 - (y / max(1, h - 1))
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            if filename == "prop_grass.png":
+                # Khớp nền cỏ xanh olive (~75, 117, 41) và sáng hơn một chút ở đầu ngọn
+                gain = 0.94 + 0.38 * tip
+                nr = int(min(255, r * 0.62 * gain))
+                ng = int(min(255, g * 1.02 * gain))
+                nb = int(min(255, b * 0.68 * gain))
+                px[x, y] = (nr, ng, nb, a)
+            elif filename == "prop_flowers.png":
+                # Dịu màu cánh hoa trắng/vàng và hòa sắc lá vào nền xanh olive
+                luma = 0.299 * r + 0.587 * g + 0.114 * b
+                if luma > 135:
+                    # Cánh hoa: giảm độ chói và giảm bão hòa nhẹ
+                    nr = int(min(255, (luma + (r - luma) * 0.72) * 0.80))
+                    ng = int(min(255, (luma + (g - luma) * 0.72) * 0.80))
+                    nb = int(min(255, (luma + (b - luma) * 0.72) * 0.76))
+                else:
+                    # Phần lá gốc hoa: đồng bộ xanh olive
+                    nr = int(min(255, r * 0.72))
+                    ng = int(min(255, g * 1.06))
+                    nb = int(min(255, b * 0.75))
+                px[x, y] = (nr, ng, nb, a)
+    return out
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     clean = remove_magenta(Image.open(find_raw_props()))
     crops = slice_four_props(clean)
     for (filename, target_h), crop in zip(PROPS, crops):
-        small = downscale_crisp(crop, target_h)
+        small = tune_prop_colors(downscale_crisp(crop, target_h), filename)
         dst = OUT_DIR / filename
         small.save(dst)
         print(f"Saved {dst} ({small.width}x{small.height})")

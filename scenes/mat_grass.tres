@@ -7,8 +7,9 @@
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/albedo_tex = ExtResource("2_tex")
-shader_parameter/tint = Color(1.12, 1.12, 1.12, 1)
-shader_parameter/sway_strength = 0.09
+shader_parameter/tint = Color(1.05, 1.05, 1.05, 1)
+shader_parameter/random_flip = true
+shader_parameter/sway_strength = 0.08
 shader_parameter/wind_speed = 2.0
 shader_parameter/gust_strength = 0.55
 shader_parameter/roughness_value = 0.9
