@@ -1,14 +1,15 @@
 @tool
 extends Node3D
 
-# Cấu hình rải cỏ (mỗi bụi gồm nhiều nhánh nhỏ) và rất ít hoa điểm xuyết
+# Cấu hình rải cỏ (mỗi bụi gồm nhiều nhánh nhỏ) và hoa điểm xuyết bám theo địa hình nhiều tầng
 @export var scatter_seed: int = 42
-@export var field_grass_clumps: int = 34
+@export var field_grass_clumps: int = 72
 @export var grass_per_clump: int = 6
-@export var path_edge_grass_count: int = 65
-@export var flower_clumps: int = 4
+@export var path_edge_grass_count: int = 115
+@export var flower_clumps: int = 9
 @export var flowers_per_clump: int = 3
 @export var player_path: NodePath = NodePath("../Player")
+@export var terrain_path: NodePath = NodePath("../Terrain")
 
 @onready var grass_mm: MultiMeshInstance3D = $GrassMultiMesh
 @onready var flower_mm: MultiMeshInstance3D = $FlowerMultiMesh
@@ -16,8 +17,9 @@ extends Node3D
 # Danh sách neo & vùng trống được đọc trực tiếp từ các node thật trong main.tscn
 var _anchors: Array[Vector4] = []
 var _clear_zones: Array[Vector3] = []
-var _titan_pos: Vector2 = Vector2(5.7, -2.0)
+var _titan_pos: Vector2 = Vector2(-2.8, 1.2)
 var _has_titan: bool = false
+var _terrain: Node = null
 
 # Vệt bước chân đàn hồi để cỏ bật ngược lại sau khi người chơi đi qua
 const TRAIL_COUNT: int = 4
@@ -33,8 +35,8 @@ var _trail_idx: int = 0
 
 
 func _ready() -> void:
-	_collect_scene_nodes()
-	_scatter_all()
+	_bind_terrain()
+	refresh_scatter()
 	if Engine.is_editor_hint():
 		return
 
@@ -55,6 +57,21 @@ func _ready() -> void:
 		_trail_age.append(99.0)
 
 
+func _bind_terrain() -> void:
+	_terrain = get_node_or_null(terrain_path)
+	if _terrain and _terrain.has_signal("terrain_rebuilt"):
+		if not _terrain.terrain_rebuilt.is_connected(refresh_scatter):
+			_terrain.terrain_rebuilt.connect(refresh_scatter)
+	if _terrain and _terrain.has_method("has_terrain_data") and not _terrain.has_terrain_data():
+		if _terrain.has_method("rebuild_terrain"):
+			_terrain.rebuild_terrain()
+
+
+func refresh_scatter() -> void:
+	_collect_scene_nodes()
+	_scatter_all()
+
+
 func _collect_scene_nodes() -> void:
 	# Đọc tọa độ thật của cây, đá, mốc cảnh quan và đồ trại để tự đồng bộ khi kéo trong editor
 	_anchors.clear()
@@ -70,13 +87,13 @@ func _collect_scene_nodes() -> void:
 		for child in trees.get_children():
 			if child is Node3D:
 				var p := (child as Node3D).position
-				_anchors.append(Vector4(p.x, p.z, 0.8, p.y))
+				_anchors.append(Vector4(p.x, p.z, 0.85, _sample_height(p.x, p.z, p.y)))
 
 	for rock_name in ["Rock1", "Rock2", "Rock3"]:
 		var r := root.get_node_or_null(rock_name)
 		if r is Node3D:
 			var p := (r as Node3D).position
-			_anchors.append(Vector4(p.x, p.z, 1.1, 0.0))
+			_anchors.append(Vector4(p.x, p.z, 1.1, _sample_height(p.x, p.z, p.y)))
 
 	var landmarks := root.get_node_or_null("Landmarks")
 	if landmarks:
@@ -85,12 +102,12 @@ func _collect_scene_nodes() -> void:
 			for child in pillars.get_children():
 				if child is Node3D:
 					var p := (child as Node3D).position
-					_anchors.append(Vector4(p.x, p.z, 0.85, 0.0))
+					_anchors.append(Vector4(p.x, p.z, 0.85, _sample_height(p.x, p.z, p.y)))
 
 		var sword := landmarks.get_node_or_null("GiantSword")
 		if sword is Node3D:
 			var p := (sword as Node3D).position
-			_anchors.append(Vector4(p.x, p.z, 0.9, p.y))
+			_anchors.append(Vector4(p.x, p.z, 0.95, _sample_height(p.x, p.z, p.y)))
 
 		var titan := landmarks.get_node_or_null("TitanHead")
 		if titan is Node3D:
@@ -109,12 +126,12 @@ func _collect_scene_nodes() -> void:
 	var player_node := get_node_or_null(player_path)
 	if player_node is Node3D:
 		var p := (player_node as Node3D).position
-		_clear_zones.append(Vector3(p.x, p.z, 2.7))
+		_clear_zones.append(Vector3(p.x, p.z, 2.5))
 
 	var campfire := root.get_node_or_null("Campfire")
 	if campfire is Node3D:
 		var p := (campfire as Node3D).position
-		_clear_zones.append(Vector3(p.x, p.z, 2.5))
+		_clear_zones.append(Vector3(p.x, p.z, 2.4))
 
 
 func _process(delta: float) -> void:
@@ -158,57 +175,86 @@ func _scatter_all() -> void:
 	if _has_titan:
 		_add_titan_base_grass(rng, grass_xforms)
 	_add_path_edge_grass(rng, grass_xforms)
-	_add_field_clumps(rng, grass_xforms, field_grass_clumps, grass_per_clump, 1.25, 0.7, 1.05, 2)
+	_add_field_clumps(rng, grass_xforms, field_grass_clumps, grass_per_clump, 1.35, 0.7, 1.05, 2)
 
 	var flower_xforms: Array[Transform3D] = []
-	_add_field_clumps(rng, flower_xforms, flower_clumps, flowers_per_clump, 0.75, 0.78, 0.96, 1)
+	_add_field_clumps(rng, flower_xforms, flower_clumps, flowers_per_clump, 0.85, 0.78, 0.96, 1)
 
 	_populate_multimesh(grass_mm, grass_xforms)
 	_populate_multimesh(flower_mm, flower_xforms)
 
 
-func _add_blade_cluster(rng: RandomNumberGenerator, out: Array[Transform3D], p: Vector2, y: float, min_s: float, max_s: float, blades: int) -> void:
-	out.append(_make_transform(rng, p, y, min_s, max_s))
+func _sample_height(x: float, z: float, fallback: float = 0.0) -> float:
+	if _terrain and _terrain.has_method("get_ground_height"):
+		var h: float = _terrain.get_ground_height(x, z)
+		if h > -100.0:
+			return h
+	return fallback
+
+
+func _get_scatter_bounds() -> Rect2:
+	if _terrain and _terrain.has_method("get_world_bounds"):
+		var rect: Rect2 = _terrain.get_world_bounds()
+		return rect.grow(-1.0)
+	return Rect2(-12.0, -10.0, 24.0, 20.0)
+
+
+func _add_blade_cluster(rng: RandomNumberGenerator, out: Array[Transform3D], p: Vector2, min_s: float, max_s: float, blades: int) -> void:
+	var y0 := _sample_height(p.x, p.y, -999.0)
+	if y0 < -100.0:
+		return
+	out.append(_make_transform(rng, p, y0, min_s, max_s))
 	for _b in range(blades - 1):
 		var offset := Vector2(rng.randf_range(-0.22, 0.22), rng.randf_range(-0.18, 0.18))
-		out.append(_make_transform(rng, p + offset, y, min_s * 0.85, max_s * 0.95))
+		var np := p + offset
+		if _terrain and _terrain.has_method("is_flat_grass") and not _terrain.is_flat_grass(np.x, np.y, 0.3):
+			continue
+		var ny := _sample_height(np.x, np.y, -999.0)
+		if absf(ny - y0) > 0.1:
+			continue
+		out.append(_make_transform(rng, np, ny, min_s * 0.85, max_s * 0.95))
 
 
 func _add_titan_base_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
 	# Hàng cỏ rậm dọc chân đầu tượng đá để che đường tiếp giáp với mặt đất
 	for i in range(26):
 		var t := float(i) / 25.0
-		var x := _titan_pos.x + lerpf(-3.3, 3.2, t) + rng.randf_range(-0.18, 0.18)
-		var z := _titan_pos.y + rng.randf_range(-0.15, 0.55)
-		_add_blade_cluster(rng, out, Vector2(x, z), 0.0, 0.85, 1.22, 2)
+		var x := _titan_pos.x + lerpf(-3.0, 3.0, t) + rng.randf_range(-0.16, 0.16)
+		var z := _titan_pos.y + rng.randf_range(-0.1, 0.55)
+		if _terrain and _terrain.has_method("is_flat_grass") and not _terrain.is_flat_grass(x, z, 0.32):
+			continue
+		_add_blade_cluster(rng, out, Vector2(x, z), 0.85, 1.22, 2)
 
 
 func _add_anchor_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
 	for a in _anchors:
 		var center := Vector2(a.x, a.y)
-		var on_platform := a.w > 1.0
 		var count := 9 if a.z > 0.95 else 7
 		for _i in range(count):
 			var ang := rng.randf() * TAU
 			var dist := a.z + rng.randf_range(0.08, 0.95)
 			var p := center + Vector2(cos(ang), sin(ang)) * dist
-			if not _is_valid_point(p, on_platform, 1.05):
+			if not _is_valid_point(p, 0.95, 0.45):
 				continue
-			_add_blade_cluster(rng, out, p, a.w, 0.72, 1.08, 2)
+			_add_blade_cluster(rng, out, p, 0.72, 1.08, 2)
 
 
 func _add_path_edge_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
+	var bounds := _get_scatter_bounds()
 	var attempts := 0
 	var placed := 0
-	while placed < path_edge_grass_count and attempts < path_edge_grass_count * 12:
+	while placed < path_edge_grass_count and attempts < path_edge_grass_count * 26:
 		attempts += 1
-		var p := Vector2(rng.randf_range(-2.6, 4.4), rng.randf_range(-0.3, 4.6))
+		var p := Vector2(
+			rng.randf_range(bounds.position.x, bounds.end.x),
+			rng.randf_range(bounds.position.y, bounds.end.y)
+		)
 		var d_path := _path_distance(p)
-		if d_path < 1.02 or d_path > 1.85:
+		if d_path < 0.85 or d_path > 1.75:
 			continue
-		if not _is_valid_point(p, false, 1.0):
+		if not _is_valid_point(p, 0.82, 0.42):
 			continue
-		_add_blade_cluster(rng, out, p, 0.0, 0.68, 1.0, 2)
+		_add_blade_cluster(rng, out, p, 0.68, 1.0, 2)
 		placed += 1
 
 
@@ -222,15 +268,15 @@ func _add_field_clumps(
 	max_s: float,
 	blades: int
 ) -> void:
+	var bounds := _get_scatter_bounds()
 	var attempts := 0
 	var placed_clumps := 0
-	while placed_clumps < clump_count and attempts < clump_count * 14:
+	while placed_clumps < clump_count and attempts < clump_count * 20:
 		attempts += 1
-		var on_platform := rng.randf() < 0.22
-		var cx := rng.randf_range(-5.2, 5.2) if on_platform else rng.randf_range(-11.5, 11.5)
-		var cz := rng.randf_range(-9.2, -4.6) if on_platform else rng.randf_range(-8.5, 8.8)
+		var cx := rng.randf_range(bounds.position.x, bounds.end.x)
+		var cz := rng.randf_range(bounds.position.y, bounds.end.y)
 		var center := Vector2(cx, cz)
-		if not _is_valid_point(center, on_platform, 1.2):
+		if not _is_valid_point(center, 1.05, 0.55):
 			continue
 
 		placed_clumps += 1
@@ -238,9 +284,9 @@ func _add_field_clumps(
 			var ang := rng.randf() * TAU
 			var dist := sqrt(rng.randf()) * radius
 			var p := center + Vector2(cos(ang), sin(ang)) * dist
-			if not _is_valid_point(p, on_platform, 1.1):
+			if not _is_valid_point(p, 0.95, 0.50):
 				continue
-			_add_blade_cluster(rng, out, p, 2.0 if on_platform else 0.0, min_s, max_s, blades)
+			_add_blade_cluster(rng, out, p, min_s, max_s, blades)
 
 
 func _make_transform(rng: RandomNumberGenerator, p: Vector2, y: float, min_s: float, max_s: float) -> Transform3D:
@@ -259,7 +305,11 @@ func _populate_multimesh(node: MultiMeshInstance3D, transforms: Array[Transform3
 		mm.set_instance_transform(i, transforms[i])
 
 
-func _is_valid_point(p: Vector2, on_platform: bool, path_margin: float) -> bool:
+func _is_valid_point(p: Vector2, path_margin: float, cliff_margin: float) -> bool:
+	if _terrain and _terrain.has_method("is_flat_grass"):
+		if not _terrain.is_flat_grass(p.x, p.y, cliff_margin):
+			return false
+
 	if _path_distance(p) < path_margin:
 		return false
 
@@ -271,33 +321,14 @@ func _is_valid_point(p: Vector2, on_platform: bool, path_margin: float) -> bool:
 		if p.distance_to(Vector2(a.x, a.y)) < a.z:
 			return false
 
-	if _has_titan and not on_platform:
-		if absf(p.x - _titan_pos.x) < 3.4 and p.y > _titan_pos.y - 1.0 and p.y < _titan_pos.y + 0.35:
-			return false
-
-	if on_platform:
-		if p.x < -5.4 or p.x > 5.4 or p.y < -9.4 or p.y > -4.5:
-			return false
-	else:
-		if p.x > -6.5 and p.x < 6.5 and p.y > -10.5 and p.y < -3.5:
-			return false
-		if p.x > -1.9 and p.x < 1.9 and p.y > -4.2 and p.y < 0.35:
+	if _has_titan:
+		if absf(p.x - _titan_pos.x) < 3.1 and p.y > _titan_pos.y - 0.95 and p.y < _titan_pos.y + 0.35:
 			return false
 
 	return true
 
 
-func _sd_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
-	var pa := p - a
-	var ba := b - a
-	var h := clampf(pa.dot(ba) / ba.dot(ba), 0.0, 1.0)
-	return (pa - ba * h).length()
-
-
 func _path_distance(p: Vector2) -> float:
-	var d := _sd_segment(p, Vector2(2.4, 3.0), Vector2(1.7, 2.3))
-	d = minf(d, _sd_segment(p, Vector2(1.7, 2.3), Vector2(1.85, 1.35)))
-	d = minf(d, _sd_segment(p, Vector2(1.85, 1.35), Vector2(0.8, 0.75)))
-	d = minf(d, _sd_segment(p, Vector2(0.8, 0.75), Vector2(0.0, 0.0)))
-	d = minf(d, _sd_segment(p, Vector2(0.0, 0.0), Vector2(0.0, -4.35)))
-	return d
+	if _terrain and _terrain.has_method("get_path_distance"):
+		return _terrain.get_path_distance(p.x, p.y)
+	return 99.0

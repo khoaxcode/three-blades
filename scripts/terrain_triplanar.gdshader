@@ -19,8 +19,15 @@ uniform float path_width : hint_range(0.3, 2.5) = 0.75;
 uniform float path_edge_noise : hint_range(0.0, 0.6) = 0.28;
 uniform float path_softness : hint_range(0.05, 0.8) = 0.32;
 
+// Bản đồ khoảng cách đường đất sinh tự động từ heightmap text (tắt mặc định để tương thích ngược)
+uniform bool use_path_map = false;
+uniform sampler2D path_dist_tex : filter_linear, repeat_disable;
+uniform vec4 terrain_bounds = vec4(-20.0, -20.0, 40.0, 40.0);
+uniform float path_dist_max = 4.0;
+
 varying vec3 world_pos;
 varying vec3 world_normal;
+varying vec4 v_color;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -86,6 +93,7 @@ vec3 sample_grass_varied(vec2 uv, vec2 pix_xz) {
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_color = COLOR;
 }
 
 void fragment() {
@@ -108,16 +116,32 @@ void fragment() {
 	float val_shift = 1.0 + (n2 - 0.5) * 2.0 * grass_variation_strength;
 	grass_col *= mix(vec3(1.0), tint_shift, clamp(grass_variation_strength * 4.0, 0.0, 1.0)) * val_shift;
 
-	// Hòa trộn mềm, lởm chởm giữa đường đất và cỏ (gồm cả mặt dốc đi lên)
+	// Hòa trộn mềm, lởm chởm giữa đường đất và cỏ (đọc từ heightmap hoặc đường mặc định)
 	float coarse_wobble = (fbm(pix_xz * 1.5 + vec2(3.1, 7.4)) - 0.5) * 2.0 * path_edge_noise;
 	float tuft_breakup = (value_noise(pix_xz * 7.5 + vec2(9.2, 2.8)) - 0.5) * 0.24;
-	float d_path = path_distance(pix_xz) + coarse_wobble + tuft_breakup;
+	float raw_dist = path_distance(pix_xz);
+	if (use_path_map) {
+		vec2 map_uv = clamp((pix_xz - terrain_bounds.xy) / terrain_bounds.zw, vec2(0.0), vec2(1.0));
+		raw_dist = texture(path_dist_tex, map_uv).r * path_dist_max;
+	}
+	float d_path = raw_dist + coarse_wobble + tuft_breakup;
 	float path_mask = smoothstep(path_width + path_softness, path_width - path_softness, d_path);
-
-	vec3 top_col = mix(grass_col, path_col, path_mask);
 
 	// Cỏ/đường đất trên mặt hướng lên, vách đá trên mặt bên
 	float top_mask = smoothstep(0.55, 0.72, world_normal.y);
-	ALBEDO = mix(cliff_col, top_col, top_mask) * base_color.rgb;
-	ROUGHNESS = roughness_value;
+	float ao = 1.0;
+	float wetness = 0.0;
+	if (use_path_map) {
+		// Kênh R = bóng đổ/AO dưới mép cỏ nhô, G = cờ ép phủ cỏ cho mép cỏ vách, B = đá ẩm gần mặt nước
+		ao = clamp(v_color.r, 0.28, 1.0);
+		float lip_mask = step(0.5, v_color.g);
+		top_mask = max(top_mask, lip_mask);
+		path_mask *= (1.0 - lip_mask);
+		wetness = clamp(v_color.b, 0.0, 1.0);
+		cliff_col *= mix(1.0, 0.62, wetness);
+	}
+
+	vec3 top_col = mix(grass_col, path_col, path_mask);
+	ALBEDO = mix(cliff_col, top_col, top_mask) * base_color.rgb * ao;
+	ROUGHNESS = mix(roughness_value, 0.48, wetness * (1.0 - top_mask));
 }

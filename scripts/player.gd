@@ -9,6 +9,12 @@ extends CharacterBody3D
 var _facing: String = "front"
 
 
+func _ready() -> void:
+	# Hỗ trợ leo dốc/bậc thang mượt và bám mặt đất ổn định khi xuống dốc
+	floor_max_angle = deg_to_rad(52.0)
+	floor_snap_length = 0.25
+
+
 func _physics_process(delta: float) -> void:
 	# Áp dụng trọng lực khi nhân vật ở trên không
 	if not is_on_floor():
