@@ -12,10 +12,10 @@ albedo_color = Color(0.25, 0.55, 0.25, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 material = SubResource("StandardMaterial3D_floor")
-size = Vector3(20, 0.2, 20)
+size = Vector3(60, 0.2, 60)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
-size = Vector3(20, 0.2, 20)
+size = Vector3(60, 0.2, 60)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_platform"]
 albedo_color = Color(0.55, 0.5, 0.42, 1)
@@ -62,10 +62,10 @@ size = Vector3(1.2, 1, 1.6)
 size = Vector3(1.2, 1, 1.6)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_campfire"]
-albedo_color = Color(1, 0.45, 0.1, 1)
+albedo_color = Color(0.95, 0.22, 0.04, 1)
 emission_enabled = true
-emission = Color(1, 0.42, 0.05, 1)
-emission_energy_multiplier = 3.5
+emission = Color(1, 0.26, 0.03, 1)
+emission_energy_multiplier = 1.65
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_campfire"]
 material = SubResource("StandardMaterial3D_campfire")
@@ -145,16 +145,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, 3)
 
 [node name="FlameMesh" type="MeshInstance3D" parent="Campfire"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+cast_shadow = 0
 mesh = SubResource("CylinderMesh_campfire")
 
 [node name="OmniLight3D" type="OmniLight3D" parent="Campfire"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
-light_color = Color(1, 0.55, 0.2, 1)
-light_energy = 2.5
+light_color = Color(1, 0.48, 0.14, 1)
+light_energy = 3.2
 shadow_enabled = true
-shadow_blur = 1.5
-omni_range = 7.5
-omni_attenuation = 1.5
+shadow_blur = 2.0
+omni_range = 11.0
+omni_attenuation = 1.2
 script = ExtResource("5_campfire")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
@@ -162,12 +163,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.5)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.707107, -0.264887, 0.655618, 0, 0.927184, 0.374607, -0.707107, -0.264887, 0.655618, 0, 6, 0)
-light_color = Color(1, 0.82, 0.52, 1)
-light_energy = 1.6
+light_color = Color(1, 0.66, 0.32, 1)
+light_energy = 1.25
 shadow_enabled = true
 shadow_bias = 0.05
-shadow_blur = 2.0
-directional_shadow_max_distance = 50.0
+shadow_blur = 2.5
+directional_shadow_max_distance = 45.0
 
 [node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
 transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, 0, 11.12437, 18.24474)
