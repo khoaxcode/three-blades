@@ -3,12 +3,10 @@ extends CharacterBody3D
 # Tốc độ di chuyển của nhân vật
 @export var speed: float = 5.0
 
-# Texture 3 góc nhìn (mặt trước, sau lưng, nhìn ngang sang phải)
-@export var tex_front: Texture2D = preload("res://assets/sprites/knight_idle_front.png")
-@export var tex_back: Texture2D = preload("res://assets/sprites/knight_idle_back.png")
-@export var tex_side: Texture2D = preload("res://assets/sprites/knight_idle_side.png")
+@onready var sprite: AnimatedSprite3D = $AnimatedSprite3D
 
-@onready var sprite: Sprite3D = $Sprite3D
+# Lưu hướng nhìn cuối cùng (front / back / side)
+var _facing: String = "front"
 
 
 func _physics_process(delta: float) -> void:
@@ -21,20 +19,29 @@ func _physics_process(delta: float) -> void:
 	velocity.x = input_dir.x * speed
 	velocity.z = input_dir.y * speed
 
-	_update_facing(input_dir)
+	_update_animation(input_dir)
 	move_and_slide()
 
 
-func _update_facing(dir: Vector2) -> void:
-	# Giữ nguyên hướng cũ khi đứng yên
+func _update_animation(dir: Vector2) -> void:
+	# Đứng yên thì quay về idle theo hướng hiện tại
 	if dir.length_squared() < 0.001:
+		_play_if_needed("idle_" + _facing)
 		return
+
 	if absf(dir.x) >= absf(dir.y):
-		sprite.texture = tex_side
+		_facing = "side"
 		sprite.flip_h = dir.x < 0.0
 	elif dir.y < 0.0:
-		sprite.texture = tex_back
+		_facing = "back"
 		sprite.flip_h = false
 	else:
-		sprite.texture = tex_front
+		_facing = "front"
 		sprite.flip_h = false
+
+	_play_if_needed("walk_" + _facing)
+
+
+func _play_if_needed(anim: String) -> void:
+	if sprite.animation != anim or not sprite.is_playing():
+		sprite.play(anim)

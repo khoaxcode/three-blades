@@ -1,0 +1,91 @@
+[gd_resource type="SpriteFrames" load_steps=12 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_idle_front.png" id="1_idle_front"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_idle_back.png" id="2_idle_back"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_idle_side.png" id="3_idle_side"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_walk_front_1.png" id="4_walk_f1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_walk_front_2.png" id="5_walk_f2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_walk_back_1.png" id="6_walk_b1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_walk_back_2.png" id="7_walk_b2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_walk_back_4.png" id="8_walk_b4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_walk_side_1.png" id="9_walk_s1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_walk_side_2.png" id="10_walk_s2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_walk_side_3.png" id="11_walk_s3"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_idle_back")
+}],
+"loop": true,
+"name": &"idle_back",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_idle_front")
+}],
+"loop": true,
+"name": &"idle_front",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_idle_side")
+}],
+"loop": true,
+"name": &"idle_side",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_walk_b1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_walk_b4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_walk_b2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_walk_b4")
+}],
+"loop": true,
+"name": &"walk_back",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_walk_f1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("1_idle_front")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_walk_f2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("1_idle_front")
+}],
+"loop": true,
+"name": &"walk_front",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("9_walk_s1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_walk_s2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_walk_s3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_walk_s2")
+}],
+"loop": true,
+"name": &"walk_side",
+"speed": 8.0
+}]
