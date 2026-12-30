@@ -1,13 +1,14 @@
 @tool
 extends Node3D
 
-# Cấu hình rải cỏ (nhiều, dày quanh đá/cây/mép đường) và rất ít hoa điểm xuyết
+# Cấu hình rải cỏ (mỗi bụi gồm nhiều nhánh nhỏ tạo độ dày) và rất ít hoa điểm xuyết
 @export var scatter_seed: int = 42
 @export var field_grass_clumps: int = 34
 @export var grass_per_clump: int = 6
 @export var path_edge_grass_count: int = 65
 @export var flower_clumps: int = 4
 @export var flowers_per_clump: int = 3
+@export var player_path: NodePath = NodePath("../Player")
 
 @onready var grass_mm: MultiMeshInstance3D = $GrassMultiMesh
 @onready var flower_mm: MultiMeshInstance3D = $FlowerMultiMesh
@@ -30,9 +31,73 @@ const CLEAR_ZONES: Array[Vector3] = [
 	Vector3(2.4, 3.0, 2.5),   # Campfire
 ]
 
+# Vệt bước chân đàn hồi để cỏ bật ngược lại sau khi người chơi đi qua
+const TRAIL_COUNT: int = 4
+var _player: Node3D
+var _mats: Array[ShaderMaterial] = []
+var _last_player_pos: Vector3 = Vector3(999.0, 0.0, 999.0)
+var _last_drop_pos: Vector2 = Vector2(999.0, 999.0)
+var _last_move_dir: Vector2 = Vector2(1.0, 0.0)
+var _trail_pos: Array[Vector2] = []
+var _trail_dir: Array[float] = []
+var _trail_age: Array[float] = []
+var _trail_idx: int = 0
+
 
 func _ready() -> void:
 	_scatter_all()
+	if Engine.is_editor_hint():
+		return
+
+	_player = get_node_or_null(player_path)
+	if _player:
+		_last_player_pos = _player.global_position
+		_last_drop_pos = Vector2(_last_player_pos.x, _last_player_pos.z)
+
+	for node: MultiMeshInstance3D in [grass_mm, flower_mm]:
+		if node and node.multimesh and node.multimesh.mesh:
+			var mat: Material = node.multimesh.mesh.surface_get_material(0)
+			if mat is ShaderMaterial:
+				_mats.append(mat)
+
+	for _i in range(TRAIL_COUNT):
+		_trail_pos.append(Vector2(999.0, 999.0))
+		_trail_dir.append(1.0)
+		_trail_age.append(99.0)
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint() or not _player or _mats.is_empty():
+		return
+
+	var pos := _player.global_position
+	var move := Vector2(pos.x - _last_player_pos.x, pos.z - _last_player_pos.z)
+	if move.length_squared() > 0.0001:
+		_last_move_dir = move.normalized()
+	_last_player_pos = pos
+
+	# Ghi nhận vị trí vừa bước qua để tạo nhịp đàn hồi bật lại cho cỏ
+	var pos_xz := Vector2(pos.x, pos.z)
+	if pos_xz.distance_to(_last_drop_pos) >= 0.34:
+		_trail_pos[_trail_idx] = _last_drop_pos
+		_trail_dir[_trail_idx] = 1.0 if _last_move_dir.x >= 0.0 else -1.0
+		_trail_age[_trail_idx] = 0.0
+		_trail_idx = (_trail_idx + 1) % TRAIL_COUNT
+		_last_drop_pos = pos_xz
+
+	var trails: Array[Vector4] = []
+	for i in range(TRAIL_COUNT):
+		_trail_age[i] += delta
+		var age := _trail_age[i]
+		# Dao động tắt dần (rẽ ra -> bật ngược nhẹ -> đứng yên)
+		var amp := 0.0 if age > 1.1 else exp(-age * 4.2) * cos(age * 16.0)
+		trails.append(Vector4(_trail_pos[i].x, _trail_pos[i].y, _trail_dir[i], amp))
+
+	for mat in _mats:
+		mat.set_shader_parameter("player_pos", pos)
+		mat.set_shader_parameter("player_dir", _last_move_dir)
+		for i in range(TRAIL_COUNT):
+			mat.set_shader_parameter("trail_%d" % i, trails[i])
 
 
 func _scatter_all() -> void:
@@ -44,29 +109,37 @@ func _scatter_all() -> void:
 	_add_anchor_grass(rng, grass_xforms)
 	# 2. Cỏ mọc dọc hai bên mép đường đất
 	_add_path_edge_grass(rng, grass_xforms)
-	# 3. Cụm cỏ tự nhiên trên bãi cỏ và bục cao
-	_add_field_clumps(rng, grass_xforms, field_grass_clumps, grass_per_clump, 1.25, 0.75, 1.1)
+	# 3. Cụm cỏ tự nhiên trên bãi cỏ và bục cao (nhiều nhánh nhỏ mỗi bụi)
+	_add_field_clumps(rng, grass_xforms, field_grass_clumps, grass_per_clump, 1.25, 0.7, 1.05, 2)
 
 	# Rất ít cụm hoa nhỏ điểm xuyết, đặt xa người chơi và lửa trại
 	var flower_xforms: Array[Transform3D] = []
-	_add_field_clumps(rng, flower_xforms, flower_clumps, flowers_per_clump, 0.75, 0.78, 0.96)
+	_add_field_clumps(rng, flower_xforms, flower_clumps, flowers_per_clump, 0.75, 0.78, 0.96, 1)
 
 	_populate_multimesh(grass_mm, grass_xforms)
 	_populate_multimesh(flower_mm, flower_xforms)
+
+
+func _add_blade_cluster(rng: RandomNumberGenerator, out: Array[Transform3D], p: Vector2, y: float, min_s: float, max_s: float, blades: int) -> void:
+	# Xếp nhiều nhánh cỏ nhỏ lệch nhẹ X/Z để tạo chiều sâu thay vì một tấm phẳng đơn lẻ
+	out.append(_make_transform(rng, p, y, min_s, max_s))
+	for _b in range(blades - 1):
+		var offset := Vector2(rng.randf_range(-0.22, 0.22), rng.randf_range(-0.18, 0.18))
+		out.append(_make_transform(rng, p + offset, y, min_s * 0.85, max_s * 0.95))
 
 
 func _add_anchor_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
 	for a in ANCHORS:
 		var center := Vector2(a.x, a.y)
 		var on_platform := a.w > 1.0
-		var count := 11 if a.z > 0.9 else 9
+		var count := 9 if a.z > 0.9 else 7
 		for _i in range(count):
 			var ang := rng.randf() * TAU
 			var dist := a.z + rng.randf_range(0.08, 0.95)
 			var p := center + Vector2(cos(ang), sin(ang)) * dist
 			if not _is_valid_point(p, on_platform, 1.05):
 				continue
-			out.append(_make_transform(rng, p, a.w, 0.75, 1.12))
+			_add_blade_cluster(rng, out, p, a.w, 0.72, 1.08, 2)
 
 
 func _add_path_edge_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
@@ -76,12 +149,11 @@ func _add_path_edge_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -
 		attempts += 1
 		var p := Vector2(rng.randf_range(-2.6, 4.4), rng.randf_range(-0.3, 4.6))
 		var d_path := _path_distance(p)
-		# Bám sát hai mép đường đất (không đè lên lòng đường)
 		if d_path < 1.02 or d_path > 1.85:
 			continue
 		if not _is_valid_point(p, false, 1.0):
 			continue
-		out.append(_make_transform(rng, p, 0.0, 0.72, 1.05))
+		_add_blade_cluster(rng, out, p, 0.0, 0.68, 1.0, 2)
 		placed += 1
 
 
@@ -92,7 +164,8 @@ func _add_field_clumps(
 	per_clump: int,
 	radius: float,
 	min_s: float,
-	max_s: float
+	max_s: float,
+	blades: int
 ) -> void:
 	var attempts := 0
 	var placed_clumps := 0
@@ -112,13 +185,13 @@ func _add_field_clumps(
 			var p := center + Vector2(cos(ang), sin(ang)) * dist
 			if not _is_valid_point(p, on_platform, 1.1):
 				continue
-			out.append(_make_transform(rng, p, 2.0 if on_platform else 0.0, min_s, max_s))
+			_add_blade_cluster(rng, out, p, 2.0 if on_platform else 0.0, min_s, max_s, blades)
 
 
 func _make_transform(rng: RandomNumberGenerator, p: Vector2, y: float, min_s: float, max_s: float) -> Transform3D:
-	# Luôn giữ scale dương (lật ngang xử lý bằng UV trong shader để không lật normal)
+	# Giữ scale dương và góc xoay rất nhẹ để texel luôn sắc nét
 	var s := rng.randf_range(min_s, max_s)
-	var rot_y := rng.randf_range(-0.28, 0.28)
+	var rot_y := rng.randf_range(-0.18, 0.18)
 	var basis := Basis(Vector3.UP, rot_y).scaled(Vector3(s, s, s))
 	return Transform3D(basis, Vector3(p.x, y, p.y))
 
@@ -136,12 +209,10 @@ func _is_valid_point(p: Vector2, on_platform: bool, path_margin: float) -> bool:
 	if _path_distance(p) < path_margin:
 		return false
 
-	# Giữ khoảng thoáng quanh người chơi và lửa trại
 	for z in CLEAR_ZONES:
 		if p.distance_to(Vector2(z.x, z.y)) < z.z:
 			return false
 
-	# Tránh thân đá và thân cây
 	for a in ANCHORS:
 		if p.distance_to(Vector2(a.x, a.y)) < a.z:
 			return false

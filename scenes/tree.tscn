@@ -1,0 +1,55 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Material" path="res://scenes/mat_tree_trunk.tres" id="1_trunk"]
+[ext_resource type="Material" path="res://scenes/mat_tree_canopy_back.tres" id="2_back"]
+[ext_resource type="Material" path="res://scenes/mat_tree_canopy_mid.tres" id="3_mid"]
+[ext_resource type="Material" path="res://scenes/mat_tree_canopy_front.tres" id="4_front"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_trunk"]
+material = ExtResource("1_trunk")
+size = Vector2(3.6875, 4.125)
+center_offset = Vector3(0, 2.0625, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_back"]
+material = ExtResource("2_back")
+size = Vector2(3.6875, 4.125)
+center_offset = Vector3(0, 2.0625, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_mid"]
+material = ExtResource("3_mid")
+size = Vector2(3.6875, 4.125)
+center_offset = Vector3(0, 2.0625, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_front"]
+material = ExtResource("4_front")
+size = Vector2(3.6875, 4.125)
+center_offset = Vector3(0, 2.0625, 0)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tree"]
+height = 2.5
+radius = 0.45
+
+[node name="Tree" type="StaticBody3D"]
+
+[node name="CanopyBack" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_back")
+
+[node name="Trunk" type="MeshInstance3D" parent="."]
+cast_shadow = 2
+mesh = SubResource("QuadMesh_trunk")
+
+[node name="CanopyMid" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_mid")
+
+[node name="CanopyFront" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.32)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_front")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+shape = SubResource("CylinderShape3D_tree")

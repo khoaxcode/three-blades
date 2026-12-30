@@ -1,4 +1,4 @@
-[gd_scene load_steps=66 format=3]
+[gd_scene load_steps=64 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/camera_follow.gd" id="2_camera"]
@@ -15,7 +15,7 @@
 [ext_resource type="Material" path="res://scenes/mat_grass.tres" id="13_mat_grass"]
 [ext_resource type="Material" path="res://scenes/mat_flowers.tres" id="14_mat_flowers"]
 [ext_resource type="Material" path="res://scenes/mat_bush.tres" id="15_mat_bush"]
-[ext_resource type="Material" path="res://scenes/mat_tree.tres" id="16_mat_tree"]
+[ext_resource type="PackedScene" path="res://scenes/tree.tscn" id="16_tree"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 material = ExtResource("7_terrain_mat")
@@ -49,8 +49,8 @@ size = Vector3(1.2, 1, 1.6)
 
 [sub_resource type="QuadMesh" id="QuadMesh_grass"]
 material = ExtResource("13_mat_grass")
-size = Vector2(0.5, 0.5)
-center_offset = Vector3(0, 0.25, 0)
+size = Vector2(0.6875, 0.5625)
+center_offset = Vector3(0, 0.28125, 0)
 
 [sub_resource type="MultiMesh" id="MultiMesh_grass"]
 transform_format = 1
@@ -58,8 +58,8 @@ mesh = SubResource("QuadMesh_grass")
 
 [sub_resource type="QuadMesh" id="QuadMesh_flowers"]
 material = ExtResource("14_mat_flowers")
-size = Vector2(0.65625, 0.5)
-center_offset = Vector3(0, 0.25, 0)
+size = Vector2(0.84375, 0.5625)
+center_offset = Vector3(0, 0.28125, 0)
 
 [sub_resource type="MultiMesh" id="MultiMesh_flowers"]
 transform_format = 1
@@ -67,17 +67,8 @@ mesh = SubResource("QuadMesh_flowers")
 
 [sub_resource type="QuadMesh" id="QuadMesh_bush"]
 material = ExtResource("15_mat_bush")
-size = Vector2(1.0625, 1)
-center_offset = Vector3(0, 0.5, 0)
-
-[sub_resource type="QuadMesh" id="QuadMesh_tree"]
-material = ExtResource("16_mat_tree")
-size = Vector2(3.5, 4)
-center_offset = Vector3(0, 2, 0)
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_tree"]
-height = 2.5
-radius = 0.45
+size = Vector2(1.1875, 1.0625)
+center_offset = Vector3(0, 0.53125, 0)
 
 [sub_resource type="BoxMesh" id="BoxMesh_fire_stone"]
 material = ExtResource("8_rock_mat")
@@ -390,64 +381,20 @@ mesh = SubResource("QuadMesh_bush")
 
 [node name="Trees" type="Node3D" parent="Vegetation"]
 
-[node name="Tree1" type="StaticBody3D" parent="Vegetation/Trees"]
+[node name="Tree1" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, 1.5)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Vegetation/Trees/Tree1"]
-cast_shadow = 2
-mesh = SubResource("QuadMesh_tree")
+[node name="Tree2" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, -8.5, 0, -4.5)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Vegetation/Trees/Tree1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
-shape = SubResource("CylinderShape3D_tree")
+[node name="Tree3" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -4.8, 2, -9.2)
 
-[node name="Tree2" type="StaticBody3D" parent="Vegetation/Trees"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, -4.5)
+[node name="Tree4" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
+transform = Transform3D(0.96, 0, 0, 0, 0.96, 0, 0, 0, 0.96, 4.6, 2, -9)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Vegetation/Trees/Tree2"]
-transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, 0, 0, 0)
-cast_shadow = 2
-mesh = SubResource("QuadMesh_tree")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Vegetation/Trees/Tree2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
-shape = SubResource("CylinderShape3D_tree")
-
-[node name="Tree3" type="StaticBody3D" parent="Vegetation/Trees"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 2, -9.2)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Vegetation/Trees/Tree3"]
-transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 0, 0, 0)
-cast_shadow = 2
-mesh = SubResource("QuadMesh_tree")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Vegetation/Trees/Tree3"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
-shape = SubResource("CylinderShape3D_tree")
-
-[node name="Tree4" type="StaticBody3D" parent="Vegetation/Trees"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 2, -9)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Vegetation/Trees/Tree4"]
-transform = Transform3D(0.96, 0, 0, 0, 0.96, 0, 0, 0, 0.96, 0, 0, 0)
-cast_shadow = 2
-mesh = SubResource("QuadMesh_tree")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Vegetation/Trees/Tree4"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
-shape = SubResource("CylinderShape3D_tree")
-
-[node name="Tree5" type="StaticBody3D" parent="Vegetation/Trees"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0, -1.8)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Vegetation/Trees/Tree5"]
-transform = Transform3D(1.02, 0, 0, 0, 1.02, 0, 0, 0, 1.02, 0, 0, 0)
-cast_shadow = 2
-mesh = SubResource("QuadMesh_tree")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Vegetation/Trees/Tree5"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
-shape = SubResource("CylinderShape3D_tree")
+[node name="Tree5" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
+transform = Transform3D(1.02, 0, 0, 0, 1.02, 0, 0, 0, 1.02, 7.6, 0, -1.8)
 
 [node name="Campfire" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, 3)
