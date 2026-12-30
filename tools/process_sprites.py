@@ -144,13 +144,13 @@ def find_raw(stem: str) -> Path:
     raise FileNotFoundError(f"Missing raw sprite sheet: {stem}")
 
 
-def process_sheet(src_path: Path, out_names: list[str]) -> None:
+def process_sheet(src_path: Path, out_names: list[str], target_height: int = TARGET_HEIGHT) -> None:
     clean = remove_magenta(Image.open(src_path))
     frames = extract_characters(clean, len(out_names))
 
-    # Dùng chung 1 hệ số thu nhỏ cho cả sheet để chiều cao khớp sprite idle (~54 px)
+    # Dùng chung 1 hệ số thu nhỏ cho cả sheet để chiều cao đồng đều giữa 3 hướng
     max_h = max(img.height for img, _ in frames)
-    scale = TARGET_HEIGHT / max_h
+    scale = target_height / max_h
 
     for name, (crop, torso_cx) in zip(out_names, frames):
         new_w = max(1, round(crop.width * scale))
@@ -170,6 +170,24 @@ def process_sheet(src_path: Path, out_names: list[str]) -> None:
         print(f"Saved {dst} (sprite={new_w}x{new_h}, paste=({paste_x},{paste_y}))")
 
 
+NPC_SHEETS: list[tuple[str, int]] = [
+    ("npc_fruit", TARGET_HEIGHT),
+    ("npc_smith", TARGET_HEIGHT),
+    ("npc_elder", TARGET_HEIGHT),
+    ("npc_child", 42),
+]
+
+
+def process_npcs() -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for stem, target_h in NPC_SHEETS:
+        process_sheet(
+            find_raw(stem),
+            [f"{stem}_front.png", f"{stem}_back.png", f"{stem}_side.png"],
+            target_height=target_h,
+        )
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     process_sheet(
@@ -181,6 +199,7 @@ def main() -> None:
             find_raw(f"knight_walk_{direction}"),
             [f"knight_walk_{direction}_{i}.png" for i in range(1, 5)],
         )
+    process_npcs()
 
 
 if __name__ == "__main__":

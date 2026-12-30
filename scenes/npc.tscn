@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc.gd" id="1_npc"]
+[ext_resource type="Shader" path="res://scripts/character_sprite.gdshader" id="2_char_shader"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npc_fruit_front.png" id="3_default_tex"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_npc"]
+height = 1.4
+radius = 0.28
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_npc"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("2_char_shader")
+shader_parameter/albedo_tex = ExtResource("3_default_tex")
+shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
+shader_parameter/ambient_strength = 0.36
+shader_parameter/direct_light_scale = 0.72
+shader_parameter/light_color_influence = 0.45
+
+[node name="NPC" type="StaticBody3D"]
+script = ExtResource("1_npc")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("CylinderShape3D_npc")
+
+[node name="Sprite3D" type="Sprite3D" parent="."]
+material_override = SubResource("ShaderMaterial_npc")
+cast_shadow = 2
+offset = Vector2(0, 32)
+pixel_size = 0.03125
+billboard = 1
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("3_default_tex")

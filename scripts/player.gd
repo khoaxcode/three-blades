@@ -15,6 +15,11 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(52.0)
 	floor_snap_length = 0.25
 	_camp_spawn = global_position
+	add_to_group("player")
+	if sprite:
+		sprite.frame_changed.connect(_sync_sprite_material)
+		sprite.animation_changed.connect(_sync_sprite_material)
+		_sync_sprite_material()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,3 +76,15 @@ func _update_animation(dir: Vector2) -> void:
 func _play_if_needed(anim: String) -> void:
 	if sprite.animation != anim or not sprite.is_playing():
 		sprite.play(anim)
+	_sync_sprite_material()
+
+
+func _sync_sprite_material() -> void:
+	if not sprite or not sprite.sprite_frames:
+		return
+	var mat := sprite.material_override as ShaderMaterial
+	if not mat:
+		return
+	var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if tex:
+		mat.set_shader_parameter("albedo_tex", tex)

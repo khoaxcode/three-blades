@@ -88,8 +88,8 @@ func rebuild_stall() -> void:
 
 	var hw := stall_width * 0.5
 	var hd := stall_depth * 0.5
-	var post_h_back := 2.64
-	var post_h_front := 2.28
+	var post_h_back := 3.04
+	var post_h_front := 2.70
 	var counter_h := 0.88
 
 	# 1. Va chạm hộp đặc gọn quanh thân quầy (nhân vật đi sát sạp không kẹt)
@@ -128,7 +128,7 @@ func rebuild_stall() -> void:
 	_add_box(root, Vector3(stall_width - 0.18, 0.07, stall_depth * 0.58), Vector3(0.0, 0.34, 0.08), mat_frame)
 
 	# 3. Mái vải sọc chia lưới để phấp phới giật từng nấc pixel (gồm mặt dốc + diềm rũ phía trước)
-	_build_striped_awning(root, stall_width + 0.32, stall_depth + 0.44, post_h_back + 0.04, post_h_front - 0.04, mat_cloth)
+	_build_striped_awning(root, stall_width + 0.30, stall_depth + 0.28, post_h_back + 0.04, post_h_front - 0.04, mat_cloth)
 
 	# 4. Bày hàng hóa trên mặt quầy và xung quanh sạp theo preset
 	_populate_goods(root, hw, hd, counter_h)
@@ -176,8 +176,8 @@ func _build_striped_awning(parent: Node, w: float, d: float, y_back: float, y_fr
 				n = -n
 			_emit_cloth_quad(st, p00, p10, p11, p01, Vector2(u0, v0 * 0.82), Vector2(u1, v0 * 0.82), Vector2(u1, v1 * 0.82), Vector2(u0, v1 * 0.82), n, fw0, fw1)
 
-	# Diềm vải rũ phía trước mặt sạp (phấp phới rõ nhất, gọn để lộ đầy hàng hóa trên quầy)
-	var val_drop := 0.19
+	# Diềm vải rũ phía trước mặt sạp (phấp phới rõ nhất, gọn để lộ đầy hàng hóa và người bán hàng)
+	var val_drop := 0.15
 	for ix in range(nx):
 		var u0 := float(ix) / float(nx)
 		var u1 := float(ix + 1) / float(nx)
