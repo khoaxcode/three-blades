@@ -29,6 +29,7 @@ const DIST_PPM: int = 4
 @export var tier_height: float = 1.0
 @export_range(1, 6, 1) var stairs_per_tier: int = 4
 @export var surround_extend: float = 85.0
+@export var houses_root: NodePath = NodePath("../Houses")
 
 @export var rebuild_now: bool = false:
 	set(value):
@@ -111,7 +112,8 @@ func rebuild_terrain() -> void:
 
 	var cobble_tex := _build_surface_distance_texture(true)
 	var path_tex := _build_surface_distance_texture(false)
-	_apply_material(cobble_tex, path_tex)
+	var wall_tex := _build_wall_distance_texture()
+	_apply_material(cobble_tex, path_tex, wall_tex)
 	_build_geometry_and_collision()
 	terrain_rebuilt.emit()
 
@@ -445,13 +447,77 @@ func _build_surface_distance_texture(is_cobble: bool) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func _apply_material(cobble_tex: ImageTexture, path_tex: ImageTexture) -> void:
+func _build_wall_distance_texture() -> ImageTexture:
+	# Tạo bản đồ khoảng cách tới chân tường các ngôi nhà (tính cả góc xoay) và chân tường giữ bậc thềm
+	var w := grid_w * DIST_PPM
+	var h := grid_h * DIST_PPM
+	var seeds := PackedByteArray()
+	seeds.resize(w * h)
+	var m_per_px := cell_size / float(DIST_PPM)
+
+	# 1. Đánh dấu vùng đáy của tường giữ bậc thềm (nơi tầng 1 tiếp giáp tầng 0)
+	var dirs4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for r in range(grid_h):
+		for c in range(grid_w):
+			var idx := _idx(c, r)
+			if _cell_type[idx] == CELL_RAMP or _cell_height[idx] <= 0:
+				continue
+			for d in dirs4:
+				var nc := c + d.x
+				var nr := r + d.y
+				if _in_bounds(nc, nr) and _cell_type[_idx(nc, nr)] != CELL_RAMP and _cell_height[_idx(nc, nr)] < _cell_height[idx]:
+					for k in range(DIST_PPM):
+						var px := c * DIST_PPM + (k if d.x == 0 else (DIST_PPM - 1 if d.x > 0 else 0))
+						var py := r * DIST_PPM + (k if d.y == 0 else (DIST_PPM - 1 if d.y > 0 else 0))
+						seeds[clampi(py, 0, h - 1) * w + clampi(px, 0, w - 1)] = 1
+
+	# 2. Đánh dấu footprint thực tế của tất cả ngôi nhà dưới Houses (hỗ trợ cả nhà xoay góc)
+	var houses_node := get_node_or_null(houses_root)
+	if houses_node:
+		for house in houses_node.get_children():
+			if not (house is Node3D):
+				continue
+			var h3d := house as Node3D
+			var wb_val = h3d.get("width_bays")
+			var db_val = h3d.get("depth_bays")
+			var sc_val = h3d.get("module_scale")
+			if wb_val == null or db_val == null or sc_val == null:
+				continue
+			var half_w := float(wb_val) * float(sc_val) + 0.14
+			var half_d := float(db_val) * float(sc_val) + 0.14
+			var xform := h3d.transform
+			var inv_xform := xform.affine_inverse()
+			var max_r := sqrt(half_w * half_w + half_d * half_d) + 0.5
+			var px0 := clampi(int(floor((xform.origin.x - max_r - origin_x) / m_per_px)), 0, w - 1)
+			var px1 := clampi(int(ceil((xform.origin.x + max_r - origin_x) / m_per_px)), 0, w - 1)
+			var py0 := clampi(int(floor((xform.origin.z - max_r - origin_z) / m_per_px)), 0, h - 1)
+			var py1 := clampi(int(ceil((xform.origin.z + max_r - origin_z) / m_per_px)), 0, h - 1)
+			for py in range(py0, py1 + 1):
+				var wz := origin_z + (float(py) + 0.5) * m_per_px
+				for px in range(px0, px1 + 1):
+					var wx := origin_x + (float(px) + 0.5) * m_per_px
+					var lp := inv_xform * Vector3(wx, xform.origin.y, wz)
+					if absf(lp.x) <= half_w and absf(lp.z) <= half_d:
+						seeds[py * w + px] = 1
+
+	var dist := _compute_distance_field(w, h, seeds, m_per_px)
+	var bytes := PackedByteArray()
+	bytes.resize(w * h)
+	var inv_max := 1.0 / DIST_MAX
+	for i in range(w * h):
+		bytes[i] = clampi(int(round(clampf(dist[i] * inv_max, 0.0, 1.0) * 255.0)), 0, 255)
+	var img := Image.create_from_data(w, h, false, Image.FORMAT_R8, bytes)
+	return ImageTexture.create_from_image(img)
+
+
+func _apply_material(cobble_tex: ImageTexture, path_tex: ImageTexture, wall_tex: ImageTexture) -> void:
 	if not terrain_material:
 		_runtime_mat = null
 		return
 	_runtime_mat = terrain_material.duplicate() as ShaderMaterial
 	_runtime_mat.set_shader_parameter("cobble_dist_tex", cobble_tex)
 	_runtime_mat.set_shader_parameter("path_dist_tex", path_tex)
+	_runtime_mat.set_shader_parameter("wall_dist_tex", wall_tex)
 	_runtime_mat.set_shader_parameter(
 		"terrain_bounds",
 		Vector4(origin_x, origin_z, float(grid_w) * cell_size, float(grid_h) * cell_size)
@@ -530,7 +596,7 @@ func _build_geometry_and_collision() -> void:
 				_add_quad_visual(st, wt0, wt1, wb1, wb0, out_n, Color(0.92, 0.0, 0.0, 1.0))
 				_add_quad_col(col_faces, wt0, wt1, wb1, wb0)
 
-				# Viền đá gờ nhẹ trên đỉnh tường giữ thềm (giúp cạnh thềm đá rõ nét theo phong cách HD-2D)
+				# Viền đá gờ sáng trên đỉnh tường giữ thềm (giúp cạnh thềm đá rõ nét theo phong cách HD-2D)
 				if ct == CELL_COBBLE:
 					var curb_out := 0.09
 					var curb_h := 0.12
@@ -538,10 +604,10 @@ func _build_geometry_and_collision() -> void:
 					var ct1 := Vector3(p1.x + out_n.x * curb_out, y_top + 0.015, p1.y + out_n.z * curb_out)
 					var cb1 := Vector3(ct1.x, y_top - curb_h, ct1.z)
 					var cb0 := Vector3(ct0.x, y_top - curb_h, ct0.z)
-					var in0 := Vector3(p0.x - out_n.x * 0.08, y_top + 0.015, p0.y - out_n.z * 0.08)
-					var in1 := Vector3(p1.x - out_n.x * 0.08, y_top + 0.015, p1.y - out_n.z * 0.08)
-					_add_quad_visual(st, in0, in1, ct1, ct0, Vector3.UP, Color(1.0, 0.0, 1.0, 1.0))
-					_add_quad_visual(st, ct0, ct1, cb1, cb0, out_n, Color(0.84, 0.0, 0.0, 1.0))
+					var in0 := Vector3(p0.x - out_n.x * 0.10, y_top + 0.015, p0.y - out_n.z * 0.10)
+					var in1 := Vector3(p1.x - out_n.x * 0.10, y_top + 0.015, p1.y - out_n.z * 0.10)
+					_add_quad_visual(st, in0, in1, ct1, ct0, Vector3.UP, Color(0.95, 1.0, 1.0, 1.0))
+					_add_quad_visual(st, ct0, ct1, cb1, cb0, out_n, Color(0.78, 0.0, 0.0, 1.0))
 
 	# Mở rộng nền cỏ xung quanh 4 phía (85 m) để không bao giờ lộ mép bản đồ
 	_emit_grass_surround(st)
@@ -570,13 +636,18 @@ func _emit_grass_surround(st: SurfaceTool) -> void:
 	var z_out1 := z_in1 + surround_extend
 
 	var grass_col := Color(1.0, 1.0, 0.0, 1.0)
-	var wall_col := Color(0.92, 0.0, 0.0, 1.0)
 
-	# Dải Nam và Tây luôn ở tầng 0
+	# Dải Nam, Tây và Đông nằm phẳng ở tầng 0 (toàn bộ cạnh Tây/Nam/Đông đều cao 0 m)
 	_add_quad_visual(st, Vector3(x_out0, 0.0, z_in1), Vector3(x_out1, 0.0, z_in1), Vector3(x_out1, 0.0, z_out1), Vector3(x_out0, 0.0, z_out1), Vector3.UP, grass_col)
 	_add_quad_visual(st, Vector3(x_out0, 0.0, z_out0), Vector3(x_in0, 0.0, z_out0), Vector3(x_in0, 0.0, z_in1), Vector3(x_out0, 0.0, z_in1), Vector3.UP, grass_col)
+	_add_quad_visual(st, Vector3(x_in1, 0.0, z_out0), Vector3(x_out1, 0.0, z_out0), Vector3(x_out1, 0.0, z_in1), Vector3(x_in1, 0.0, z_in1), Vector3.UP, grass_col)
 
-	# Dải Bắc: khớp đúng độ cao của từng đoạn mép hàng r=0 (không tạo góc hộp nổi trên nền sương mù)
+	# Dải Bắc: với các đoạn bậc thềm cao ở hàng r=0, dốc cỏ thoải xuống y=0 trong 12 m rồi trải phẳng ra xa
+	# (tuyệt đối không kéo dài vách đứng 85 m về phía Bắc để tránh tạo bóng dài trông như mảng khối đen trên sương mù)
+	var slope_len := 12.0
+	var z_mid := z_in0 - slope_len
+	_add_quad_visual(st, Vector3(x_in0, 0.0, z_out0), Vector3(x_in1, 0.0, z_out0), Vector3(x_in1, 0.0, z_mid), Vector3(x_in0, 0.0, z_mid), Vector3.UP, grass_col)
+
 	var c := 0
 	while c < grid_w:
 		var h := _cell_height[_idx(c, 0)]
@@ -586,35 +657,18 @@ func _emit_grass_surround(st: SurfaceTool) -> void:
 		var sx0 := origin_x + float(c0) * cell_size
 		var sx1 := origin_x + float(c) * cell_size
 		var sy := float(h) * tier_height
-		_add_quad_visual(st, Vector3(sx0, sy, z_out0), Vector3(sx1, sy, z_out0), Vector3(sx1, sy, z_in0), Vector3(sx0, sy, z_in0), Vector3.UP, grass_col)
-		if c0 > 0:
-			var prev_y := float(_cell_height[_idx(c0 - 1, 0)]) * tier_height
-			if sy > prev_y + 0.04:
-				_add_quad_visual(st, Vector3(sx0, sy, z_out0), Vector3(sx0, sy, z_in0), Vector3(sx0, prev_y, z_in0), Vector3(sx0, prev_y, z_out0), Vector3(-1, 0, 0), wall_col)
-			elif prev_y > sy + 0.04:
-				_add_quad_visual(st, Vector3(sx0, prev_y, z_in0), Vector3(sx0, prev_y, z_out0), Vector3(sx0, sy, z_out0), Vector3(sx0, sy, z_in0), Vector3(1, 0, 0), wall_col)
-
-	# Dải Đông: khớp đúng độ cao từng đoạn mép cột cuối c=grid_w-1
-	var r := 0
-	while r < grid_h:
-		var h := _cell_height[_idx(grid_w - 1, r)]
-		var r0 := r
-		while r < grid_h and _cell_height[_idx(grid_w - 1, r)] == h:
-			r += 1
-		var sz0 := origin_z + float(r0) * cell_size
-		var sz1 := origin_z + float(r) * cell_size
-		var sy := float(h) * tier_height
-		_add_quad_visual(st, Vector3(x_in1, sy, sz0), Vector3(x_out1, sy, sz0), Vector3(x_out1, sy, sz1), Vector3(x_in1, sy, sz1), Vector3.UP, grass_col)
-		if r0 > 0:
-			var prev_y := float(_cell_height[_idx(grid_w - 1, r0 - 1)]) * tier_height
-			if prev_y > sy + 0.04:
-				_add_quad_visual(st, Vector3(x_in1, prev_y, sz0), Vector3(x_out1, prev_y, sz0), Vector3(x_out1, sy, sz0), Vector3(x_in1, sy, sz0), Vector3(0, 0, 1), wall_col)
-			elif sy > prev_y + 0.04:
-				_add_quad_visual(st, Vector3(x_out1, sy, sz0), Vector3(x_in1, sy, sz0), Vector3(x_in1, prev_y, sz0), Vector3(x_out1, prev_y, sz0), Vector3(0, 0, -1), wall_col)
-
-	# Góc Đông-Bắc ngoài cùng: nối liền độ cao góc trên-phải của bản đồ
-	var ne_y := float(_cell_height[_idx(grid_w - 1, 0)]) * tier_height
-	_add_quad_visual(st, Vector3(x_in1, ne_y, z_out0), Vector3(x_out1, ne_y, z_out0), Vector3(x_out1, ne_y, z_in0), Vector3(x_in1, ne_y, z_in0), Vector3.UP, grass_col)
+		if sy <= 0.04:
+			_add_quad_visual(st, Vector3(sx0, 0.0, z_mid), Vector3(sx1, 0.0, z_mid), Vector3(sx1, 0.0, z_in0), Vector3(sx0, 0.0, z_in0), Vector3.UP, grass_col)
+		else:
+			# Mặt đồi cỏ thoải dần từ độ cao thềm xuống 0 về phía Bắc
+			var slope_n := Vector3(0.0, slope_len, -sy).normalized()
+			_add_quad_visual(st, Vector3(sx0, 0.0, z_mid), Vector3(sx1, 0.0, z_mid), Vector3(sx1, sy, z_in0), Vector3(sx0, sy, z_in0), slope_n, grass_col)
+			# Hai sườn cỏ thoải hai bên trái/phải của phần đồi (không dùng vách đứng cắt bóng dài)
+			var side_w := 2.4
+			var left_n := Vector3(-sy, side_w, -sy * 0.2).normalized()
+			var right_n := Vector3(sy, side_w, -sy * 0.2).normalized()
+			_add_tri_visual(st, Vector3(sx0, sy, z_in0), Vector3(sx0 - side_w, 0.0, z_in0), Vector3(sx0, 0.0, z_mid), left_n, grass_col)
+			_add_tri_visual(st, Vector3(sx1, sy, z_in0), Vector3(sx1, 0.0, z_mid), Vector3(sx1 + side_w, 0.0, z_in0), right_n, grass_col)
 
 
 func _ramp_shared_edge_heights(rinfo: Dictionary, dc: int, dr: int) -> Vector2:
@@ -714,16 +768,32 @@ func _emit_stair_cell(st: SurfaceTool, col_faces: PackedVector3Array, c: int, r:
 		var b_l := start_l.lerp(end_l, fb)
 		var b_r := start_r.lerp(end_r, fb)
 
-		# Mặt đứng bậc đá + mặt bước đá cuội
+		# Mặt đứng bậc đá tối nhẹ để tương phản rõ với mũi bậc sáng phía trên
 		var rl_top := Vector3(a_l.x, y_top, a_l.y)
 		var rr_top := Vector3(a_r.x, y_top, a_r.y)
 		var rr_bot := Vector3(a_r.x, y_bot, a_r.y)
 		var rl_bot := Vector3(a_l.x, y_bot, a_l.y)
-		_add_quad_visual(st, rl_top, rr_top, rr_bot, rl_bot, riser_n, Color(0.84, 0.0, 0.0, 1.0))
+		_add_quad_visual(st, rl_top, rr_top, rr_bot, rl_bot, riser_n, Color(0.70, 0.0, 0.0, 1.0))
+
+		# Chia mặt bước thành viền mũi bậc đá sáng (30% phía trước) + mặt đá cuội phía sau để từng bậc đọc sắc nét
+		var edge_f := lerpf(fa, fb, 0.30)
+		var e_l := start_l.lerp(end_l, edge_f)
+		var e_r := start_r.lerp(end_r, edge_f)
+		var el_top := Vector3(e_l.x, y_top + 0.008, e_l.y)
+		var er_top := Vector3(e_r.x, y_top + 0.008, e_r.y)
+
+		var nose_out := Vector3(riser_n.x * 0.03, 0.0, riser_n.z * 0.03)
+		var nl_top := rl_top + nose_out + Vector3(0.0, 0.008, 0.0)
+		var nr_top := rr_top + nose_out + Vector3(0.0, 0.008, 0.0)
+		var nr_bot := rr_top + nose_out + Vector3(0.0, -0.055, 0.0)
+		var nl_bot := rl_top + nose_out + Vector3(0.0, -0.055, 0.0)
+		# Mũi bậc đá sáng (kênh G=1, B=1)
+		_add_quad_visual(st, el_top, er_top, nr_top, nl_top, Vector3.UP, Color(1.0, 1.0, 1.0, 1.0))
+		_add_quad_visual(st, nl_top, nr_top, nr_bot, nl_bot, riser_n, Color(0.92, 1.0, 1.0, 1.0))
 
 		var tl_back := Vector3(b_l.x, y_top, b_l.y)
 		var tr_back := Vector3(b_r.x, y_top, b_r.y)
-		_add_quad_visual(st, tl_back, tr_back, rr_top, rl_top, Vector3.UP, Color(1.0, 0.0, 1.0, 1.0))
+		_add_quad_visual(st, tl_back, tr_back, er_top, el_top, Vector3.UP, Color(0.96, 0.0, 1.0, 1.0))
 
 		if not left_is_ramp:
 			_add_quad_visual(
@@ -867,6 +937,13 @@ func _add_wall_box(index: int, pos: Vector3, size: Vector3) -> void:
 
 func _add_quad_visual(st: SurfaceTool, v0: Vector3, v1: Vector3, v2: Vector3, v3: Vector3, normal: Vector3, color: Color) -> void:
 	for v in [v0, v1, v2, v0, v2, v3]:
+		st.set_normal(normal)
+		st.set_color(color)
+		st.add_vertex(v)
+
+
+func _add_tri_visual(st: SurfaceTool, v0: Vector3, v1: Vector3, v2: Vector3, normal: Vector3, color: Color) -> void:
+	for v in [v0, v1, v2]:
 		st.set_normal(normal)
 		st.set_color(color)
 		st.add_vertex(v)

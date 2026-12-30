@@ -98,8 +98,9 @@ def harmonize_to_terrain(img: Image.Image, name: str, terrain_pal: list[tuple[in
         img = ImageEnhance.Contrast(img).enhance(1.18)
         img = ImageEnhance.Color(img).enhance(0.95)
     elif name == "cobble":
-        img = ImageEnhance.Contrast(img).enhance(1.16)
-        img = ImageEnhance.Color(img).enhance(0.92)
+        # Giảm tương phản để mặt quảng trường đá cuội dịu mắt, không bị rối hạt khi lát diện rộng
+        img = ImageEnhance.Contrast(img).enhance(0.72)
+        img = ImageEnhance.Color(img).enhance(0.86)
 
     out = img.copy()
     px = out.load()
@@ -134,17 +135,17 @@ def harmonize_to_terrain(img: Image.Image, name: str, terrain_pal: list[tuple[in
                 b = int(min(255, b * 1.24 + 5))
                 blend = 0.24
             elif name == "cobble":
-                # Đá cuội quảng trường ấm nhẹ, mạch rêu xanh olive hòa hợp thảm cỏ và đường đất
+                # Đá cuội quảng trường dịu tương phản: nâng khe mạch tối nhẹ và nén dải sáng về tông đá ấm hài hòa
                 if g > r * 0.98 and g > b * 1.18:
-                    r = int(min(255, r * 0.92 + 3))
-                    g = int(min(255, g * 1.06 + 3))
-                    b = int(min(255, b * 0.84 + 2))
-                    blend = 0.56
+                    r = int(min(255, r * 0.90 + 14))
+                    g = int(min(255, g * 1.02 + 14))
+                    b = int(min(255, b * 0.84 + 10))
+                    blend = 0.46
                 else:
-                    r = int(min(255, r * 1.06 + 8))
-                    g = int(min(255, g * 1.03 + 6))
-                    b = int(min(255, b * 0.97 + 4))
-                    blend = 0.40
+                    r = int(min(255, r * 0.86 + 26))
+                    g = int(min(255, g * 0.84 + 24))
+                    b = int(min(255, b * 0.80 + 20))
+                    blend = 0.36
             else:
                 # Tường đá nền sáng rõ hơn, vẫn giữ rêu xanh olive ăn nhập mặt cỏ
                 if g > r * 0.98 and g > b * 1.18:
