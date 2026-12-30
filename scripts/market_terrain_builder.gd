@@ -663,12 +663,17 @@ func _emit_grass_surround(st: SurfaceTool) -> void:
 			# Mặt đồi cỏ thoải dần từ độ cao thềm xuống 0 về phía Bắc
 			var slope_n := Vector3(0.0, slope_len, -sy).normalized()
 			_add_quad_visual(st, Vector3(sx0, 0.0, z_mid), Vector3(sx1, 0.0, z_mid), Vector3(sx1, sy, z_in0), Vector3(sx0, sy, z_in0), slope_n, grass_col)
-			# Hai sườn cỏ thoải hai bên trái/phải của phần đồi (không dùng vách đứng cắt bóng dài)
-			var side_w := 2.4
+			# Hai sườn cỏ kín hoàn toàn (bịt kín mặt hướng +Z để không hở khe sáng/xám tại đỉnh tường)
+			var side_w := 2.6
+			var z_cheek := z_in0 - 2.4
 			var left_n := Vector3(-sy, side_w, -sy * 0.2).normalized()
 			var right_n := Vector3(sy, side_w, -sy * 0.2).normalized()
-			_add_tri_visual(st, Vector3(sx0, sy, z_in0), Vector3(sx0 - side_w, 0.0, z_in0), Vector3(sx0, 0.0, z_mid), left_n, grass_col)
-			_add_tri_visual(st, Vector3(sx1, sy, z_in0), Vector3(sx1, 0.0, z_mid), Vector3(sx1 + side_w, 0.0, z_in0), right_n, grass_col)
+			var cheek_l_n := Vector3(-0.6, 0.6, 0.5).normalized()
+			var cheek_r_n := Vector3(0.6, 0.6, 0.5).normalized()
+			_add_tri_visual(st, Vector3(sx0, sy, z_in0), Vector3(sx0 - side_w, 0.0, z_cheek), Vector3(sx0, 0.0, z_mid), left_n, grass_col)
+			_add_tri_visual(st, Vector3(sx0, sy, z_in0), Vector3(sx0, 0.0, z_in0), Vector3(sx0 - side_w, 0.0, z_cheek), cheek_l_n, grass_col)
+			_add_tri_visual(st, Vector3(sx1, sy, z_in0), Vector3(sx1, 0.0, z_mid), Vector3(sx1 + side_w, 0.0, z_cheek), right_n, grass_col)
+			_add_tri_visual(st, Vector3(sx1, sy, z_in0), Vector3(sx1 + side_w, 0.0, z_cheek), Vector3(sx1, 0.0, z_in0), cheek_r_n, grass_col)
 
 
 func _ramp_shared_edge_heights(rinfo: Dictionary, dc: int, dr: int) -> Vector2:

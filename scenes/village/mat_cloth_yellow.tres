@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://scripts/cloth_flutter.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/village/cloth_yellow.png" id="2_tex"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_tex = ExtResource("2_tex")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/use_vertex_color = false
+shader_parameter/uv_scale = Vector2(1.4, 1)
+shader_parameter/anim_fps = 6.0
+shader_parameter/wind_speed = 3.4
+shader_parameter/wave_freq = 2.8
+shader_parameter/flutter_pixels = 2.0
+shader_parameter/phase_offset = 3.4
