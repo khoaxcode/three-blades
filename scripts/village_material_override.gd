@@ -1,12 +1,13 @@
 @tool
 extends Node3D
 
-# Tự động áp dụng vật liệu pixel art (32 px/m, filter nearest) lên các module nhà/prop của Quaternius qua surface_override_material
+# Tự động áp dụng vật liệu pixel art (32 px/m, nearest, matte triplanar) lên nhà và props Quaternius
 @export var mat_stone: Material
 @export var mat_brick: Material
 @export var mat_rock_trim: Material
 @export var mat_plaster: Material
 @export var mat_wood: Material
+@export var mat_wood_prop: Material
 @export var mat_roof: Material
 @export var mat_metal: Material
 @export var mat_vine: Material
@@ -18,7 +19,7 @@ func _ready() -> void:
 
 
 func apply_overrides() -> void:
-	var table := {
+	var house_table := {
 		"MI_UnevenBrick": mat_stone,
 		"MI_Brick": mat_brick,
 		"MI_RockTrim": mat_rock_trim,
@@ -30,7 +31,14 @@ func apply_overrides() -> void:
 		"MI_Vine": mat_vine,
 		"MI_WindowGlass": mat_window,
 	}
-	_apply_recursive(self, table)
+	var prop_table := house_table.duplicate()
+	if mat_wood_prop:
+		prop_table["MI_WoodTrim"] = mat_wood_prop
+		prop_table["MI_WoodTrim_Wear"] = mat_wood_prop
+
+	for child in get_children():
+		var tbl := prop_table if child.name == "VillageProps" else house_table
+		_apply_recursive(child, tbl)
 
 
 func _apply_recursive(node: Node, table: Dictionary) -> void:

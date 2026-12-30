@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://scripts/village_surface.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/village/wood.png" id="2_tex"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_tex = ExtResource("2_tex")
+shader_parameter/tint = Color(1.06, 1.04, 1.0, 1)
+shader_parameter/tile_size = 2.0
+shader_parameter/mapping_mode = 0
+shader_parameter/base_height = 0.42
+shader_parameter/base_darken = 0.35
+shader_parameter/base_moss_strength = 0.25
+shader_parameter/base_dirt_strength = 0.45
+shader_parameter/moss_color = Color(0.24, 0.35, 0.13, 1)
+shader_parameter/dirt_color = Color(0.22, 0.17, 0.12, 1)
