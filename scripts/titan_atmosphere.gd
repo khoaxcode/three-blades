@@ -34,7 +34,7 @@ extends Node
 	set(v):
 		far_blur_strength = v
 		_sync_post_shader()
-@export_range(0.0, 2.0, 0.05) var near_blur_strength: float = 0.88:
+@export_range(0.0, 2.0, 0.05) var near_blur_strength: float = 1.05:
 	set(v):
 		near_blur_strength = v
 		_sync_post_shader()
@@ -42,11 +42,11 @@ extends Node
 	set(v):
 		max_blur_px = v
 		_sync_post_shader()
-@export_range(0.0, 0.45, 0.01) var sun_ray_strength: float = 0.045:
+@export_range(0.0, 0.45, 0.01) var sun_ray_strength: float = 0.065:
 	set(v):
 		sun_ray_strength = v
 		_sync_post_shader()
-@export_range(0.0, 1.0, 0.02) var vignette_intensity: float = 0.58:
+@export_range(0.0, 1.0, 0.02) var vignette_intensity: float = 0.62:
 	set(v):
 		vignette_intensity = v
 		_sync_post_shader()

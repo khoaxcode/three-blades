@@ -236,7 +236,7 @@ size = Vector2(0.055, 0.055)
 
 [sub_resource type="Gradient" id="Gradient_smoke"]
 offsets = PackedFloat32Array(0, 0.16, 0.55, 0.85, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.48, 1, 1, 1, 0.34, 1, 1, 1, 0.14, 1, 1, 1, 0)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.38, 1, 1, 1, 0.27, 1, 1, 1, 0.11, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_smoke"]
 gradient = SubResource("Gradient_smoke")
@@ -275,7 +275,7 @@ billboard_keep_scale = true
 
 [sub_resource type="QuadMesh" id="QuadMesh_smoke_part"]
 material = SubResource("StandardMaterial3D_smoke_part")
-size = Vector2(0.42, 0.42)
+size = Vector2(0.34, 0.34)
 
 [sub_resource type="Gradient" id="Gradient_leaves_init"]
 colors = PackedColorArray(0.45, 0.58, 0.22, 1, 0.82, 0.64, 0.22, 1)
@@ -348,8 +348,8 @@ material = SubResource("StandardMaterial3D_dust_part")
 size = Vector2(0.045, 0.045)
 
 [sub_resource type="FogMaterial" id="FogMaterial_godrays"]
-density = 0.024
-albedo = Color(1, 0.95, 0.82, 1)
+density = 0.004
+albedo = Color(0.86, 0.93, 0.96, 1)
 emission = Color(0, 0, 0, 1)
 edge_fade = 0.62
 
@@ -358,13 +358,13 @@ shader = ExtResource("6_vignette")
 shader_parameter/focus_center_y = 0.55
 shader_parameter/focus_band_half = 0.19
 shader_parameter/far_blur_strength = 0.18
-shader_parameter/near_blur_strength = 0.88
+shader_parameter/near_blur_strength = 1.05
 shader_parameter/max_blur_px = 3.8
 shader_parameter/bokeh_highlight_boost = 0.35
-shader_parameter/sun_ray_strength = 0.045
+shader_parameter/sun_ray_strength = 0.065
 shader_parameter/sun_ray_origin = Vector2(0.24, -0.02)
 shader_parameter/sun_ray_color = Color(1, 0.92, 0.74, 1)
-shader_parameter/vignette_intensity = 0.58
+shader_parameter/vignette_intensity = 0.62
 shader_parameter/vignette_softness = 0.47
 shader_parameter/vignette_radius = 0.79
 shader_parameter/vignette_tint = Color(0.04, 0.03, 0.012, 1)
@@ -815,7 +815,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
 shape = SubResource("CylinderShape3D_basket")
 
 [node name="Chest" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.903504, 0, -0.293566, 0, 0.95, 0, 0.293566, 0, 0.903504, -5.65, 1.9, 4.15)
+transform = Transform3D(0.779866, 0, -0.253394, 0, 0.82, 0, 0.253394, 0, 0.779866, -5.85, 1.9, 4.35)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Chest"]
 cast_shadow = 1
@@ -843,25 +843,6 @@ cast_shadow = 0
 mesh = ExtResource("mesh_coast_right")
 surface_material_override/0 = ExtResource("mat_distant_grass")
 surface_material_override/1 = ExtResource("mat_distant_cliff")
-
-[node name="DistantTree1" parent="Landmarks/DistantCoasts" instance=ExtResource("tree_round")]
-transform = Transform3D(0.68, 0, 0, 0, 0.68, 0, 0, 0, 0.68, -48.5, 7.2, -47.3)
-collision_layer = 0
-collision_mask = 0
-shade_shift = -0.06
-
-[node name="DistantTree2" parent="Landmarks/DistantCoasts" instance=ExtResource("tree_airy")]
-transform = Transform3D(0.62, 0, 0, 0, 0.62, 0, 0, 0, 0.62, -40.7, 7.05, -48.5)
-collision_layer = 0
-collision_mask = 0
-flip_x = true
-shade_shift = -0.06
-
-[node name="DistantTree3" parent="Landmarks/DistantCoasts" instance=ExtResource("tree_round")]
-transform = Transform3D(0.56, 0, 0, 0, 0.56, 0, 0, 0, 0.56, -36.3, 6.45, -50.0)
-collision_layer = 0
-collision_mask = 0
-shade_shift = -0.06
 
 [node name="Campfire" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.24, 1.9, 5.1)
@@ -902,14 +883,14 @@ draw_pass_1 = SubResource("QuadMesh_smoke_part")
 
 [node name="OmniLight3D" type="OmniLight3D" parent="Campfire"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
-light_color = Color(1, 0.56, 0.16, 1)
-light_energy = 4.2
+light_color = Color(1.0, 0.54, 0.14, 1)
+light_energy = 5.5
 shadow_enabled = true
 shadow_blur = 2.0
-omni_range = 6.2
+omni_range = 7.2
 omni_attenuation = 1.85
 script = ExtResource("5_campfire")
-base_energy = 4.2
+base_energy = 5.5
 
 [node name="AtmosphereParticles" type="Node3D" parent="."]
 
@@ -986,10 +967,10 @@ lut_enabled = true
 focus_center_y = 0.55
 focus_band_half = 0.19
 far_blur_strength = 0.18
-near_blur_strength = 0.88
+near_blur_strength = 1.05
 max_blur_px = 3.8
-sun_ray_strength = 0.045
-vignette_intensity = 0.58
+sun_ray_strength = 0.065
+vignette_intensity = 0.62
 
 [node name="VignetteLayer" type="CanvasLayer" parent="."]
 
