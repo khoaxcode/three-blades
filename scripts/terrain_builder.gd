@@ -43,6 +43,7 @@ const SHORE_PAD_M: float = 4.0
 @export var cell_size: float = 1.0
 @export var tier_height: float = 1.0
 @export var sea_level: float = -1.5
+@export var sea_extent: float = 110.0
 @export_range(0.0, 0.24, 0.01) var cliff_jitter: float = 0.21
 @export_range(0.0, 0.25, 0.01) var wall_crag: float = 0.13
 @export_range(0.05, 0.35, 0.01) var lip_overhang: float = 0.21
@@ -1443,10 +1444,11 @@ func _add_wall_box(index: int, pos: Vector3, size: Vector3) -> void:
 
 
 func _build_sea_mesh() -> void:
-	# Mặt biển trải rộng tới đường chân trời phía xa (-Z) và bên trái (-X) để không thấy mép cắt
-	var x_min := origin_x - 110.0
-	var x_max := origin_x + float(grid_w) * cell_size + 110.0
-	var z_min := origin_z - 110.0
+	# Mặt biển trải rộng tới đường chân trời phía xa (-Z) và hai bên (-X/+X) để không thấy mép cắt
+	var ext := maxf(sea_extent, 110.0)
+	var x_min := origin_x - ext
+	var x_max := origin_x + float(grid_w) * cell_size + ext
+	var z_min := origin_z - ext
 	var z_max := origin_z + float(grid_h) * cell_size + 40.0
 
 	var st := SurfaceTool.new()

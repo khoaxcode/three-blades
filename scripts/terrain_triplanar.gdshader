@@ -2,17 +2,24 @@ shader_type spatial;
 
 // Màu gốc trắng để không ám màu lên texture
 uniform vec4 base_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
-uniform sampler2D grass_tex : source_color, filter_nearest, repeat_enable;
-uniform sampler2D cliff_tex : source_color, filter_nearest, repeat_enable;
-uniform sampler2D path_tex : source_color, filter_nearest, repeat_enable;
+// Tinh chỉnh nhẹ sắc độ từng bề mặt (mặc định trắng = giữ nguyên 100%)
+uniform vec4 grass_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform vec4 path_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform vec4 cliff_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+
+// Lọc mipmap anisotropic kết hợp khử răng cưa pixel-box giúp pixel sắc nét ở gần mà không nhấp nháy khi di chuyển
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cliff_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
 // 64 px / 2 m = 32 px mỗi mét
 uniform float tile_size : hint_range(0.5, 8.0) = 2.0;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.92;
+uniform float pixel_aa_sharpness : hint_range(0.0, 1.0) = 0.85;
 
 // Biến thiên màu diện rộng để giảm cảm giác lặp ô cỏ
 uniform float grass_variation_scale : hint_range(0.02, 0.5) = 0.11;
-uniform float grass_variation_strength : hint_range(0.0, 0.3) = 0.11;
+uniform float grass_variation_strength : hint_range(0.0, 0.35) = 0.11;
 
 // Đường đất uốn lượn với viền mềm, lởm chởm hòa vào cỏ
 uniform float path_width : hint_range(0.3, 2.5) = 0.75;
@@ -25,6 +32,13 @@ uniform bool use_vertex_flags = true;
 uniform sampler2D path_dist_tex : filter_linear, repeat_disable;
 uniform vec4 terrain_bounds = vec4(-20.0, -20.0, 40.0, 40.0);
 uniform float path_dist_max = 4.0;
+
+// Bóng mây trôi dịu trên các mặt đón nắng (tắt mặc định = 0.0 để tương thích ngược)
+uniform float cloud_shadow_strength : hint_range(0.0, 0.7) = 0.0;
+uniform float cloud_shadow_scale : hint_range(0.01, 0.25) = 0.052;
+uniform vec2 cloud_shadow_speed = vec2(0.45, 0.16);
+uniform vec2 cloud_phase_offset = vec2(1.8, -0.9);
+uniform vec3 sun_dir_world = vec3(-0.82, 0.42, -0.38);
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -58,6 +72,21 @@ float fbm(vec2 p) {
 	return v;
 }
 
+// Lấy mẫu pixel-art chống nhấp nháy (anti-shimmer):
+// - Khi texel lớn hơn 1 pixel màn hình: giữ biên ô pixel sắc nét
+// - Khi texel nhỏ hơn 1 pixel màn hình (ở xa hoặc góc nghiêng): chuyển mượt sang mipmap anisotropic
+vec3 sample_pixel_aa(sampler2D tex, vec2 uv) {
+	vec2 tex_size = vec2(textureSize(tex, 0));
+	vec2 texel = uv * tex_size;
+	vec2 fw = max(fwidth(texel), vec2(0.0001));
+	vec2 seam = floor(texel + 0.5);
+	vec2 crisp = seam + clamp((texel - seam) / fw, -0.5, 0.5);
+	// Giảm dần độ ép sắc khi texel bắt đầu nhỏ hơn pixel màn hình để triệt tiêu moiré/shimmer
+	vec2 mip_fade = 1.0 - smoothstep(vec2(0.65), vec2(1.45), fw);
+	vec2 final_texel = mix(texel, crisp, mip_fade * pixel_aa_sharpness);
+	return texture(tex, final_texel / tex_size).rgb;
+}
+
 float sd_segment(vec2 p, vec2 a, vec2 b) {
 	vec2 pa = p - a;
 	vec2 ba = b - a;
@@ -66,29 +95,38 @@ float sd_segment(vec2 p, vec2 a, vec2 b) {
 }
 
 float path_distance(vec2 p) {
-	// Đường uốn lượn từ lửa trại (2.4, 3.0) tới chân dốc rồi tiếp tục leo lên đỉnh dốc
 	float d = sd_segment(p, vec2(2.4, 3.0), vec2(1.7, 2.3));
 	d = min(d, sd_segment(p, vec2(1.7, 2.3), vec2(1.85, 1.35)));
 	d = min(d, sd_segment(p, vec2(1.85, 1.35), vec2(0.8, 0.75)));
 	d = min(d, sd_segment(p, vec2(0.8, 0.75), vec2(0.0, 0.0)));
 	d = min(d, sd_segment(p, vec2(0.0, 0.0), vec2(0.0, -4.35)));
-	// Khoảng đất nhỏ quanh lửa trại
 	d = min(d, length(p - vec2(2.4, 3.0)) - 0.12);
 	return d;
 }
 
-vec3 sample_grass_varied(vec2 uv, vec2 pix_xz) {
-	// Phá lặp ô cỏ bằng 3 hướng xoay 0/90/180 độ chọn theo noise bám lưới pixel
+vec3 sample_grass_varied(vec2 uv, vec2 world_xz) {
+	// Pha trộn mượt giữa 2 hướng xoay thay vì chuyển đột ngột để không bị nhảy pixel khi di chuyển
 	vec2 uv0 = uv;
 	vec2 uv90 = vec2(-uv.y, uv.x) + vec2(23.0, 39.0) / 64.0;
-	vec2 uv180 = -uv + vec2(41.0, 17.0) / 64.0;
-	float sel = fbm(pix_xz * 0.42 + vec2(5.2, 11.7));
-	if (sel < 0.43) {
-		return texture(grass_tex, uv0).rgb;
-	} else if (sel < 0.57) {
-		return texture(grass_tex, uv90).rgb;
+	vec3 c0 = sample_pixel_aa(grass_tex, uv0);
+	vec3 c90 = sample_pixel_aa(grass_tex, uv90);
+	float sel = smoothstep(0.38, 0.62, fbm(world_xz * 0.32 + vec2(5.2, 11.7)));
+	return mix(c0, c90, sel);
+}
+
+float eval_cloud_shadow(vec2 xz) {
+	if (cloud_shadow_strength <= 0.001) {
+		return 1.0;
 	}
-	return texture(grass_tex, uv180).rgb;
+	vec2 p = xz * cloud_shadow_scale - TIME * cloud_shadow_speed * cloud_shadow_scale + cloud_phase_offset;
+	float c1 = fbm(p);
+	float c2 = value_noise(p * 1.9 + vec2(4.3, -2.7));
+	float density = c1 * 0.72 + c2 * 0.28;
+	float shade = smoothstep(0.46, 0.74, density);
+	// Giữ hành lang trung tâm quanh trại/đường đất sáng hơn nhẹ để dẫn mắt vào chủ thể
+	float hero_clear = smoothstep(2.0, 12.0, length(xz - vec2(0.0, 5.5)));
+	float final_shade = shade * mix(0.28, 1.0, hero_clear);
+	return 1.0 - final_shade * cloud_shadow_strength;
 }
 
 void vertex() {
@@ -100,29 +138,28 @@ void vertex() {
 void fragment() {
 	float uv_scale = 1.0 / tile_size;
 	vec3 n = abs(world_normal);
-	vec2 pix_xz = floor(world_pos.xz * 32.0) / 32.0;
 
-	// Lấy mẫu triplanar theo tọa độ thế giới
-	vec3 grass_col = sample_grass_varied(world_pos.xz * uv_scale, pix_xz);
-	vec3 path_col = texture(path_tex, world_pos.xz * uv_scale).rgb;
-	vec3 cliff_x = texture(cliff_tex, vec2(world_pos.z, -world_pos.y) * uv_scale).rgb;
-	vec3 cliff_z = texture(cliff_tex, vec2(world_pos.x, -world_pos.y) * uv_scale).rgb;
-	float side_blend = smoothstep(0.45, 0.55, n.x / max(n.x + n.z, 0.001));
-	vec3 cliff_col = mix(cliff_z, cliff_x, side_blend);
+	// Lấy mẫu triplanar chống shimmer theo tọa độ thế giới
+	vec3 grass_col = sample_grass_varied(world_pos.xz * uv_scale, world_pos.xz) * grass_tint.rgb;
+	vec3 path_col = sample_pixel_aa(path_tex, world_pos.xz * uv_scale) * path_tint.rgb;
+	vec3 cliff_x = sample_pixel_aa(cliff_tex, vec2(world_pos.z, -world_pos.y) * uv_scale);
+	vec3 cliff_z = sample_pixel_aa(cliff_tex, vec2(world_pos.x, -world_pos.y) * uv_scale);
+	float side_blend = smoothstep(0.42, 0.58, n.x / max(n.x + n.z, 0.001));
+	vec3 cliff_col = mix(cliff_z, cliff_x, side_blend) * cliff_tint.rgb;
 
-	// Biến thiên màu diện rộng nhẹ cho thảm cỏ (giữ sắc xanh olive)
+	// Biến thiên màu diện rộng cho thảm cỏ (sắc olive vàng ấm chuyển sang rêu sẫm tự nhiên)
 	float n1 = fbm(world_pos.xz * grass_variation_scale);
 	float n2 = fbm(world_pos.xz * grass_variation_scale * 0.45 + vec2(17.3, 9.1));
-	vec3 tint_shift = mix(vec3(0.93, 1.03, 0.96), vec3(1.04, 1.01, 0.92), n1);
+	vec3 tint_shift = mix(vec3(0.92, 0.98, 0.88), vec3(1.10, 1.02, 0.82), n1);
 	float val_shift = 1.0 + (n2 - 0.5) * 2.0 * grass_variation_strength;
-	grass_col *= mix(vec3(1.0), tint_shift, clamp(grass_variation_strength * 4.0, 0.0, 1.0)) * val_shift;
+	grass_col *= mix(vec3(1.0), tint_shift, clamp(grass_variation_strength * 4.5, 0.0, 1.0)) * val_shift;
 
-	// Hòa trộn mềm, lởm chởm giữa đường đất và cỏ (đọc từ heightmap hoặc đường mặc định)
-	float coarse_wobble = (fbm(pix_xz * 1.5 + vec2(3.1, 7.4)) - 0.5) * 2.0 * path_edge_noise;
-	float tuft_breakup = (value_noise(pix_xz * 7.5 + vec2(9.2, 2.8)) - 0.5) * 0.24;
-	float raw_dist = path_distance(pix_xz);
+	// Hòa trộn mềm, tự nhiên giữa đường đất và cỏ (liên tục không nhảy bậc pixel khi di chuyển)
+	float coarse_wobble = (fbm(world_pos.xz * 1.45 + vec2(3.1, 7.4)) - 0.5) * 2.0 * path_edge_noise;
+	float tuft_breakup = (value_noise(world_pos.xz * 6.5 + vec2(9.2, 2.8)) - 0.5) * 0.22;
+	float raw_dist = path_distance(world_pos.xz);
 	if (use_path_map) {
-		vec2 map_uv = clamp((pix_xz - terrain_bounds.xy) / terrain_bounds.zw, vec2(0.0), vec2(1.0));
+		vec2 map_uv = clamp((world_pos.xz - terrain_bounds.xy) / terrain_bounds.zw, vec2(0.0), vec2(1.0));
 		raw_dist = texture(path_dist_tex, map_uv).r * path_dist_max;
 	}
 	float d_path = raw_dist + coarse_wobble + tuft_breakup;
@@ -133,16 +170,24 @@ void fragment() {
 	float ao = 1.0;
 	float wetness = 0.0;
 	if (use_path_map && use_vertex_flags) {
-		// Kênh R = bóng đổ/AO dưới mép cỏ nhô, G = cờ ép phủ cỏ cho mép cỏ vách, B = đá ẩm gần mặt nước
-		ao = clamp(v_color.r, 0.28, 1.0);
+		ao = clamp(v_color.r, 0.24, 1.0);
 		float lip_mask = step(0.5, v_color.g);
 		top_mask = max(top_mask, lip_mask);
 		path_mask *= (1.0 - lip_mask);
 		wetness = clamp(v_color.b, 0.0, 1.0);
-		cliff_col *= mix(1.0, 0.62, wetness);
+		cliff_col *= mix(1.0, 0.60, wetness);
 	}
 
 	vec3 top_col = mix(grass_col, path_col, path_mask);
-	ALBEDO = mix(cliff_col, top_col, top_mask) * base_color.rgb * ao;
+	vec3 surface_col = mix(cliff_col, top_col, top_mask) * base_color.rgb * ao;
+
+	// Áp bóng mây trôi dịu chủ yếu lên các bề mặt hướng về mặt trời
+	if (cloud_shadow_strength > 0.001) {
+		float sun_face = smoothstep(-0.15, 0.55, dot(normalize(world_normal), normalize(sun_dir_world)));
+		float cloud_mul = mix(1.0, eval_cloud_shadow(world_pos.xz), sun_face);
+		surface_col *= cloud_mul;
+	}
+
+	ALBEDO = surface_col;
 	ROUGHNESS = mix(roughness_value, 0.48, wetness * (1.0 - top_mask));
 }

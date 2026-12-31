@@ -1,0 +1,104 @@
+shader_type sky;
+
+// Custom coastal daylight sky for Titan's Rest (matched to docs/concepts/titan.png):
+// - Luminous silver-ivory horizon haze peaking at upper center-left (sun cloud break)
+// - Soft painterly pale grey-blue clouds overhead
+// - Subtle misty distant headland silhouettes at far-left and far-right horizon
+// - Warm-neutral earth ground hemisphere so sky ambient / SSIL / SDFGI bounce warm tones
+
+uniform vec3 sky_zenith_color : source_color = vec3(0.56, 0.62, 0.66);
+uniform vec3 sky_horizon_color : source_color = vec3(0.84, 0.85, 0.81);
+uniform vec3 sun_haze_color : source_color = vec3(1.0, 0.96, 0.86);
+uniform vec3 cloud_color : source_color = vec3(0.92, 0.93, 0.91);
+uniform vec3 cloud_shadow_color : source_color = vec3(0.64, 0.68, 0.68);
+uniform vec3 ground_horizon_color : source_color = vec3(0.54, 0.50, 0.36);
+uniform vec3 ground_bottom_color : source_color = vec3(0.24, 0.21, 0.13);
+
+// Direction of the bright coastal sun break in the sky (upper center-left)
+uniform vec3 sun_glow_dir = vec3(-0.24, 0.11, -0.96);
+uniform float sun_glow_strength : hint_range(0.0, 2.5) = 0.75;
+uniform float sun_glow_power : hint_range(2.0, 48.0) = 10.0;
+uniform float sky_energy : hint_range(0.2, 2.5) = 1.12;
+uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.42;
+uniform float cloud_speed : hint_range(0.0, 0.1) = 0.008;
+
+// Subtle distant misty coastal hills on far-left and far-right horizon edges
+uniform vec3 headland_color : source_color = vec3(0.42, 0.44, 0.34);
+uniform float headland_opacity : hint_range(0.0, 1.0) = 0.55;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(127.1, 311.7));
+	p += dot(p, p + 34.5);
+	return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
+}
+
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 4; i++) {
+		v += a * vnoise(p);
+		p *= 2.04;
+		a *= 0.5;
+	}
+	return v;
+}
+
+void sky() {
+	vec3 dir = normalize(EYEDIR);
+	float y = dir.y;
+	vec3 sdir = normalize(sun_glow_dir);
+	float sdot = max(dot(dir, sdir), 0.0);
+
+	// Base sky vertical gradient with misty horizon lift
+	float horizon_t = pow(1.0 - clamp(y, 0.0, 1.0), 3.6);
+	vec3 sky_col = mix(sky_zenith_color, sky_horizon_color, horizon_t);
+
+	// Soft painterly coastal clouds in the upper hemisphere
+	if (y > 0.005) {
+		vec2 cuv = dir.xz / (y + 0.24) * 1.15 + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.35);
+		float n = fbm(cuv);
+		float cloud_mask = smoothstep(0.58 - cloud_coverage * 0.35, 0.84 - cloud_coverage * 0.2, n);
+		// Fade clouds gently near horizon mist so they blend naturally
+		cloud_mask *= smoothstep(0.008, 0.09, y) * smoothstep(0.75, 0.15, y);
+		vec3 ccol = mix(cloud_shadow_color, cloud_color, smoothstep(0.25, 0.85, sdot) * 0.65 + 0.35);
+		sky_col = mix(sky_col, ccol, cloud_mask * 0.65);
+	}
+
+	// Luminous coastal sun haze & cloud-break glow (upper center-left)
+	float wide_glow = pow(sdot, 3.0) * 0.32;
+	float core_glow = pow(sdot, sun_glow_power) * sun_glow_strength;
+	float horizon_band = exp(-abs(y - 0.03) * 14.0);
+	sky_col += sun_haze_color * (wide_glow * (0.45 + 0.55 * horizon_band) + core_glow);
+
+	// Very faint distant misty headland ridges along far-left & far-right horizon
+	if (headland_opacity > 0.01 && dir.z < -0.2 && y > -0.02 && y < 0.12) {
+		float az = atan(dir.x, -dir.z); // 0 = straight ahead (-Z), negative = left, positive = right
+		float left_zone = smoothstep(-0.22, -0.44, az);
+		float right_zone = smoothstep(0.32, 0.52, az);
+		float ridge_n = fbm(vec2(az * 7.5 + 3.1, 1.7)) * 0.028 + vnoise(vec2(az * 18.0, 4.2)) * 0.008;
+		float left_h = left_zone * (0.016 + ridge_n * 1.15);
+		float right_h = right_zone * (0.012 + ridge_n * 0.85);
+		float hill_h = max(left_h, right_h);
+		float hill_mask = smoothstep(hill_h + 0.006, hill_h - 0.004, y) * smoothstep(-0.012, 0.002, y);
+		vec3 misty_hill = mix(headland_color, sky_horizon_color, 0.42 + sdot * 0.25);
+		sky_col = mix(sky_col, misty_hill, hill_mask * headland_opacity);
+	}
+
+	// Warm-neutral ground hemisphere (drives warm lower-hemisphere ambient & GI bounce)
+	float ground_t = pow(1.0 - clamp(-y, 0.0, 1.0), 2.4);
+	vec3 ground_col = mix(ground_bottom_color, ground_horizon_color, ground_t);
+	float blend_y = smoothstep(-0.02, 0.015, y);
+
+	COLOR = mix(ground_col, sky_col, blend_y) * sky_energy;
+}

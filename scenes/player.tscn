@@ -13,10 +13,15 @@ height = 1.6
 render_priority = 0
 shader = ExtResource("3_char_shader")
 shader_parameter/albedo_tex = ExtResource("4_default_tex")
-shader_parameter/tint = Color(1.06, 1.06, 1.06, 1)
-shader_parameter/ambient_strength = 0.36
-shader_parameter/direct_light_scale = 0.72
-shader_parameter/light_color_influence = 0.45
+shader_parameter/tint = Color(1.04, 1.04, 1.06, 1)
+shader_parameter/ambient_strength = 0.42
+shader_parameter/direct_light_scale = 0.42
+shader_parameter/light_color_influence = 0.25
+shader_parameter/rim_strength = 0.9
+shader_parameter/rim_color = Color(1, 0.88, 0.58, 1)
+shader_parameter/rim_dir_uv = Vector2(-1, -0.45)
+shader_parameter/rim_pixel_width = 1.25
+shader_parameter/neutral_preserve = 0.65
 
 [node name="Player" type="CharacterBody3D" groups=["player"]]
 script = ExtResource("1_player")
