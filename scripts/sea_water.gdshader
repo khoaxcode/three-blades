@@ -28,6 +28,8 @@ uniform float horizon_fade_start : hint_range(20.0, 300.0) = 90.0;
 uniform float horizon_fade_end : hint_range(60.0, 600.0) = 320.0;
 uniform vec4 horizon_color : source_color = vec4(0.76, 0.78, 0.74, 1.0);
 uniform float horizon_fade_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float water_brightness : hint_range(0.2, 1.5) = 1.0;
+uniform float water_emission_scale : hint_range(0.0, 1.5) = 1.0;
 uniform float cloud_shadow_strength : hint_range(0.0, 0.6) = 0.0;
 uniform float cloud_shadow_scale : hint_range(0.01, 0.25) = 0.052;
 uniform vec2 cloud_shadow_speed = vec2(0.45, 0.16);
@@ -206,8 +208,8 @@ void fragment() {
 		final_col = mix(final_col, horizon_color.rgb, h_fade);
 	}
 
-	ALBEDO = final_col * 0.74;
-	EMISSION = final_col * mix(0.24, 0.44, max(foam_mask, h_fade * 0.85)) + warm_glow * 0.38 + glitter_emit * (1.0 - foam_mask * 0.5);
-	ROUGHNESS = mix(0.32, 0.90, foam_mask);
-	SPECULAR = mix(0.45, 0.06, foam_mask);
+	ALBEDO = final_col * (0.74 * water_brightness);
+	EMISSION = final_col * (mix(0.24, 0.44, max(foam_mask, h_fade * 0.85)) * water_emission_scale) + warm_glow * 0.38 + glitter_emit * (1.0 - foam_mask * 0.5);
+	ROUGHNESS = mix(0.42, 0.90, foam_mask);
+	SPECULAR = mix(0.28, 0.06, foam_mask);
 }

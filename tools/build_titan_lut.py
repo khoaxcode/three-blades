@@ -3,11 +3,11 @@
 Generate a custom 32x32x32 3D color-grading LUT (saved as 1024x32 horizontal strip PNG)
 derived from the Titan's Rest concept palette (docs/concepts/titan.png).
 
-Round 3 calibration:
-- Grounded espresso-umber black toe (#1E1809) + punchy midtone clarity
-- Warm golden-olive foliage & sunlit golden ochre highlights (Lab b ~ +24..+28)
-- Preserves cool coastal slate-blue/sage ocean & crisp silver-cream sky
-- Preserves natural neutral silver/charcoal tones on the knight sprite
+Round 4 calibration:
+- Grounded warm espresso-umber black toe (#1E1809, p05 ~ 0.05) + rich diorama contrast (std ~ 0.20)
+- Natural earthy golden-olive foliage & creamy sandy-gold dirt path (no oversaturated mustard)
+- Protects cool coastal slate-blue sea & luminous silver-white sky horizon
+- Preserves natural silver hair & dark iron armor on the knight
 """
 
 from __future__ import annotations
@@ -26,15 +26,15 @@ def smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
 
 def grade_rgb(
     rgb: np.ndarray,
-    shadow_tint: Tuple[float, float, float] = (1.03, 0.96, 0.78),
-    mid_tint: Tuple[float, float, float] = (1.05, 1.00, 0.85),
-    hi_tint: Tuple[float, float, float] = (1.03, 1.00, 0.90),
-    green_to_olive: float = 0.25,
-    contrast_s: float = 0.23,
-    mid_gamma: float = 0.97,
-    sat_boost: float = 1.11,
-    toe_crush: float = 0.032,
-    cool_protect: float = 0.80,
+    shadow_tint: Tuple[float, float, float] = (1.02, 0.96, 0.82),
+    mid_tint: Tuple[float, float, float] = (1.02, 1.00, 0.92),
+    hi_tint: Tuple[float, float, float] = (1.01, 1.00, 0.96),
+    green_to_olive: float = 0.16,
+    contrast_s: float = 0.28,
+    mid_gamma: float = 1.12,
+    sat_boost: float = 0.98,
+    toe_crush: float = 0.038,
+    cool_protect: float = 0.84,
 ) -> np.ndarray:
     c = np.clip(rgb.astype(np.float64), 0.0, 1.0)
     r, g, b = c[..., 0], c[..., 1], c[..., 2]
@@ -44,27 +44,27 @@ def grade_rgb(
     cmin = np.minimum(np.minimum(r, g), b)
     sat = np.where(cmax > 1e-6, (cmax - cmin) / np.maximum(cmax, 1e-6), 0.0)
 
-    # 1. Grounded shadow toe + lifted upper-mid punch
+    # 1. Grounded shadow toe + cinematic S-curve matching concept's deep shadows & glowing highlights
     toe = np.maximum(luma - toe_crush, 0.0) / max(1.0 - toe_crush, 1e-6)
     gam = np.power(np.clip(toe, 0.0, 1.0), mid_gamma)
     s_curve = gam * gam * (3.0 - 2.0 * gam)
     luma_graded = gam * (1.0 - contrast_s) + s_curve * contrast_s
     luma_scale = np.where(luma > 1e-4, luma_graded / np.maximum(luma, 1e-4), 0.0)
-    luma_scale = np.clip(luma_scale, 0.0, 1.38)
+    luma_scale = np.clip(luma_scale, 0.0, 1.32)
     c = np.clip(c * luma_scale[..., None], 0.0, 1.0)
 
-    # 2. Targeted emerald-green -> warm golden-olive shift (leaves slate-blue sea & grey sky clean)
+    # 2. Gentle emerald-green -> natural earthy olive shift (never crushes blue to zero)
     r, g, b = c[..., 0], c[..., 1], c[..., 2]
-    green_dom = np.clip(g - np.maximum(r * 0.90, b * 1.06), 0.0, 1.0)
-    green_mask = smoothstep(0.015, 0.22, green_dom) * smoothstep(0.08, 0.34, sat)
-    r_ol = r + green_mask * green_to_olive * g * 0.58
-    g_ol = g * (1.0 - green_mask * green_to_olive * 0.07)
-    b_ol = b * (1.0 - green_mask * green_to_olive * 0.50)
+    green_dom = np.clip(g - np.maximum(r * 0.94, b * 1.05), 0.0, 1.0)
+    green_mask = smoothstep(0.02, 0.24, green_dom) * smoothstep(0.10, 0.38, sat)
+    r_ol = r + green_mask * green_to_olive * g * 0.44
+    g_ol = g * (1.0 - green_mask * green_to_olive * 0.06)
+    b_ol = b * (1.0 - green_mask * green_to_olive * 0.28)
     c = np.stack([r_ol, g_ol, b_ol], axis=-1)
 
-    # 3. Three-zone split toning with cool-sea / neutral-sky / silver-hair protection
+    # 3. Restrained split toning with strong cool-sea & neutral-sky/silver protection
     luma2 = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
-    w_sh = 1.0 - smoothstep(0.04, 0.32, luma2)
+    w_sh = 1.0 - smoothstep(0.04, 0.34, luma2)
     w_hi = smoothstep(0.58, 0.92, luma2)
     w_mid = np.clip(1.0 - w_sh - w_hi, 0.0, 1.0)
 
@@ -74,15 +74,20 @@ def grade_rgb(
         + w_hi[..., None] * np.array(hi_tint, dtype=np.float64)
     )
 
-    cool_lean = smoothstep(-0.015, 0.07, c[..., 2] - c[..., 0])
-    neutral_hi = (1.0 - smoothstep(0.04, 0.22, sat)) * smoothstep(0.28, 0.72, luma2)
-    protect = np.clip(np.maximum(cool_lean * 0.90, neutral_hi * 0.78) * cool_protect, 0.0, 0.94)
+    cool_lean = smoothstep(-0.02, 0.06, c[..., 2] - c[..., 0])
+    neutral_hi = (1.0 - smoothstep(0.04, 0.24, sat)) * smoothstep(0.24, 0.68, luma2)
+    protect = np.clip(np.maximum(cool_lean * 0.92, neutral_hi * 0.80) * cool_protect, 0.0, 0.95)
     eff_mult = zone_mult * (1.0 - protect[..., None]) + protect[..., None]
     c = c * eff_mult
 
-    # 4. Controlled warm vibrance boost in sunlit midtones
+    # 4. Gentle saturation discipline (tames oversaturated yellow-greens while keeping highlights warm)
     luma3 = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
-    sat_w = 1.0 + (sat_boost - 1.0) * (1.0 - w_hi * 0.80) * (1.0 - protect * 0.80)
+    cmax3 = np.maximum(np.maximum(c[..., 0], c[..., 1]), c[..., 2])
+    cmin3 = np.minimum(np.minimum(c[..., 0], c[..., 1]), c[..., 2])
+    sat3 = np.where(cmax3 > 1e-6, (cmax3 - cmin3) / np.maximum(cmax3, 1e-6), 0.0)
+    # Softly compress extreme saturation (>0.75) so grass/path stay painterly instead of neon
+    over_sat = smoothstep(0.68, 0.96, sat3)
+    sat_w = sat_boost * (1.0 - over_sat * 0.14)
     c = luma3[..., None] + (c - luma3[..., None]) * sat_w[..., None]
 
     return np.clip(c, 0.0, 1.0)
