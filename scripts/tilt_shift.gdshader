@@ -16,12 +16,12 @@ uniform float max_blur_px : hint_range(0.0, 16.0) = 3.8;
 uniform float bokeh_highlight_boost : hint_range(0.0, 1.5) = 0.35;
 
 // Soft diagonal upper-left sun mist veil (complements 3D volumetric fog god rays)
-uniform float sun_ray_strength : hint_range(0.0, 0.45) = 0.14;
+uniform float sun_ray_strength : hint_range(0.0, 0.45) = 0.11;
 uniform vec2 sun_ray_origin = vec2(0.24, -0.02);
 uniform vec4 sun_ray_color : source_color = vec4(1.0, 0.92, 0.74, 1.0);
 
 // Warm espresso diorama edge vignette (asymmetric so top sky edge stays luminous)
-uniform float vignette_intensity : hint_range(0.0, 1.0) = 0.62;
+uniform float vignette_intensity : hint_range(0.0, 1.0) = 0.58;
 uniform float vignette_softness : hint_range(0.05, 1.0) = 0.47;
 uniform float vignette_radius : hint_range(0.2, 1.2) = 0.79;
 uniform vec4 vignette_tint : source_color = vec4(0.04, 0.03, 0.012, 1.0);

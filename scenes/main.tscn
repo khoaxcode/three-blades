@@ -361,10 +361,10 @@ shader_parameter/far_blur_strength = 0.36
 shader_parameter/near_blur_strength = 0.88
 shader_parameter/max_blur_px = 3.8
 shader_parameter/bokeh_highlight_boost = 0.35
-shader_parameter/sun_ray_strength = 0.14
+shader_parameter/sun_ray_strength = 0.11
 shader_parameter/sun_ray_origin = Vector2(0.24, -0.02)
 shader_parameter/sun_ray_color = Color(1, 0.92, 0.74, 1)
-shader_parameter/vignette_intensity = 0.62
+shader_parameter/vignette_intensity = 0.58
 shader_parameter/vignette_softness = 0.47
 shader_parameter/vignette_radius = 0.79
 shader_parameter/vignette_tint = Color(0.04, 0.03, 0.012, 1)
@@ -504,7 +504,7 @@ shade_shift = 0.03
 [node name="TempleRuins" type="Node3D" parent="Landmarks"]
 
 [node name="TempleArchMain" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.795642, 0, -0.198376, 0, 0.82, 0, 0.198376, 0, 0.795642, 4.5, 5.7, -16)
+transform = Transform3D(0.912078, 0.000000, -0.227407, 0.000000, 0.940000, 0.000000, 0.227407, 0.000000, 0.912078, 3.8, 5.7, -15.8)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/TempleArchMain"]
 cast_shadow = 1
@@ -524,7 +524,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 2.2, -0.1)
 shape = SubResource("BoxShape3D_arch_pier_outer")
 
 [node name="ColTall1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 9.2, 5.7, -15.8)
+transform = Transform3D(0.920000, 0.000000, 0.000000, 0.000000, 0.920000, 0.000000, 0.000000, 0.000000, 0.920000, 8.9, 5.7, -15.6)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColTall1"]
 cast_shadow = 1
@@ -536,7 +536,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 shape = SubResource("CylinderShape3D_col_tall")
 
 [node name="ColTall2" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.830696, 0, 0.222584, 0, 0.86, 0, -0.222584, 0, 0.830696, 11.1, 5.7, -16.1)
+transform = Transform3D(0.830696, 0.000000, 0.222584, 0.000000, 0.860000, 0.000000, -0.222584, 0.000000, 0.830696, 10.8, 5.7, -15.9)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColTall2"]
 cast_shadow = 1
@@ -548,7 +548,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 shape = SubResource("CylinderShape3D_col_tall")
 
 [node name="ColMed1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.870055, 0, 0.405714, 0, 0.96, 0, -0.405714, 0, 0.870055, 9.6, 5.7, -14.1)
+transform = Transform3D(0.870055, 0.000000, 0.405714, 0.000000, 0.960000, 0.000000, -0.405714, 0.000000, 0.870055, 9.3, 5.7, -13.9)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColMed1"]
 cast_shadow = 1
@@ -560,7 +560,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
 shape = SubResource("CylinderShape3D_col_med")
 
 [node name="ColMed2" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.735403, 0, -0.617076, 0, 0.96, 0, 0.617076, 0, 0.735403, 11.6, 5.7, -14.4)
+transform = Transform3D(0.735403, 0.000000, -0.617076, 0.000000, 0.960000, 0.000000, 0.617076, 0.000000, 0.735403, 11.3, 5.7, -14.2)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColMed2"]
 cast_shadow = 1
@@ -653,7 +653,7 @@ shape = SubResource("BoxShape3D_sword")
 [node name="Monoliths" type="Node3D" parent="Landmarks"]
 
 [node name="MonolithLeftFront" type="StaticBody3D" parent="Landmarks/Monoliths"]
-transform = Transform3D(0.774903, -0.136132, 0.170488, 0.111338, 0.990268, 0, -0.164711, 0.028936, 0.802081, -10.8, 2.85, -1.6)
+transform = Transform3D(0.781446, 0.051192, 0.170488, -0.041869, 0.998630, 0.000000, -0.166101, -0.010881, 0.802081, -11.4, 2.85, -1.8)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Monoliths/MonolithLeftFront"]
 cast_shadow = 1
@@ -726,6 +726,12 @@ cast_shadow = 1
 mesh = ExtResource("mesh_rubble_a")
 surface_material_override/0 = ExtResource("mat_ruin_stone")
 
+[node name="Rubble7" type="MeshInstance3D" parent="Landmarks/Rubble"]
+transform = Transform3D(0.667572, 0.000000, 0.269717, 0.000000, 0.720000, 0.000000, -0.269717, 0.000000, 0.667572, 0.4, 1.9, 4.9)
+cast_shadow = 1
+mesh = ExtResource("mesh_rubble_a")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
 [node name="Milestone" type="MeshInstance3D" parent="Landmarks/Rubble"]
 transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 2.2, 1.9, 6.8)
 cast_shadow = 1
@@ -735,7 +741,7 @@ surface_material_override/0 = ExtResource("mat_ruin_stone")
 [node name="CampProps" type="Node3D" parent="Landmarks"]
 
 [node name="Tent" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, -8.7, 1.9, 3.8)
+transform = Transform3D(0.829038, 0.000000, 0.559193, 0.000000, 1.000000, 0.000000, -0.559193, 0.000000, 0.829038, -9.1, 1.9, 3.65)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Tent"]
 cast_shadow = 1
@@ -823,7 +829,7 @@ shape = SubResource("BoxShape3D_chest")
 [node name="DistantCoasts" type="Node3D" parent="Landmarks"]
 
 [node name="DistantCoastLeft" type="MeshInstance3D" parent="Landmarks/DistantCoasts"]
-transform = Transform3D(1.080647, 0, 0.359121, 0, 1.25, 0, -0.393323, 0, 0.986677, -34, -1.7, -36)
+transform = Transform3D(1.122247, 0.000000, 0.324468, 0.000000, 1.320000, 0.000000, -0.364640, 0.000000, 0.998609, -40, -1.7, -46)
 cast_shadow = 1
 mesh = ExtResource("mesh_coast_left")
 surface_material_override/0 = ExtResource("mat_distant_grass")
@@ -912,9 +918,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.51, 1.9, 5.85)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.241922, 0.455527, -0.856721, 0, 0.882948, 0.469472, 0.970296, -0.113576, 0.213604, 0, 8, 0)
-light_color = Color(1, 0.91, 0.72, 1)
-light_energy = 3.25
-light_indirect_energy = 1.15
+light_color = Color(1, 0.90, 0.68, 1)
+light_energy = 4.15
+light_indirect_energy = 1.25
 light_volumetric_fog_energy = 4.2
 shadow_enabled = true
 shadow_bias = 0.03
@@ -962,8 +968,8 @@ focus_band_half = 0.19
 far_blur_strength = 0.36
 near_blur_strength = 0.88
 max_blur_px = 3.8
-sun_ray_strength = 0.14
-vignette_intensity = 0.62
+sun_ray_strength = 0.11
+vignette_intensity = 0.58
 
 [node name="VignetteLayer" type="CanvasLayer" parent="."]
 

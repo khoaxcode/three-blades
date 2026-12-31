@@ -1345,66 +1345,86 @@ def build_rubble_milestone(path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def build_giant_sword_v2(path: Path) -> None:
-    """~9.2 m colossal stone/iron sword (y=-1.6 buried blade to y=7.6 pommel)."""
+    """~9.2 m slender colossal iron greatsword (y=-1.6 buried blade to y=7.6 pommel)."""
     mb = MeshBuilder("sword", uv_scale=0.35)
 
-    # Blade cross-section: hexagonal silhouette WITH recessed central fuller bevel channel!
-    # Stations from buried tip (-1.6) up to crossguard base (5.42)
+    # Blade cross-section (16-vert faceted double-fuller profile):
+    # sharp outer edges -> steep bevel shoulders -> crisp fuller lip crests ->
+    # deep recessed twin fuller grooves -> raised gleaming central spine ridge!
+    # ~30% slenderer than v1: ~0.76 m wide at guard tapering to ~0.44 m near ground.
     blade_stations = [
-        # (y, half_width, half_thick, fuller_w_frac, fuller_depth, notch_l, notch_r)
-        (-1.60, 0.24, 0.11, 0.0, 0.0, 0.0, 0.0),
-        (-0.80, 0.31, 0.14, 0.28, 0.025, 0.0, 0.0),
-        (0.00, 0.34, 0.16, 0.32, 0.036, 0.0, 0.0),
-        (1.05, 0.39, 0.18, 0.34, 0.044, 0.055, 0.0),     # small left chipped notch
-        (1.22, 0.40, 0.18, 0.34, 0.045, 0.0, 0.0),
-        (2.40, 0.45, 0.20, 0.35, 0.052, 0.0, 0.0),
-        (2.90, 0.47, 0.21, 0.35, 0.054, 0.0, 0.072),     # right battle notch
-        (3.10, 0.48, 0.21, 0.35, 0.054, 0.0, 0.0),
-        (4.15, 0.52, 0.22, 0.34, 0.056, 0.062, 0.0),     # left upper notch
-        (4.35, 0.53, 0.22, 0.34, 0.056, 0.0, 0.0),
-        (5.42, 0.55, 0.23, 0.32, 0.046, 0.0, 0.0),       # 1.10 m wide at guard!
+        # (y, half_width, half_thick, shoulder_frac, fuller_lip_frac, fuller_trough_frac, fuller_depth, ridge_proud, notch_l, notch_r)
+        (-1.60, 0.140, 0.065, 0.48, 0.34, 0.14, 0.012, 0.006, 0.0, 0.0),
+        (-0.80, 0.190, 0.082, 0.50, 0.36, 0.15, 0.036, 0.022, 0.0, 0.0),
+        (0.00, 0.220, 0.095, 0.51, 0.37, 0.15, 0.048, 0.030, 0.0, 0.0),      # 0.44 m wide near ground
+        (0.84, 0.248, 0.103, 0.51, 0.37, 0.15, 0.054, 0.034, 0.0, 0.0),
+        (0.95, 0.251, 0.104, 0.51, 0.37, 0.15, 0.055, 0.034, 0.052, 0.0),    # crisp left chipped notch
+        (1.07, 0.255, 0.105, 0.51, 0.37, 0.15, 0.056, 0.035, 0.0, 0.0),
+        (1.98, 0.283, 0.112, 0.52, 0.37, 0.15, 0.062, 0.038, 0.0, 0.0),
+        (2.08, 0.286, 0.113, 0.52, 0.37, 0.15, 0.062, 0.038, 0.0, 0.042),    # subtle right edge nick
+        (2.19, 0.289, 0.114, 0.52, 0.37, 0.15, 0.063, 0.039, 0.0, 0.0),
+        (2.80, 0.307, 0.119, 0.52, 0.37, 0.15, 0.066, 0.041, 0.0, 0.0),
+        (2.92, 0.310, 0.120, 0.52, 0.37, 0.15, 0.067, 0.042, 0.0, 0.066),    # deeper right battle notch
+        (3.05, 0.314, 0.121, 0.52, 0.37, 0.15, 0.067, 0.042, 0.0, 0.0),
+        (4.02, 0.342, 0.127, 0.52, 0.37, 0.15, 0.072, 0.045, 0.0, 0.0),
+        (4.12, 0.345, 0.128, 0.52, 0.37, 0.15, 0.072, 0.045, 0.050, 0.0),    # crisp left upper notch
+        (4.24, 0.348, 0.129, 0.52, 0.37, 0.15, 0.072, 0.045, 0.0, 0.0),
+        (4.72, 0.361, 0.132, 0.52, 0.37, 0.15, 0.071, 0.044, 0.0, 0.0),
+        (4.80, 0.363, 0.132, 0.52, 0.37, 0.15, 0.070, 0.043, 0.0, 0.032),    # small upper right nick
+        (4.89, 0.366, 0.133, 0.52, 0.37, 0.15, 0.068, 0.042, 0.0, 0.0),
+        (5.46, 0.380, 0.135, 0.52, 0.36, 0.14, 0.054, 0.032, 0.0, 0.0),      # 0.76 m wide at guard
     ]
     blade_rings: list[list[Vec3]] = []
-    for y, hw, ht, fwf, fd, nl, nr in blade_stations:
-        fw = max(0.04, hw * fwf)
-        sh = hw * 0.58
-        ft = max(0.03, ht - fd)
+    for y, hw, ht, shf, lipf, trf, fd, rp, nl, nr in blade_stations:
+        sh = hw * shf
+        lip = max(0.025, hw * lipf)
+        tr = max(0.012, hw * trf)
+        ft = max(0.026, ht - fd)           # deep fuller groove bottom
+        cr = min(ht * 0.90, ft + rp)       # sharp raised central spine ridge!
         ring = [
-            (-hw + nl, y, 0.0),          # left sharp edge
-            (-sh, y, ht),                # front left bevel shoulder
-            (-fw, y, ht * 0.94),         # front left fuller lip
-            (0.0, y, ft),                # front recessed fuller center
-            (fw, y, ht * 0.94),          # front right fuller lip
-            (sh, y, ht),                 # front right bevel shoulder
-            (hw - nr, y, 0.0),           # right sharp edge
-            (sh, y, -ht),                # back right bevel shoulder
-            (fw, y, -ht * 0.94),         # back right fuller lip
-            (0.0, y, -ft),               # back recessed fuller center
-            (-fw, y, -ht * 0.94),        # back left fuller lip
-            (-sh, y, -ht),               # back left bevel shoulder
+            (-hw + nl, y, 0.0),            # left sharp cutting edge
+            (-sh, y, ht),                  # front left bevel shoulder
+            (-lip, y, ht * 0.96),          # front left crisp fuller lip
+            (-tr, y, ft),                  # front left deep fuller trough
+            (0.0, y, cr),                  # front raised central spine ridge
+            (tr, y, ft),                   # front right deep fuller trough
+            (lip, y, ht * 0.96),           # front right crisp fuller lip
+            (sh, y, ht),                   # front right bevel shoulder
+            (hw - nr, y, 0.0),             # right sharp cutting edge
+            (sh, y, -ht),                  # back right bevel shoulder
+            (lip, y, -ht * 0.96),          # back right crisp fuller lip
+            (tr, y, -ft),                  # back right deep fuller trough
+            (0.0, y, -cr),                 # back raised central spine ridge
+            (-tr, y, -ft),                 # back left deep fuller trough
+            (-lip, y, -ht * 0.96),         # back left crisp fuller lip
+            (-sh, y, -ht),                 # back left bevel shoulder
         ]
         blade_rings.append(ring)
-    mb.add_loft(blade_rings, cap_bottom=True, cap_top=True, cyl_uv=False)
+    mb.add_loft(blade_rings, cap_bottom=True, cap_top=True, cyl_uv=False, smooth_sides=False)
 
-    # Ornate wide crossguard (~2.85 m wide, centered y=5.62)
-    # Central ecusson collar with downward langet overlapping blade
+    # Slenderer, straighter ornate crossguard (~2.15 m total span, centered y=5.58)
+    # Refined ecusson collar with pointed forged langet proud over central guard bar
     mb.add_extruded_poly_z(
-        [(-0.52, 5.20), (0.0, 5.02), (0.52, 5.20), (0.64, 5.86), (-0.64, 5.86)],
-        -0.31, 0.31, uv_scale=0.38,
+        [(-0.34, 5.26), (0.0, 5.04), (0.34, 5.26), (0.42, 5.74), (-0.42, 5.74)],
+        -0.215, 0.215, uv_scale=0.40,
     )
-    mb.add_box(0.0, 5.56, 0.0, 1.36, 0.44, 0.68, uv_scale=0.38)
+    # Stepped beveled crossguard housing (recessed cleanly behind proud langet face)
+    mb.add_box(0.0, 5.56, 0.0, 0.88, 0.24, 0.34, uv_scale=0.42)
+    mb.add_box(0.0, 5.56, 0.0, 0.38, 0.30, 0.46, uv_scale=0.45)
 
-    # Left & right curved slightly upturned flared quillon arms
+    # Left & right slender straight tapered octagonal quillon arms with beveled finials
     for side in (-1.0, 1.0):
         arm_stations = [
-            (0.56 * side, 5.56, 0.24, 0.28),
-            (0.95 * side, 5.62, 0.20, 0.23),
-            (1.26 * side, 5.74, 0.23, 0.26),
-            (1.425 * side, 5.84, 0.29, 0.30),  # wide flared octagonal finial (~2.85 m total span!)
+            (0.38 * side, 5.56, 0.125, 0.145),   # root collar seat
+            (0.68 * side, 5.57, 0.095, 0.108),   # slender tapered shaft
+            (0.88 * side, 5.58, 0.088, 0.100),   # narrow neck before finial
+            (0.94 * side, 5.59, 0.118, 0.130),   # raised decorative ring collar
+            (1.00 * side, 5.59, 0.106, 0.118),   # bevelled finial body
+            (1.075 * side, 5.60, 0.052, 0.060),  # crisp tapered quillon tip (2.15 m span!)
         ]
         rings = []
         for x, y, hy, hz in arm_stations:
-            ch = min(hy, hz) * 0.36
+            ch = min(hy, hz) * 0.38
             ring = [
                 (x, y - hy, hz - ch), (x, y - hy, -hz + ch),
                 (x, y - hy + ch, -hz), (x, y + hy - ch, -hz),
@@ -1414,39 +1434,54 @@ def build_giant_sword_v2(path: Path) -> None:
             rings.append(ring)
         mb.add_loft(rings, cap_bottom=True, cap_top=True)
 
-    # Thick ribbed oval grip (y=5.86..7.02)
+    # Trimmer ribbed two-handed oval grip with central riser band (y=5.70..7.04)
     grip_rings = []
     grip_steps = [
-        (5.86, 0.24, 0.19),
-        (5.98, 0.21, 0.17),
-        (6.08, 0.24, 0.195),  # rib 1
-        (6.18, 0.20, 0.165),
-        (6.29, 0.235, 0.19),  # rib 2
-        (6.40, 0.195, 0.16),
-        (6.51, 0.23, 0.185),  # rib 3
-        (6.62, 0.195, 0.16),
-        (6.73, 0.23, 0.185),  # rib 4
-        (6.84, 0.20, 0.165),
-        (6.95, 0.235, 0.19),  # rib 5
-        (7.04, 0.22, 0.18),
+        (5.70, 0.155, 0.122),
+        (5.84, 0.138, 0.110),
+        (5.94, 0.154, 0.124),  # lower leather rib 1
+        (6.05, 0.128, 0.102),
+        (6.16, 0.150, 0.120),  # rib 2
+        (6.27, 0.125, 0.098),
+        (6.38, 0.162, 0.128),  # subtle central hand-divider riser ring
+        (6.49, 0.124, 0.097),
+        (6.60, 0.146, 0.116),  # rib 3
+        (6.71, 0.122, 0.095),
+        (6.82, 0.144, 0.114),  # rib 4
+        (6.93, 0.120, 0.094),
+        (7.04, 0.134, 0.106),  # collar seat beneath pommel
     ]
     for y, rx, rz in grip_steps:
         ring = [(math.cos(2.0 * math.pi * i / 12) * rx, y, math.sin(2.0 * math.pi * i / 12) * rz) for i in range(12)]
         grip_rings.append(ring)
     mb.add_loft(grip_rings, cap_bottom=True, cap_top=True, cyl_uv=True)
 
-    # Faceted diamond/wheel pommel (y=7.02..7.60)
-    mb.add_box(0.0, 7.06, 0.0, 0.50, 0.12, 0.42)
-    pommel_poly = [
-        (-0.22, 7.10), (-0.36, 7.31), (-0.22, 7.56),
-        (0.0, 7.62), (0.22, 7.56), (0.36, 7.31), (0.22, 7.10),
+    # Refined faceted wheel pommel (y=7.04..7.60)
+    mb.add_box(0.0, 7.08, 0.0, 0.30, 0.09, 0.24, uv_scale=0.48)
+    pom_cy = 7.34
+    pom_sides = 12
+    pom_stations = [
+        # (z, radius) -- chamfered outer wheel rim tapering cleanly to central raised boss
+        (-0.185, 0.068),
+        (-0.150, 0.135),
+        (-0.115, 0.195),
+        (-0.068, 0.225),
+        (0.068, 0.225),
+        (0.115, 0.195),
+        (0.150, 0.135),
+        (0.185, 0.068),
     ]
-    mb.add_extruded_poly_z(pommel_poly, -0.20, 0.20, uv_scale=0.45)
-    # Raised central diamond boss on front & back of pommel
-    boss_poly = [(-0.18, 7.32), (0.0, 7.16), (0.18, 7.32), (0.0, 7.49)]
-    mb.add_extruded_poly_z(boss_poly, -0.25, 0.25, uv_scale=0.50)
+    pom_rings: list[list[Vec3]] = []
+    for z, r in pom_stations:
+        ring = [(math.cos(2.0 * math.pi * i / pom_sides) * r, pom_cy + math.sin(2.0 * math.pi * i / pom_sides) * r, z) for i in range(pom_sides)]
+        pom_rings.append(ring)
+    mb.add_loft(pom_rings, cap_bottom=True, cap_top=True, cyl_uv=False, smooth_sides=False)
 
-    mb.write_obj(path, "Colossal sword (~9.2 m total, blade buried y=-1.6 to y=7.6 pommel)")
+    # Small faceted peen block at apex reaching y=7.60
+    peen_poly = [(-0.075, 7.53), (0.075, 7.53), (0.045, 7.60), (-0.045, 7.60)]
+    mb.add_extruded_poly_z(peen_poly, -0.055, 0.055, uv_scale=0.55)
+
+    mb.write_obj(path, "Slender colossal greatsword (~9.2 m tall, 0.76 m blade, 2.15 m crossguard)")
 
 
 # ---------------------------------------------------------------------------
@@ -1454,38 +1489,41 @@ def build_giant_sword_v2(path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def build_tent_v2(path: Path) -> None:
-    """~2.5 m W x 2.75 m L x 2.05 m peak H draped A-frame tent with crossed poles.
+    """~3.10 m W x 2.90 m D x 1.88 m ridge H broad softly draped canvas ridge tent.
 
     Surfaces:
-      0: canvas  (draped outer/inner A-frame panels, rear flap, folded front flaps)
-      1: wood    (crossed front/rear poles, ridge pole, stakes, guy ropes)
+      0: canvas  (softly sagging A-frame panels, rear wall, broad folded front flaps)
+      1: wood    (short subtle crossed peak poles, ridge pole, stakes, guy ropes)
     """
-    mb = MeshBuilder("canvas", uv_scale=0.45)
+    mb = MeshBuilder("canvas", uv_scale=0.42)
 
-    hw = 1.25       # half width (2.50 m total)
-    hl = 1.375      # half length (2.75 m total, front opening at +Z)
-    peak_y = 2.05
-    thickness = 0.03  # solid shell thickness so no missing backs anywhere
+    hw = 1.55        # half width (3.10 m canvas base across X)
+    hl = 1.45        # half length (2.90 m canvas depth along Z, front opening at +Z)
+    peak_y = 1.88    # broad, low, relaxed medieval ridge height!
+    thickness = 0.032
 
     def canvas_pt(side: int, u: float, v: float) -> Vec3:
         """side in {-1, +1}; u in [0..1] back->front; v in [0..1] ridge->ground."""
         z = -hl + u * (2.0 * hl)
-        # Gentle ridge sag between poles
-        ridge_sag = -0.10 * math.sin(math.pi * u)
+        # Pronounced gentle catenary ridge sag between front and rear crossed poles
+        ridge_sag = -0.14 * math.sin(math.pi * u)
         ry = peak_y + ridge_sag
-        # Catenary inward sag strongest near center of each panel
-        sag_in = -0.18 * math.sin(math.pi * u) * math.sin(math.pi * v)
-        # Soft vertical cloth pleats strengthening toward bottom hem
-        pleat = 0.038 * math.sin(u * math.pi * 6.0) * (v ** 1.4)
-        # Slight flared ground hem
-        hem_flare = 0.05 * (v ** 3.0)
-        x = side * (v * hw + sag_in + pleat + hem_flare)
-        # Slight upward droop curve on y along catenary
-        y = (1.0 - v) * ry + sag_in * 0.25
-        y = max(0.0, y)
+        # Pronounced catenary inward & downward drape strongest in mid-panel
+        mid_env = math.sin(math.pi * u) * math.sin(math.pi * v)
+        sag_in = -0.20 * mid_env
+        sag_y = -0.11 * mid_env
+        # Subtle longitudinal canvas pleats & stitched seam welts running ridge->hem
+        pleat = 0.032 * math.sin(u * math.pi * 6.0) * (v ** 1.15)
+        seam_welt = 0.015 * (abs(math.sin(u * math.pi * 4.0)) ** 6.0) * math.sin(math.pi * v)
+        # Softly flared skirted ground hem
+        hem_flare = 0.055 * (v ** 2.6)
+        x = side * (v * hw + sag_in + pleat + seam_welt + hem_flare)
+        # Gently rounded crest right along the ridge (soft drape instead of razor edge)
+        ridge_round = -0.022 * ((1.0 - min(1.0, v * 5.0)) ** 2.0)
+        y = max(0.0, (1.0 - v) * ry + sag_y + ridge_round + seam_welt * 0.45)
         return (x, y, z)
 
-    nu, nv = 8, 6  # 8 x 6 subdivided grid per side!
+    nu, nv = 12, 8  # smooth relaxed catenary curvature & longitudinal seams
 
     for side in (-1, 1):
         outer = [[mb.add_vert(canvas_pt(side, i / nu, j / nv)) for j in range(nv + 1)] for i in range(nu + 1)]
@@ -1494,13 +1532,11 @@ def build_tent_v2(path: Path) -> None:
             row = []
             for j in range(nv + 1):
                 p = canvas_pt(side, i / nu, j / nv)
-                # Offset inward slightly for solid watertight cloth shell
-                ix = p[0] - side * thickness * 0.85
-                iy = max(0.0, p[1] - thickness * 0.52)
+                ix = p[0] - side * thickness * 0.78
+                iy = max(0.0, p[1] - thickness * 0.62)
                 row.append(mb.add_vert((ix, iy, p[2])))
             inner.append(row)
 
-        # Compute smooth normals per outer grid vertex
         def grid_norms(grid: list[list[int]], outward_sign: float) -> list[list[Vec3]]:
             ns: list[list[Vec3]] = []
             for i in range(nu + 1):
@@ -1511,8 +1547,7 @@ def build_tent_v2(path: Path) -> None:
                     pu = v_sub(mb.verts[grid[i1][j]], mb.verts[grid[i0][j]])
                     pv = v_sub(mb.verts[grid[i][j1]], mb.verts[grid[i][j0]])
                     n = v_norm(v_cross(pv, pu))
-                    # Ensure outer normals point away from tent centerline (side * x > 0, y > 0)
-                    expect = (side * 0.85 * outward_sign, 0.52 * outward_sign, 0.0)
+                    expect = (side * 0.76 * outward_sign, 0.65 * outward_sign, 0.0)
                     if v_dot(n, expect) < 0.0:
                         n = v_scale(n, -1.0)
                     row.append(n)
@@ -1526,17 +1561,14 @@ def build_tent_v2(path: Path) -> None:
             for j in range(nv):
                 u0, u1 = i / nu, (i + 1) / nu
                 v0, v1 = j / nv, (j + 1) / nv
-                # Scale UVs so canvas grain maps cleanly (~0.45 repeat/m)
-                uvq = ((u0 * 1.3, v0 * 1.05), (u1 * 1.3, v0 * 1.05), (u1 * 1.3, v1 * 1.05), (u0 * 1.3, v1 * 1.05))
+                uvq = ((u0 * 1.45, v0 * 1.25), (u1 * 1.45, v0 * 1.25), (u1 * 1.45, v1 * 1.25), (u0 * 1.45, v1 * 1.25))
                 if side == 1:
-                    # Outer (+X): CCW facing (+X, +Y) -> (i,j) -> (i+1,j) -> (i+1,j+1) -> (i,j+1)
                     mb.add_quad(
                         outer[i][j], outer[i + 1][j], outer[i + 1][j + 1], outer[i][j + 1],
                         mat="canvas",
                         uvs=uvq,
                         norms=(on[i][j], on[i + 1][j], on[i + 1][j + 1], on[i][j + 1]),
                     )
-                    # Inner faces inward (-X, -Y)
                     mb.add_quad(
                         inner[i][j], inner[i][j + 1], inner[i + 1][j + 1], inner[i + 1][j],
                         mat="canvas",
@@ -1544,7 +1576,6 @@ def build_tent_v2(path: Path) -> None:
                         norms=(inn[i][j], inn[i][j + 1], inn[i + 1][j + 1], inn[i + 1][j]),
                     )
                 else:
-                    # Outer (-X): CCW facing (-X, +Y) -> (i,j) -> (i,j+1) -> (i+1,j+1) -> (i+1,j)
                     mb.add_quad(
                         outer[i][j], outer[i][j + 1], outer[i + 1][j + 1], outer[i + 1][j],
                         mat="canvas",
@@ -1558,97 +1589,151 @@ def build_tent_v2(path: Path) -> None:
                         norms=(inn[i][j], inn[i + 1][j], inn[i + 1][j + 1], inn[i][j + 1]),
                     )
 
-        # Stitch hem, front edge, and rear edge borders for solid thickness
-        tent_center = (0.0, 0.7, 0.0)
+        tent_center = (0.0, 0.65, 0.0)
         for i in range(nu):
-            # Bottom hem (normal points -Y)
             mb.add_quad(outer[i][nv], inner[i][nv], inner[i + 1][nv], outer[i + 1][nv], mat="canvas", outward_from=(0.0, 1.0, 0.0))
         for j in range(nv):
-            # Front edge (+Z)
             mb.add_quad(outer[nu][j], outer[nu][j + 1], inner[nu][j + 1], inner[nu][j], mat="canvas", outward_from=tent_center)
-            # Rear edge (-Z)
             mb.add_quad(outer[0][j], inner[0][j], inner[0][j + 1], outer[0][j + 1], mat="canvas", outward_from=tent_center)
 
-    # Closed rear triangular wall (z=-hl) with slight tucked crease
+    # Closed rear triangular wall (z=-hl) matching wider low ridge profile
     mb.add_extruded_poly_z(
-        [(-hw * 0.99, 0.0), (hw * 0.99, 0.0), (0.0, peak_y - 0.02)],
-        -hl - 0.02, -hl + 0.04, mat="canvas",
+        [(-hw * 1.00, 0.0), (hw * 1.00, 0.0), (0.0, peak_y - 0.02)],
+        -hl - 0.02, -hl + 0.035, mat="canvas",
     )
 
-    # Dark recessed interior cavity floor & shadowed rear baffle so open front reads with deep contrast
-    mb.add_box_bounds(-hw * 0.86, hw * 0.86, 0.0, 0.02, -hl + 0.04, hl - 0.18, mat="canvas")
-    mb.add_extruded_poly_z(
-        [(-hw * 0.78, 0.02), (hw * 0.78, 0.02), (0.0, peak_y * 0.78)],
-        -0.22, -0.16, mat="canvas",
-    )
+    # Recessed interior floor lining (clean open sightline to closed rear wall, no awkward fin!)
+    mb.add_box_bounds(-hw * 0.90, hw * 0.90, 0.0, 0.022, -hl + 0.03, hl - 0.06, mat="canvas")
 
-    # Open front entrance folded-back triangular door flaps (+Z)
-    for side in (-1.0, 1.0):
-        # Flap hinges near ridge peak and peels outward & slightly forward, leaving dark triangular gap open!
-        p_top = mb.add_vert((0.0, peak_y - 0.05, hl + 0.02))
-        p_hem_in = mb.add_vert((side * 0.72, 0.02, hl + 0.22))
-        p_hem_out = mb.add_vert((side * 1.18, 0.0, hl - 0.02))
-        p_mid = mb.add_vert((side * 0.50, 0.92, hl + 0.14))
-        # Outer offset
-        pt2 = mb.add_vert((0.0, peak_y - 0.05, hl - 0.02))
-        pi2 = mb.add_vert((side * 0.68, 0.02, hl + 0.17))
-        po2 = mb.add_vert((side * 1.14, 0.0, hl - 0.06))
-        pm2 = mb.add_vert((side * 0.48, 0.92, hl + 0.09))
-        if side > 0:
-            mb.add_tri(p_top, p_mid, p_hem_out, mat="canvas")
-            mb.add_tri(p_mid, p_hem_in, p_hem_out, mat="canvas")
-            mb.add_tri(pt2, po2, pm2, mat="canvas")
-            mb.add_tri(pm2, po2, pi2, mat="canvas")
-        else:
-            mb.add_tri(p_top, p_hem_out, p_mid, mat="canvas")
-            mb.add_tri(p_mid, p_hem_out, p_hem_in, mat="canvas")
-            mb.add_tri(pt2, pm2, po2, mat="canvas")
-            mb.add_tri(pm2, pi2, po2, mat="canvas")
-        # Edge thickness strip along open doorway edge
-        mb.add_quad(p_top, p_mid, pm2, pt2, mat="canvas", outward_from=(0.0, 0.8, hl - 0.4))
-        mb.add_quad(p_mid, p_hem_in, pi2, pm2, mat="canvas", outward_from=(0.0, 0.5, hl - 0.4))
+    # Broad warm softly folded front entrance flaps (+Z), seated cleanly just behind the crossed poles
+    # and smoothly shaded so they drape warmly around a wide welcoming entrance!
+    fn_u, fn_v = 5, 6  # u: outer A-frame hinge -> curved doorway edge; v: peak -> ground
+    for side in (-1, 1):
+        flap_out: list[list[int]] = []
+        flap_in: list[list[int]] = []
+        for iv in range(fn_v + 1):
+            t_v = iv / fn_v  # 0 at peak -> 1 at ground
+            # Outer hinge line follows the broad A-frame front gable right along outer panel edge
+            sway = math.sin(math.pi * (t_v ** 0.80))
+            hx = side * (0.07 + t_v * (hw - 0.055))
+            hy = (1.0 - t_v) * (peak_y - 0.03)
+            hz = hl - 0.02
+            # Generous graceful curtain curve tied outward toward the sides (strictly inside |hx|!)
+            ix_edge = side * min(abs(hx) - 0.04, 0.02 + 0.96 * (t_v ** 0.78) + 0.16 * sway)
+            iy_edge = max(0.0, (1.0 - t_v) * (peak_y - 0.04) - 0.05 * sway)
+            # Keep flaps snugly at/behind front poles (hl - 0.005..0.04) so zero floating ribbon!
+            iz_edge = hl - 0.005 + 0.035 * sway + 0.025 * t_v
 
-    # --- WOOD: Crossed support poles projecting ~0.48 m ABOVE both peaks ---
-    pole_len_top_y = peak_y + 0.48  # 2.53 m
-    for z_pole in (-hl - 0.05, hl + 0.05):
+            row_o, row_i = [], []
+            for iu in range(fn_u + 1):
+                t_u = iu / fn_u  # 0 at outer hinge -> 1 at folded inner doorway edge
+                # Soft gathered cloth pleat/billow along the folded flap
+                pleat_z = 0.022 * math.sin(math.pi * t_u) * (0.35 + 0.65 * math.sin(math.pi * t_v))
+                fold_x = side * 0.010 * math.sin(math.pi * t_u * 2.0) * (t_v ** 1.1)
+                px = hx + (ix_edge - hx) * t_u + fold_x
+                py = max(0.0, hy + (iy_edge - hy) * t_u)
+                pz = hz + (iz_edge - hz) * t_u + pleat_z
+                row_o.append(mb.add_vert((px, py, pz)))
+                row_i.append(mb.add_vert((px - side * 0.010, max(0.0, py - 0.008), pz - 0.028)))
+            flap_out.append(row_o)
+            flap_in.append(row_i)
+
+        def flap_norms(grid: list[list[int]], out_z: float) -> list[list[Vec3]]:
+            ns: list[list[Vec3]] = []
+            for iv in range(fn_v + 1):
+                row = []
+                for iu in range(fn_u + 1):
+                    iv0, iv1 = max(0, iv - 1), min(fn_v, iv + 1)
+                    iu0, iu1 = max(0, iu - 1), min(fn_u, iu + 1)
+                    pu = v_sub(mb.verts[grid[iv][iu1]], mb.verts[grid[iv][iu0]])
+                    pv = v_sub(mb.verts[grid[iv1][iu]], mb.verts[grid[iv0][iu]])
+                    n = v_norm(v_cross(pu, pv))
+                    expect = (side * 0.18 * out_z, 0.25 * out_z, 0.95 * out_z)
+                    if v_dot(n, expect) < 0.0:
+                        n = v_scale(n, -1.0)
+                    row.append(n)
+                ns.append(row)
+            return ns
+
+        fon = flap_norms(flap_out, 1.0)
+        fin = flap_norms(flap_in, -1.0)
+
+        for iv in range(fn_v):
+            for iu in range(fn_u):
+                u0, u1 = iu / fn_u, (iu + 1) / fn_u
+                v0, v1 = iv / fn_v, (iv + 1) / fn_v
+                uvq = ((u0 * 0.75, v0 * 0.95), (u1 * 0.75, v0 * 0.95), (u1 * 0.75, v1 * 0.95), (u0 * 0.75, v1 * 0.95))
+                if side == 1:
+                    mb.add_quad(
+                        flap_out[iv][iu], flap_out[iv][iu + 1], flap_out[iv + 1][iu + 1], flap_out[iv + 1][iu],
+                        mat="canvas", uvs=uvq,
+                        norms=(fon[iv][iu], fon[iv][iu + 1], fon[iv + 1][iu + 1], fon[iv + 1][iu]),
+                    )
+                    mb.add_quad(
+                        flap_in[iv][iu], flap_in[iv + 1][iu], flap_in[iv + 1][iu + 1], flap_in[iv][iu + 1],
+                        mat="canvas", uvs=uvq,
+                        norms=(fin[iv][iu], fin[iv + 1][iu], fin[iv + 1][iu + 1], fin[iv][iu + 1]),
+                    )
+                else:
+                    mb.add_quad(
+                        flap_out[iv][iu], flap_out[iv + 1][iu], flap_out[iv + 1][iu + 1], flap_out[iv][iu + 1],
+                        mat="canvas", uvs=uvq,
+                        norms=(fon[iv][iu], fon[iv + 1][iu], fon[iv + 1][iu + 1], fon[iv][iu + 1]),
+                    )
+                    mb.add_quad(
+                        flap_in[iv][iu], flap_in[iv][iu + 1], flap_in[iv + 1][iu + 1], flap_in[iv + 1][iu],
+                        mat="canvas", uvs=uvq,
+                        norms=(fin[iv][iu], fin[iv][iu + 1], fin[iv + 1][iu + 1], fin[iv + 1][iu]),
+                    )
+        # Solid edge thickness along curved inner doorway rim and bottom hem
+        for iv in range(fn_v):
+            mb.add_quad(
+                flap_out[iv][fn_u], flap_out[iv + 1][fn_u], flap_in[iv + 1][fn_u], flap_in[iv][fn_u],
+                mat="canvas", outward_from=(side * 1.4, 0.7, hl),
+            )
+        for iu in range(fn_u):
+            mb.add_quad(
+                flap_out[fn_v][iu], flap_out[fn_v][iu + 1], flap_in[fn_v][iu + 1], flap_in[fn_v][iu],
+                mat="canvas", outward_from=(0.0, 1.0, hl),
+            )
+
+    # --- WOOD: Shorter, subtler crossed peak poles (~0.28 m protrusion above ridge) ---
+    cross_y = peak_y - 0.04   # 1.84 m ridge crossing
+    pole_top_y = peak_y + 0.24  # 2.12 m center tip (~2.14 m top radius, ~0.28 m above 1.86 m ridge!)
+    pole_foot_x = hw + 0.04   # 1.59 m snug right outside broad canvas hem
+    pole_top_x = pole_foot_x * ((pole_top_y - cross_y) / cross_y)
+
+    for z_pole in (-hl - 0.045, hl + 0.045):
         # Left-bottom to right-top pole
         mb.add_cylinder_between(
-            (-1.28, 0.0, z_pole - 0.03), (0.31, pole_len_top_y, z_pole + 0.03),
-            0.048, 0.032, sides=8, mat="wood",
+            (-pole_foot_x, 0.036, z_pole - 0.024), (pole_top_x, pole_top_y, z_pole + 0.024),
+            0.038, 0.026, sides=8, mat="wood",
         )
         # Right-bottom to left-top pole
         mb.add_cylinder_between(
-            (1.28, 0.0, z_pole + 0.03), (-0.31, pole_len_top_y, z_pole - 0.03),
-            0.048, 0.032, sides=8, mat="wood",
+            (pole_foot_x, 0.036, z_pole + 0.024), (-pole_top_x, pole_top_y, z_pole - 0.024),
+            0.038, 0.026, sides=8, mat="wood",
         )
 
-    # Horizontal ridge pole extending slightly past both X-crosses
+    # Horizontal ridge pole extending cleanly past both X-crosses
     mb.add_cylinder_between(
-        (0.0, peak_y - 0.02, -hl - 0.28), (0.0, peak_y - 0.02, hl + 0.28),
-        0.040, 0.040, sides=8, mat="wood",
+        (0.0, cross_y, -hl - 0.14), (0.0, cross_y, hl + 0.14),
+        0.034, 0.034, sides=8, mat="wood",
     )
 
-    # 4 taut angled guy ropes anchored to wooden ground stakes along the sides
-    rope_anchors = [
-        ((-1.26, 0.06, -0.95), (-1.72, 0.14, -1.12), (-1.76, 0.0, -1.14), (-1.68, 0.28, -1.09)),
-        ((-1.26, 0.06, 0.95), (-1.72, 0.14, 1.12), (-1.76, 0.0, 1.14), (-1.68, 0.28, 1.09)),
-        ((1.26, 0.06, -0.95), (1.72, 0.14, -1.12), (1.76, 0.0, -1.14), (1.68, 0.28, -1.09)),
-        ((1.26, 0.06, 0.95), (1.72, 0.14, 1.12), (1.76, 0.0, 1.14), (1.68, 0.28, 1.09)),
-    ]
-    # Also attach 2 higher guy lines from eave corners for unmistakable silhouette!
-    high_ropes = [
-        ((-0.68, 1.06, -0.82), (-1.70, 0.18, -1.11)),
-        ((-0.68, 1.06, 0.82), (-1.70, 0.18, 1.11)),
-        ((0.68, 1.06, -0.82), (1.70, 0.18, -1.11)),
-        ((0.68, 1.06, 0.82), (1.70, 0.18, 1.11)),
-    ]
-    for _, _, s_bot, s_top in rope_anchors:
-        mb.add_cylinder_between(s_bot, s_top, 0.024, 0.018, sides=6, mat="wood")
-    for r_start, r_end in high_ropes:
-        mb.add_cylinder_between(r_start, r_end, 0.018, 0.018, sides=5, mat="wood")
+    # 4 compact wooden ground stakes & taut guy lines anchored directly to exact canvas surface
+    for side in (-1, 1):
+        for u_rope in (0.16, 0.84):
+            anchor = canvas_pt(side, u_rope, 0.68)
+            z_stake = anchor[2] + (-0.14 if u_rope < 0.5 else 0.14)
+            s_bot = (side * 1.78, 0.018, z_stake)
+            s_top = (side * 1.70, 0.25, z_stake * 0.985)
+            r_end = (side * 1.73, 0.16, z_stake * 0.99)
+            mb.add_cylinder_between(s_bot, s_top, 0.022, 0.015, sides=6, mat="wood")
+            mb.add_cylinder_between(anchor, r_end, 0.014, 0.014, sides=5, mat="wood")
 
     mb.shift_to_y_min(0.0)
-    mb.write_obj(path, "Draped traveler's tent with crossed poles (~2.5 x 2.75 x 2.05 m peak)")
+    mb.write_obj(path, "Broad softly draped ridge tent (~3.10 x 2.90 x 1.86 m ridge, 2.14 m poles)")
 
 
 # ---------------------------------------------------------------------------
