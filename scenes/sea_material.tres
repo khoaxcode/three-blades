@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+﻿[gd_resource type="ShaderMaterial" load_steps=2 format=3]
 
 [ext_resource type="Shader" path="res://scripts/sea_water.gdshader" id="1_sea_shader"]
 
@@ -13,14 +13,14 @@ shader_parameter/foam_color = Color(0.88, 0.93, 0.94, 1)
 shader_parameter/pixel_density = 12.0
 shader_parameter/anim_fps = 6.0
 shader_parameter/foam_width = 0.78
-shader_parameter/sun_glitter_strength = 0.42
+shader_parameter/sun_glitter_strength = 0.95
 shader_parameter/sun_glitter_dir = Vector3(-0.22, 0.1, -0.97)
-shader_parameter/sun_glitter_color = Color(0.86, 0.94, 0.96, 1)
-shader_parameter/sun_glitter_spread = 22.0
+shader_parameter/sun_glitter_color = Color(1, 0.96, 0.82, 1)
+shader_parameter/sun_glitter_spread = 30.0
 shader_parameter/horizon_fade_start = 115.0
 shader_parameter/horizon_fade_end = 260.0
-shader_parameter/horizon_color = Color(0.36, 0.5, 0.56, 1)
-shader_parameter/horizon_fade_strength = 0.52
+shader_parameter/horizon_color = Color(0.56, 0.74, 0.76, 1)
+shader_parameter/horizon_fade_strength = 0.68
 shader_parameter/water_brightness = 0.86
 shader_parameter/water_emission_scale = 0.46
 shader_parameter/cloud_shadow_strength = 0.16
@@ -29,3 +29,6 @@ shader_parameter/cloud_shadow_speed = Vector2(0.45, 0.16)
 shader_parameter/cloud_phase_offset = Vector2(1.4, -0.8)
 shader_parameter/shore_bounds = Vector4(-24, -24, 48, 48)
 shader_parameter/shore_dist_max = 6.0
+
+
+

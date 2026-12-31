@@ -25,6 +25,8 @@ extends Node3D
 @export var rich_grass_target_min: int = 4400
 @export var rich_grass_target_max: int = 4800
 @export var rich_flower_count: int = 260
+@export var carpet_scale_mul: float = 1.0
+@export var carpet_keep: float = 1.0
 
 const CELL_SEA: int = 0
 const CELL_LAND: int = 1
@@ -358,6 +360,9 @@ func _add_jittered_meadow_carpet(rng: RandomNumberGenerator, out: Array[Transfor
 				x + rng.randf_range(-jit, jit),
 				z + rng.randf_range(-jit, jit)
 			)
+			if rng.randf() > carpet_keep:
+				x += step
+				continue
 			if _is_valid_point_rich(p, 0.72, 0.18):
 				var y := _sample_height(p.x, p.y, -999.0)
 				if y > -100.0:
@@ -369,7 +374,7 @@ func _add_jittered_meadow_carpet(rng: RandomNumberGenerator, out: Array[Transfor
 					var edge_blend := clampf((d_path - 0.72) / 0.65, 0.0, 1.0)
 					var s_min := lerpf(rich_grass_scale_min * 0.88, rich_grass_scale_min, edge_blend)
 					var s_max := lerpf(rich_grass_scale_max * 0.82, rich_grass_scale_max, edge_blend)
-					out.append(_make_transform_varied(rng, p, y, s_min, s_max, 0.30))
+					out.append(_make_transform_varied(rng, p, y, s_min * carpet_scale_mul, s_max * carpet_scale_mul, 0.30))
 			x += step
 		z += step
 		row_idx += 1

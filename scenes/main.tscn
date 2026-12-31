@@ -1,4 +1,4 @@
-[gd_scene load_steps=121 format=3]
+﻿[gd_scene load_steps=121 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/camera_follow.gd" id="2_camera"]
@@ -361,9 +361,9 @@ shader_parameter/far_blur_strength = 0.18
 shader_parameter/near_blur_strength = 1.05
 shader_parameter/max_blur_px = 3.8
 shader_parameter/bokeh_highlight_boost = 0.35
-shader_parameter/sun_ray_strength = 0.065
+shader_parameter/sun_ray_strength = 0.10
 shader_parameter/sun_ray_origin = Vector2(0.24, -0.02)
-shader_parameter/sun_ray_color = Color(1, 0.92, 0.74, 1)
+shader_parameter/sun_ray_color = Color(1, 0.86, 0.58, 1)
 shader_parameter/vignette_intensity = 0.62
 shader_parameter/vignette_softness = 0.47
 shader_parameter/vignette_radius = 0.79
@@ -428,6 +428,15 @@ shape = SubResource("BoxShape3D_boulder_b")
 [node name="Vegetation" type="Node3D" parent="."]
 script = ExtResource("12_veg_scatter")
 enable_rich_meadow = true
+rich_meadow_spacing = 0.62
+rich_meadow_jitter = 0.24
+carpet_scale_mul = 0.42
+carpet_keep = 0.55
+rich_path_edge_grass_count = 70
+rich_cliff_lip_grass_count = 170
+rich_grass_target_min = 900
+rich_grass_target_max = 2300
+rich_flower_count = 140
 
 [node name="GrassMultiMesh" type="MultiMeshInstance3D" parent="Vegetation"]
 cast_shadow = 0
@@ -919,8 +928,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.51, 1.9, 5.85)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.241922, 0.455527, -0.856721, 0, 0.882948, 0.469472, 0.970296, -0.113576, 0.213604, 0, 8, 0)
-light_color = Color(1, 0.90, 0.68, 1)
-light_energy = 4.15
+light_color = Color(1, 0.82, 0.54, 1)
+light_energy = 5.2
 light_indirect_energy = 1.25
 light_volumetric_fog_energy = 4.2
 shadow_enabled = true
@@ -969,7 +978,7 @@ focus_band_half = 0.19
 far_blur_strength = 0.18
 near_blur_strength = 1.05
 max_blur_px = 3.8
-sun_ray_strength = 0.065
+sun_ray_strength = 0.10
 vignette_intensity = 0.62
 
 [node name="VignetteLayer" type="CanvasLayer" parent="."]
@@ -982,3 +991,5 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+

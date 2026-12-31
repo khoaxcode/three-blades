@@ -1,13 +1,16 @@
-[gd_resource type="StandardMaterial3D" load_steps=2 format=3]
+﻿[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/path_golden_sand.png" id="1_tex"]
+[ext_resource type="Shader" path="res://scripts/distant_coast.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/textures/path_golden_sand.png" id="2_tex"]
 
 [resource]
-albedo_color = Color(0.58, 0.6, 0.48, 1)
-albedo_texture = ExtResource("1_tex")
-roughness = 0.95
-uv1_scale = Vector3(0.4, 0.4, 0.4)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-uv1_world_triplanar = true
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_sh")
+shader_parameter/albedo_tex = ExtResource("2_tex")
+shader_parameter/tint = Color(0.8, 0.78, 0.6, 1)
+shader_parameter/tex_scale = 0.4
+shader_parameter/contrast = 1.1
+shader_parameter/sea_y = -1.6
+shader_parameter/foam_strength = 1
+shader_parameter/haze_amount = 0.5
+shader_parameter/haze_color = Color(0.62, 0.72, 0.66, 1)
