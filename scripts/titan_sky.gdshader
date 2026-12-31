@@ -6,25 +6,25 @@ shader_type sky;
 // - Subtle misty distant coastal headland silhouettes at far-left and far-right horizon edges
 // - Warm-neutral lower hemisphere for natural earth ambient/SSIL bounce
 
-uniform vec3 sky_zenith_color : source_color = vec3(0.56, 0.65, 0.71);
-uniform vec3 sky_horizon_color : source_color = vec3(0.84, 0.87, 0.85);
-uniform vec3 sun_haze_color : source_color = vec3(1.0, 0.97, 0.88);
-uniform vec3 cloud_color : source_color = vec3(0.93, 0.95, 0.94);
-uniform vec3 cloud_shadow_color : source_color = vec3(0.64, 0.70, 0.72);
+uniform vec3 sky_zenith_color : source_color = vec3(0.64, 0.73, 0.79);
+uniform vec3 sky_horizon_color : source_color = vec3(0.86, 0.90, 0.91);
+uniform vec3 sun_haze_color : source_color = vec3(1.0, 0.97, 0.90);
+uniform vec3 cloud_color : source_color = vec3(0.95, 0.96, 0.97);
+uniform vec3 cloud_shadow_color : source_color = vec3(0.72, 0.78, 0.82);
 uniform vec3 ground_horizon_color : source_color = vec3(0.42, 0.37, 0.23);
 uniform vec3 ground_bottom_color : source_color = vec3(0.14, 0.12, 0.05);
 
 // Bright coastal sun cloud-break in the upper center-left sky
-uniform vec3 sun_glow_dir = vec3(-0.18, 0.08, -0.98);
-uniform float sun_glow_strength : hint_range(0.0, 2.5) = 0.55;
+uniform vec3 sun_glow_dir = vec3(-0.22, 0.08, -0.97);
+uniform float sun_glow_strength : hint_range(0.0, 2.5) = 0.75;
 uniform float sun_glow_power : hint_range(2.0, 48.0) = 12.0;
-uniform float sky_energy : hint_range(0.2, 2.5) = 0.98;
+uniform float sky_energy : hint_range(0.2, 2.5) = 1.02;
 uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.48;
 uniform float cloud_speed : hint_range(0.0, 0.1) = 0.008;
 
-// Subtle distant misty coastal hills on far-left and far-right horizon edges
+// Subtle distant misty coastal hills (disabled when 3D distant coast meshes are present)
 uniform vec3 headland_color : source_color = vec3(0.36, 0.42, 0.32);
-uniform float headland_opacity : hint_range(0.0, 1.0) = 0.68;
+uniform float headland_opacity : hint_range(0.0, 1.0) = 0.0;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(127.1, 311.7));
@@ -94,11 +94,11 @@ void sky() {
 		sky_col = mix(sky_col, misty_hill, hill_mask * headland_opacity);
 	}
 
-	// Keep sky horizon clean down to -0.04 rad (below distant sea mesh edge) so ZERO dark horizon seam appears;
-	// transition smoothly to warm-neutral earth ground hemisphere below -0.08 rad for ambient/GI bounce
+	// Keep sky horizon luminous down to -0.10 rad (well below distant sea mesh edge) so ZERO dark seam or arch appears;
+	// transition smoothly to warm-neutral earth ground hemisphere below -0.10 rad for ambient/GI bounce
 	float ground_t = pow(1.0 - clamp(-y, 0.0, 1.0), 2.2);
 	vec3 ground_col = mix(ground_bottom_color, ground_horizon_color, ground_t);
-	float blend_y = smoothstep(-0.18, -0.035, y);
+	float blend_y = smoothstep(-0.22, -0.10, y);
 
 	COLOR = mix(ground_col, sky_col, blend_y) * sky_energy;
 }

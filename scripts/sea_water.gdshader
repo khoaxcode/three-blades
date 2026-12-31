@@ -123,9 +123,9 @@ void fragment() {
 	float detail_fade = 1.0 - smoothstep(32.0, 140.0, cam_dist);
 	float n_broad = value_noise(vec2(flow_px.x * 0.22 + tw * 0.20, flow_px.y * 0.72 - tw * 0.30));
 	float n_detail = mix(0.5, value_noise(vec2(flow_px.x * 0.75 - tw * 0.18, flow_px.y * 1.9 + tw * 0.25)), detail_fade);
-	float ridge_freq = mix(2.15, 0.72, smoothstep(25.0, 180.0, cam_dist));
-	float ridge = sin(flow_px.y * ridge_freq + n_broad * 4.0 - tw * 1.25) * 0.5 + 0.5;
-	float wave_val = ridge * 0.64 + n_detail * 0.36;
+	float ridge_freq = mix(2.15, 0.58, smoothstep(25.0, 180.0, cam_dist));
+	float ridge = sin(flow_px.y * ridge_freq + n_broad * 4.8 - tw * 1.25) * 0.5 + 0.5;
+	float wave_val = ridge * 0.52 + n_detail * 0.28 + n_broad * 0.20;
 
 	// Độ mềm cạnh chuyển màu tỷ lệ theo khoảng cách chống nhấp nháy
 	float edge_w = mix(0.035, 0.24, far_smooth);
@@ -185,16 +185,18 @@ void fragment() {
 		float wide_sheen = pow(az_align, max(sun_glitter_spread * 0.28, 2.0));
 		float fresnel = pow(1.0 - clamp(-view_dir.y, 0.0, 1.0), 3.0);
 
-		// Lấp lánh mềm theo gợn sóng lớn để không bị nhấp nháy li ti khi camera di chuyển
-		float spark_wave = value_noise(vec2(world_pos.x * 0.55 + tw * 0.35, world_pos.z * 1.45 - tw * 0.55));
-		float spark_wave2 = value_noise(vec2(world_pos.x * 1.2 - tw * 0.25, world_pos.z * 2.8 + tw * 0.40));
-		float sparkle = smoothstep(0.48, 0.86, spark_wave * 0.65 + spark_wave2 * 0.35) * (0.45 + 0.55 * ridge);
-		float dist_gate = smoothstep(16.0, 48.0, cam_dist);
+		// Lấp lánh hữu cơ theo nhiễu 2D gợn sóng biển (không dùng sọc ridge để tránh vệt scanline ngang)
+		float spark_n1 = value_noise(vec2(world_pos.x * 0.42 + tw * 0.28, world_pos.z * 0.68 - tw * 0.36));
+		float spark_n2 = value_noise(vec2(world_pos.x * 0.95 - tw * 0.22 + 3.7, world_pos.z * 1.15 + tw * 0.24 - 1.9));
+		float spark_patch = fbm(vec2(world_pos.x * 0.16 + tw * 0.10, world_pos.z * 0.24 - tw * 0.14));
+		float sparkle = smoothstep(0.50, 0.88, spark_n1 * 0.45 + spark_n2 * 0.30 + spark_patch * 0.25);
+		sparkle *= smoothstep(0.28, 0.72, value_noise(vec2(world_pos.x * 0.26 - tw * 0.15, world_pos.z * 0.32 + tw * 0.12)));
+		float dist_gate = smoothstep(14.0, 46.0, cam_dist);
 
-		float sheen_amt = wide_sheen * (0.20 + 0.35 * fresnel) * dist_gate * sun_glitter_strength;
-		float spark_amt = sun_band * (0.35 + 0.95 * sparkle) * dist_gate * sun_glitter_strength;
-		water_col = mix(water_col, sun_glitter_color.rgb, clamp(sheen_amt * 0.55, 0.0, 0.65));
-		glitter_emit = sun_glitter_color.rgb * (spark_amt * 0.72 + sheen_amt * 0.28);
+		float sheen_amt = wide_sheen * (0.18 + 0.30 * fresnel) * dist_gate * sun_glitter_strength;
+		float spark_amt = sun_band * (0.18 + 0.85 * sparkle) * dist_gate * sun_glitter_strength;
+		water_col = mix(water_col, sun_glitter_color.rgb, clamp(sheen_amt * 0.42, 0.0, 0.48));
+		glitter_emit = sun_glitter_color.rgb * (spark_amt * 0.48 + sheen_amt * 0.18);
 	}
 
 	vec3 final_col = mix(water_col, foam_color.rgb, foam_mask);

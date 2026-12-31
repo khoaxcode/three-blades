@@ -3,10 +3,10 @@
 Generate a custom 32x32x32 3D color-grading LUT (saved as 1024x32 horizontal strip PNG)
 derived from the Titan's Rest concept palette (docs/concepts/titan.png).
 
-Round 5 calibration:
-- Deep warm espresso-umber shadow toe (#1E1809, p05 ~ 0.05) + high-contrast punch (std ~ 0.205)
-- Radiant golden-olive sunlit midtones & warm sunlit highlights (Lab a ~ -0.5, b ~ +24..+28)
-- Preserves cool coastal slate-blue sea & luminous pale silver-ivory sky break
+Round 7 calibration (rich golden-olive meadow & cool slate-teal coastal drama):
+- Deep warm espresso-umber shadow toe (#1E1809, toe_crush=0.055, mid_gamma=1.12, contrast_s=0.32)
+- Gentle warm toning with subtle green_to_olive=0.06 so calibrated olive tints stay crisp
+- Strong cool slate-teal sea & luminous pale blue-white sky protection (cool_protect=1.0, any pixel with b >= r - 0.035 stays 100% cool-neutral!)
 - Preserves natural silver/steel colors on knight sprites
 """
 
@@ -26,15 +26,15 @@ def smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
 
 def grade_rgb(
     rgb: np.ndarray,
-    shadow_tint: Tuple[float, float, float] = (1.03, 0.96, 0.80),
-    mid_tint: Tuple[float, float, float] = (1.03, 1.00, 0.90),
-    hi_tint: Tuple[float, float, float] = (1.03, 1.00, 0.92),
-    green_to_olive: float = 0.20,
-    contrast_s: float = 0.34,
-    mid_gamma: float = 1.09,
-    sat_boost: float = 1.01,
-    toe_crush: float = 0.048,
-    cool_protect: float = 0.86,
+    shadow_tint: Tuple[float, float, float] = (1.02, 0.95, 0.84),
+    mid_tint: Tuple[float, float, float] = (1.01, 1.00, 0.96),
+    hi_tint: Tuple[float, float, float] = (1.01, 1.00, 0.98),
+    green_to_olive: float = 0.06,
+    contrast_s: float = 0.32,
+    mid_gamma: float = 1.12,
+    sat_boost: float = 1.02,
+    toe_crush: float = 0.055,
+    cool_protect: float = 1.0,
 ) -> np.ndarray:
     c = np.clip(rgb.astype(np.float64), 0.0, 1.0)
     r, g, b = c[..., 0], c[..., 1], c[..., 2]
@@ -44,25 +44,29 @@ def grade_rgb(
     cmin = np.minimum(np.minimum(r, g), b)
     sat = np.where(cmax > 1e-6, (cmax - cmin) / np.maximum(cmax, 1e-6), 0.0)
 
-    # 1. Grounded shadow toe + luminous sunlit S-curve
+    # 1. Grounded shadow toe + luminous sunlit S-curve (protected in bright sky zone)
     toe = np.maximum(luma - toe_crush, 0.0) / max(1.0 - toe_crush, 1e-6)
     gam = np.power(np.clip(toe, 0.0, 1.0), mid_gamma)
     s_curve = gam * gam * (3.0 - 2.0 * gam)
     luma_graded = gam * (1.0 - contrast_s) + s_curve * contrast_s
+    # Keep pale sky/horizon pixels luminous without compressing them downward
+    sky_keep = smoothstep(0.62, 0.88, luma) * smoothstep(-0.04, 0.05, b - r)
+    luma_graded = luma_graded * (1.0 - sky_keep * 0.65) + luma * (sky_keep * 0.65)
     luma_scale = np.where(luma > 1e-4, luma_graded / np.maximum(luma, 1e-4), 0.0)
     luma_scale = np.clip(luma_scale, 0.0, 1.35)
     c = np.clip(c * luma_scale[..., None], 0.0, 1.0)
 
-    # 2. Earthy emerald -> sunlit golden-olive shift (brings Lab a from -6 toward -0.7)
+    # 2. Subtle emerald -> olive nudge (protected from affecting teal/cyan sea pixels)
     r, g, b = c[..., 0], c[..., 1], c[..., 2]
-    green_dom = np.clip(g - np.maximum(r * 0.92, b * 1.04), 0.0, 1.0)
-    green_mask = smoothstep(0.015, 0.22, green_dom) * smoothstep(0.08, 0.35, sat)
+    teal_guard = 1.0 - smoothstep(-0.075, -0.035, b - r)
+    green_dom = np.clip(g - np.maximum(r * 0.94, b * 1.04), 0.0, 1.0)
+    green_mask = smoothstep(0.015, 0.22, green_dom) * smoothstep(0.08, 0.35, sat) * teal_guard
     r_ol = r + green_mask * green_to_olive * g * 0.56
     g_ol = g * (1.0 - green_mask * green_to_olive * 0.08)
     b_ol = b * (1.0 - green_mask * green_to_olive * 0.30)
     c = np.stack([r_ol, g_ol, b_ol], axis=-1)
 
-    # 3. Warm split toning with strong cool-sea & neutral-sky/silver protection
+    # 3. Warm split toning with full cool-sea (b >= r - 0.035) & luminous sky protection
     luma2 = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
     w_sh = 1.0 - smoothstep(0.04, 0.32, luma2)
     w_hi = smoothstep(0.58, 0.92, luma2)
@@ -74,9 +78,9 @@ def grade_rgb(
         + w_hi[..., None] * np.array(hi_tint, dtype=np.float64)
     )
 
-    cool_lean = smoothstep(-0.02, 0.06, c[..., 2] - c[..., 0])
-    neutral_hi = (1.0 - smoothstep(0.04, 0.22, sat)) * smoothstep(0.24, 0.72, luma2)
-    protect = np.clip(np.maximum(cool_lean * 0.92, neutral_hi * 0.80) * cool_protect, 0.0, 0.95)
+    cool_lean = smoothstep(-0.075, -0.035, c[..., 2] - c[..., 0])
+    neutral_hi = (1.0 - smoothstep(0.04, 0.24, sat)) * smoothstep(0.24, 0.72, luma2)
+    protect = np.clip(np.maximum(cool_lean, neutral_hi * 0.90) * cool_protect, 0.0, 1.0)
     eff_mult = zone_mult * (1.0 - protect[..., None]) + protect[..., None]
     c = c * eff_mult
 

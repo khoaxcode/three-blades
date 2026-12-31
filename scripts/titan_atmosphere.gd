@@ -22,31 +22,31 @@ extends Node
 @export var post_rect_path: NodePath = NodePath("../VignetteLayer/VignetteRect")
 
 @export_group("Tilt-Shift & Vignette")
-@export_range(0.2, 0.85, 0.01) var focus_center_y: float = 0.56:
+@export_range(0.2, 0.85, 0.01) var focus_center_y: float = 0.53:
 	set(v):
 		focus_center_y = v
 		_sync_post_shader()
-@export_range(0.05, 0.35, 0.01) var focus_band_half: float = 0.16:
+@export_range(0.05, 0.35, 0.01) var focus_band_half: float = 0.17:
 	set(v):
 		focus_band_half = v
 		_sync_post_shader()
-@export_range(0.0, 2.0, 0.05) var far_blur_strength: float = 1.05:
+@export_range(0.0, 2.0, 0.05) var far_blur_strength: float = 0.42:
 	set(v):
 		far_blur_strength = v
 		_sync_post_shader()
-@export_range(0.0, 2.0, 0.05) var near_blur_strength: float = 1.15:
+@export_range(0.0, 2.0, 0.05) var near_blur_strength: float = 1.25:
 	set(v):
 		near_blur_strength = v
 		_sync_post_shader()
-@export_range(0.0, 16.0, 0.25) var max_blur_px: float = 7.5:
+@export_range(0.0, 16.0, 0.25) var max_blur_px: float = 4.6:
 	set(v):
 		max_blur_px = v
 		_sync_post_shader()
-@export_range(0.0, 0.45, 0.01) var sun_ray_strength: float = 0.10:
+@export_range(0.0, 0.45, 0.01) var sun_ray_strength: float = 0.15:
 	set(v):
 		sun_ray_strength = v
 		_sync_post_shader()
-@export_range(0.0, 1.0, 0.02) var vignette_intensity: float = 0.42:
+@export_range(0.0, 1.0, 0.02) var vignette_intensity: float = 0.68:
 	set(v):
 		vignette_intensity = v
 		_sync_post_shader()

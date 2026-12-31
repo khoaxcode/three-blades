@@ -1,4 +1,4 @@
-[gd_scene load_steps=79 format=3]
+[gd_scene load_steps=121 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/camera_follow.gd" id="2_camera"]
@@ -8,45 +8,98 @@
 [ext_resource type="Shader" path="res://scripts/tilt_shift.gdshader" id="6_vignette"]
 [ext_resource type="Material" path="res://scenes/terrain_material.tres" id="7_terrain_mat"]
 [ext_resource type="Material" path="res://scenes/rock_material.tres" id="8_rock_mat"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/rock1.obj" id="9_rock1"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/rock2.obj" id="10_rock2"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/rock3.obj" id="11_rock3"]
 [ext_resource type="Script" path="res://scripts/vegetation_scatter.gd" id="12_veg_scatter"]
-[ext_resource type="Material" path="res://scenes/mat_grass.tres" id="13_mat_grass"]
-[ext_resource type="Material" path="res://scenes/mat_flowers.tres" id="14_mat_flowers"]
-[ext_resource type="Material" path="res://scenes/mat_bush.tres" id="15_mat_bush"]
-[ext_resource type="PackedScene" path="res://scenes/tree.tscn" id="16_tree"]
 [ext_resource type="Texture2D" path="res://assets/sprites/prop_titan_head.png" id="17_titan_tex"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/giant_sword.obj" id="18_sword_mesh"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/tent.obj" id="19_tent_mesh"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/crate.obj" id="20_crate_mesh"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/barrel.obj" id="21_barrel_mesh"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/pillar_long.obj" id="22_pillar_long"]
-[ext_resource type="ArrayMesh" path="res://assets/meshes/pillar_short.obj" id="23_pillar_short"]
-[ext_resource type="Material" path="res://scenes/mat_tent.tres" id="24_mat_tent"]
 [ext_resource type="Material" path="res://scenes/mat_crate.tres" id="25_mat_crate"]
 [ext_resource type="Material" path="res://scenes/mat_barrel.tres" id="26_mat_barrel"]
 [ext_resource type="Script" path="res://scripts/terrain_builder.gd" id="27_terrain_builder"]
 [ext_resource type="Material" path="res://scenes/sea_material.tres" id="28_sea_mat"]
 [ext_resource type="Script" path="res://scripts/titan_atmosphere.gd" id="29_titan_atmo"]
+[ext_resource type="Material" path="res://scenes/mat_stone_stairs.tres" id="mat_stone_stairs"]
+[ext_resource type="Material" path="res://scenes/mat_grass_meadow_0.tres" id="mat_grass_meadow_0"]
+[ext_resource type="Material" path="res://scenes/mat_grass_meadow_1.tres" id="mat_grass_meadow_1"]
+[ext_resource type="Material" path="res://scenes/mat_grass_flower_0.tres" id="mat_grass_flower_0"]
+[ext_resource type="Material" path="res://scenes/mat_grass_flower_1.tres" id="mat_grass_flower_1"]
+[ext_resource type="Material" path="res://scenes/mat_bush_lush.tres" id="mat_bush_lush"]
+[ext_resource type="Material" path="res://scenes/mat_ruin_stone.tres" id="mat_ruin_stone"]
+[ext_resource type="Material" path="res://scenes/mat_monolith_stone.tres" id="mat_monolith_stone"]
+[ext_resource type="Material" path="res://scenes/mat_sword_stone.tres" id="mat_sword_stone"]
+[ext_resource type="Material" path="res://scenes/mat_titan_head.tres" id="mat_titan_head"]
+[ext_resource type="Material" path="res://scenes/mat_tent_v2.tres" id="mat_tent_v2"]
+[ext_resource type="Material" path="res://scenes/mat_wood_pole.tres" id="mat_wood_pole"]
+[ext_resource type="Material" path="res://scenes/mat_basket.tres" id="mat_basket"]
+[ext_resource type="Material" path="res://scenes/mat_chest.tres" id="mat_chest"]
+[ext_resource type="Material" path="res://scenes/mat_iron.tres" id="mat_iron"]
+[ext_resource type="Material" path="res://scenes/mat_ash_ember.tres" id="mat_ash_ember"]
+[ext_resource type="Material" path="res://scenes/mat_distant_grass.tres" id="mat_distant_grass"]
+[ext_resource type="Material" path="res://scenes/mat_distant_cliff.tres" id="mat_distant_cliff"]
+[ext_resource type="Material" path="res://scenes/mat_distant_sand.tres" id="mat_distant_sand"]
+[ext_resource type="PackedScene" path="res://scenes/tree_round.tscn" id="tree_round"]
+[ext_resource type="PackedScene" path="res://scenes/tree_airy.tscn" id="tree_airy"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/temple_arch_main.obj" id="mesh_temple_arch_main"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/temple_column_tall.obj" id="mesh_col_tall"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/temple_column_med.obj" id="mesh_col_med"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/temple_column_short.obj" id="mesh_col_short"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/temple_column_drum.obj" id="mesh_col_drum"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/temple_wall_stub.obj" id="mesh_wall_stub"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/giant_sword_v2.obj" id="mesh_giant_sword_v2"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/monolith_tall.obj" id="mesh_monolith_tall"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/monolith_med.obj" id="mesh_monolith_med"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/rubble_block_a.obj" id="mesh_rubble_a"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/rubble_block_b.obj" id="mesh_rubble_b"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/rubble_milestone.obj" id="mesh_milestone"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/tent_v2.obj" id="mesh_tent_v2"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/crate_v2.obj" id="mesh_crate_v2"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/barrel_v2.obj" id="mesh_barrel_v2"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/basket.obj" id="mesh_basket"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/chest.obj" id="mesh_chest"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/campfire_stones.obj" id="mesh_campfire_stones"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/foreground_boulder_a.obj" id="mesh_boulder_a"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/foreground_boulder_b.obj" id="mesh_boulder_b"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/distant_coast_left.obj" id="mesh_coast_left"]
+[ext_resource type="ArrayMesh" path="res://assets/meshes/distant_coast_right.obj" id="mesh_coast_right"]
+[ext_resource type="Texture2D" path="res://assets/sprites/particle_flame_pixel.png" id="tex_flame_pixel"]
+[ext_resource type="Texture2D" path="res://assets/sprites/particle_smoke_pixel.png" id="tex_smoke_pixel"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_rock1"]
-size = Vector3(1.4, 1.2, 1.4)
+[sub_resource type="BoxShape3D" id="BoxShape3D_arch_pier_outer"]
+size = Vector3(1.5, 4.4, 1.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_rock2"]
-size = Vector3(1.8, 1.5, 1.2)
+[sub_resource type="BoxShape3D" id="BoxShape3D_arch_pier_mid"]
+size = Vector3(1.1, 4.4, 1.5)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_rock3"]
-size = Vector3(1.2, 1, 1.6)
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_col_tall"]
+height = 5.0
+radius = 0.4
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_col_med"]
+height = 3.36
+radius = 0.4
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_col_short"]
+height = 1.9
+radius = 0.4
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_col_drum"]
+height = 0.72
+radius = 0.46
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_stub"]
+size = Vector3(2.6, 2.12, 0.86)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_titan"]
 size = Vector3(6.2, 2.6, 1.4)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_sword"]
-size = Vector3(1.2, 3.6, 0.6)
+size = Vector3(1.1, 4.2, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_monolith_tall"]
+size = Vector3(0.95, 4.4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_monolith_med"]
+size = Vector3(0.88, 3.45, 0.76)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_tent"]
-size = Vector3(2.1, 1.65, 2.5)
+size = Vector3(2.4, 2.0, 2.7)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_crate"]
 size = Vector3(0.72, 0.72, 0.72)
@@ -55,59 +108,69 @@ size = Vector3(0.72, 0.72, 0.72)
 height = 0.84
 radius = 0.34
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_pillar_long"]
-size = Vector3(2.35, 0.72, 0.72)
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_basket"]
+height = 0.68
+radius = 0.36
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_pillar_short"]
-size = Vector3(1.3, 0.7, 0.7)
+[sub_resource type="BoxShape3D" id="BoxShape3D_chest"]
+size = Vector3(0.84, 0.57, 0.6)
 
-[sub_resource type="QuadMesh" id="QuadMesh_grass"]
-material = ExtResource("13_mat_grass")
-size = Vector2(0.6875, 0.5625)
-center_offset = Vector3(0, 0.28125, 0)
+[sub_resource type="BoxShape3D" id="BoxShape3D_boulder_a"]
+size = Vector3(1.4, 1.0, 1.2)
 
-[sub_resource type="MultiMesh" id="MultiMesh_grass"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_boulder_b"]
+size = Vector3(1.05, 0.85, 0.95)
+
+[sub_resource type="QuadMesh" id="QuadMesh_grass_0"]
+material = ExtResource("mat_grass_meadow_0")
+size = Vector2(0.72, 0.84)
+center_offset = Vector3(0, 0.42, 0)
+
+[sub_resource type="MultiMesh" id="MultiMesh_grass_0"]
 transform_format = 1
-mesh = SubResource("QuadMesh_grass")
+mesh = SubResource("QuadMesh_grass_0")
 
-[sub_resource type="QuadMesh" id="QuadMesh_flowers"]
-material = ExtResource("14_mat_flowers")
-size = Vector2(0.84375, 0.5625)
-center_offset = Vector3(0, 0.28125, 0)
+[sub_resource type="QuadMesh" id="QuadMesh_grass_1"]
+material = ExtResource("mat_grass_meadow_1")
+size = Vector2(0.8125, 0.84375)
+center_offset = Vector3(0, 0.421875, 0)
 
-[sub_resource type="MultiMesh" id="MultiMesh_flowers"]
+[sub_resource type="MultiMesh" id="MultiMesh_grass_1"]
 transform_format = 1
-mesh = SubResource("QuadMesh_flowers")
+mesh = SubResource("QuadMesh_grass_1")
+
+[sub_resource type="QuadMesh" id="QuadMesh_flower_0"]
+material = ExtResource("mat_grass_flower_0")
+size = Vector2(0.84375, 0.90625)
+center_offset = Vector3(0, 0.453125, 0)
+
+[sub_resource type="MultiMesh" id="MultiMesh_flower_0"]
+transform_format = 1
+mesh = SubResource("QuadMesh_flower_0")
+
+[sub_resource type="QuadMesh" id="QuadMesh_flower_1"]
+material = ExtResource("mat_grass_flower_1")
+size = Vector2(0.84375, 0.90625)
+center_offset = Vector3(0, 0.453125, 0)
+
+[sub_resource type="MultiMesh" id="MultiMesh_flower_1"]
+transform_format = 1
+mesh = SubResource("QuadMesh_flower_1")
 
 [sub_resource type="QuadMesh" id="QuadMesh_bush"]
-material = ExtResource("15_mat_bush")
-size = Vector2(1.1875, 1.0625)
-center_offset = Vector3(0, 0.53125, 0)
-
-[sub_resource type="BoxMesh" id="BoxMesh_fire_stone"]
-material = ExtResource("8_rock_mat")
-size = Vector3(0.24, 0.16, 0.2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_log"]
-albedo_color = Color(0.24, 0.15, 0.09, 1)
-roughness = 0.95
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_log"]
-material = SubResource("StandardMaterial3D_log")
-top_radius = 0.06
-bottom_radius = 0.075
-height = 0.72
-radial_segments = 6
+material = ExtResource("mat_bush_lush")
+size = Vector2(1.84375, 1.34375)
+center_offset = Vector3(0, 0.671875, 0)
 
 [sub_resource type="Gradient" id="Gradient_flame"]
 offsets = PackedFloat32Array(0, 0.35, 0.78, 1)
-colors = PackedColorArray(1, 0.78, 0.22, 1, 1, 0.34, 0.05, 1, 0.65, 0.09, 0.02, 0.85, 0.25, 0.03, 0.01, 0)
+colors = PackedColorArray(1, 0.88, 0.55, 1, 1, 0.62, 0.22, 1, 0.82, 0.28, 0.08, 0.88, 0.35, 0.06, 0.02, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_flame"]
 gradient = SubResource("Gradient_flame")
 
 [sub_resource type="Curve" id="Curve_flame_scale"]
-_data = [Vector2(0, 0.8), 0.0, 0.0, 0, 0, Vector2(0.25, 1.15), 0.0, 0.0, 0, 0, Vector2(1, 0.15), 0.0, 0.0, 0, 0]
+_data = [Vector2(0, 0.82), 0.0, 0.0, 0, 0, Vector2(0.28, 1.18), 0.0, 0.0, 0, 0, Vector2(1, 0.25), 0.0, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="CurveTexture" id="CurveTexture_flame_scale"]
@@ -115,13 +178,13 @@ curve = SubResource("Curve_flame_scale")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_flame"]
 emission_shape = 1
-emission_sphere_radius = 0.18
+emission_sphere_radius = 0.14
 direction = Vector3(0, 1, 0)
-spread = 18.0
-initial_velocity_min = 0.65
-initial_velocity_max = 1.15
-gravity = Vector3(0, 1.1, 0)
-scale_min = 0.8
+spread = 14.0
+initial_velocity_min = 0.55
+initial_velocity_max = 0.98
+gravity = Vector3(0, 0.85, 0)
+scale_min = 0.85
 scale_max = 1.25
 scale_curve = SubResource("CurveTexture_flame_scale")
 color_ramp = SubResource("GradientTexture1D_flame")
@@ -130,13 +193,15 @@ color_ramp = SubResource("GradientTexture1D_flame")
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(2.2, 1.55, 0.85, 1)
+albedo_color = Color(2.4, 1.45, 0.72, 1)
+albedo_texture = ExtResource("tex_flame_pixel")
+texture_filter = 0
 billboard_mode = 3
 billboard_keep_scale = true
 
 [sub_resource type="QuadMesh" id="QuadMesh_flame_part"]
 material = SubResource("StandardMaterial3D_flame_part")
-size = Vector2(0.16, 0.16)
+size = Vector2(0.32, 0.36)
 
 [sub_resource type="Gradient" id="Gradient_ember"]
 offsets = PackedFloat32Array(0, 0.65, 1)
@@ -147,12 +212,12 @@ gradient = SubResource("Gradient_ember")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ember"]
 emission_shape = 1
-emission_sphere_radius = 0.22
+emission_sphere_radius = 0.2
 direction = Vector3(0, 1, 0)
-spread = 32.0
+spread = 28.0
 initial_velocity_min = 0.75
-initial_velocity_max = 1.45
-gravity = Vector3(0.22, 0.45, -0.08)
+initial_velocity_max = 1.4
+gravity = Vector3(0.18, 0.45, -0.06)
 scale_min = 0.75
 scale_max = 1.2
 color_ramp = SubResource("GradientTexture1D_ember")
@@ -161,7 +226,7 @@ color_ramp = SubResource("GradientTexture1D_ember")
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(1.5, 1.25, 1, 1)
+albedo_color = Color(1.6, 1.28, 0.95, 1)
 billboard_mode = 3
 billboard_keep_scale = true
 
@@ -170,41 +235,31 @@ material = SubResource("StandardMaterial3D_ember_part")
 size = Vector2(0.055, 0.055)
 
 [sub_resource type="Gradient" id="Gradient_smoke"]
-offsets = PackedFloat32Array(0, 0.22, 0.65, 1)
-colors = PackedColorArray(0.72, 0.72, 0.76, 0, 0.72, 0.72, 0.76, 0.15, 0.75, 0.75, 0.8, 0.07, 0.78, 0.78, 0.82, 0)
+offsets = PackedFloat32Array(0, 0.16, 0.55, 0.85, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.48, 1, 1, 1, 0.34, 1, 1, 1, 0.14, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_smoke"]
 gradient = SubResource("Gradient_smoke")
 
-[sub_resource type="Gradient" id="Gradient_smoke_puff"]
-offsets = PackedFloat32Array(0, 0.45, 1)
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.38, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_smoke_puff"]
-gradient = SubResource("Gradient_smoke_puff")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
-
 [sub_resource type="Curve" id="Curve_smoke_scale"]
-_data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(1, 1.55), 0.0, 0.0, 0, 0]
-point_count = 2
+_data = [Vector2(0, 0.58), 0.0, 0.0, 0, 0, Vector2(0.55, 1.25), 0.0, 0.0, 0, 0, Vector2(1, 1.85), 0.0, 0.0, 0, 0]
+point_count = 3
 
 [sub_resource type="CurveTexture" id="CurveTexture_smoke_scale"]
 curve = SubResource("Curve_smoke_scale")
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_smoke"]
 emission_shape = 1
-emission_sphere_radius = 0.12
-direction = Vector3(0.12, 1, 0)
-spread = 16.0
-initial_velocity_min = 0.32
-initial_velocity_max = 0.58
-gravity = Vector3(0.18, 0.1, -0.04)
-scale_min = 0.6
-scale_max = 0.95
+emission_sphere_radius = 0.1
+direction = Vector3(0.05, 1, 0)
+spread = 11.0
+initial_velocity_min = 0.55
+initial_velocity_max = 0.85
+gravity = Vector3(0.08, 0.22, -0.02)
+damping_min = 0.32
+damping_max = 0.48
+scale_min = 0.72
+scale_max = 1.05
 scale_curve = SubResource("CurveTexture_smoke_scale")
 color_ramp = SubResource("GradientTexture1D_smoke")
 
@@ -212,13 +267,15 @@ color_ramp = SubResource("GradientTexture1D_smoke")
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("GradientTexture2D_smoke_puff")
+albedo_color = Color(0.88, 0.86, 0.82, 1)
+albedo_texture = ExtResource("tex_smoke_pixel")
+texture_filter = 0
 billboard_mode = 3
 billboard_keep_scale = true
 
 [sub_resource type="QuadMesh" id="QuadMesh_smoke_part"]
 material = SubResource("StandardMaterial3D_smoke_part")
-size = Vector2(0.24, 0.24)
+size = Vector2(0.42, 0.42)
 
 [sub_resource type="Gradient" id="Gradient_leaves_init"]
 colors = PackedColorArray(0.45, 0.58, 0.22, 1, 0.82, 0.64, 0.22, 1)
@@ -298,19 +355,19 @@ edge_fade = 0.62
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
 shader = ExtResource("6_vignette")
-shader_parameter/focus_center_y = 0.54
-shader_parameter/focus_band_half = 0.19
-shader_parameter/far_blur_strength = 0.58
-shader_parameter/near_blur_strength = 0.72
-shader_parameter/max_blur_px = 2.7
-shader_parameter/bokeh_highlight_boost = 0.28
-shader_parameter/sun_ray_strength = 0.085
-shader_parameter/sun_ray_origin = Vector2(0.37, 0.0)
-shader_parameter/sun_ray_color = Color(0.99, 0.96, 0.85, 1)
-shader_parameter/vignette_intensity = 0.58
+shader_parameter/focus_center_y = 0.53
+shader_parameter/focus_band_half = 0.17
+shader_parameter/far_blur_strength = 0.42
+shader_parameter/near_blur_strength = 1.25
+shader_parameter/max_blur_px = 4.6
+shader_parameter/bokeh_highlight_boost = 0.35
+shader_parameter/sun_ray_strength = 0.15
+shader_parameter/sun_ray_origin = Vector2(0.24, -0.02)
+shader_parameter/sun_ray_color = Color(1, 0.92, 0.74, 1)
+shader_parameter/vignette_intensity = 0.68
 shader_parameter/vignette_softness = 0.46
-shader_parameter/vignette_radius = 0.80
-shader_parameter/vignette_tint = Color(0.032, 0.025, 0.009, 1)
+shader_parameter/vignette_radius = 0.78
+shader_parameter/vignette_tint = Color(0.04, 0.03, 0.012, 1)
 
 [node name="Main" type="Node3D"]
 
@@ -322,111 +379,246 @@ camera_attributes = ExtResource("4_cam_attr")
 script = ExtResource("27_terrain_builder")
 terrain_material = ExtResource("7_terrain_mat")
 sea_material = ExtResource("28_sea_mat")
-tuft_material = ExtResource("13_mat_grass")
-stone_stairs_material = ExtResource("8_rock_mat")
+tuft_material = ExtResource("mat_grass_meadow_0")
+stone_stairs_material = ExtResource("mat_stone_stairs")
 cell_size = 0.78
 tier_height = 0.68
 sea_level = -1.6
-sea_extent = 520.0
+sea_extent = 1800.0
 cliff_jitter = 0.24
 wall_crag = 0.16
 lip_overhang = 0.24
 smooth_dirt_ramps = true
 stair_steps_per_tier = 4
 
-[node name="Rock1" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.92, 0.68, 11.31)
+[node name="ForegroundBoulderA" type="StaticBody3D" parent="."]
+transform = Transform3D(1.066261, 0, 0.430798, 0, 1.15, 0, -0.430798, 0, 1.066261, -10.8, 0.68, 12.6)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Rock1"]
-mesh = ExtResource("9_rock1")
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ForegroundBoulderA"]
+mesh = ExtResource("mesh_boulder_a")
 surface_material_override/0 = ExtResource("8_rock_mat")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Rock1"]
-shape = SubResource("BoxShape3D_rock1")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ForegroundBoulderA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_boulder_a")
 
-[node name="Rock2" type="StaticBody3D" parent="."]
-transform = Transform3D(0.42, 0, 0, 0, 0.42, 0, 0, 0, 0.42, 3.12, 1.36, 7.8)
+[node name="ForegroundBoulderB" type="StaticBody3D" parent="."]
+transform = Transform3D(0.766044, 0, -0.642788, 0, 1, 0, 0.642788, 0, 0.766044, -8.2, 0.68, 13.4)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Rock2"]
-mesh = ExtResource("10_rock2")
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ForegroundBoulderB"]
+mesh = ExtResource("mesh_boulder_b")
 surface_material_override/0 = ExtResource("8_rock_mat")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Rock2"]
-shape = SubResource("BoxShape3D_rock2")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ForegroundBoulderB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_boulder_b")
 
 [node name="Rock3" type="StaticBody3D" parent="."]
-transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 14.04, 1.36, 1.95)
+transform = Transform3D(0.780204, 0, 0.487526, 0, 0.92, 0, -0.487526, 0, 0.780204, 14.04, 1.36, 1.95)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Rock3"]
-mesh = ExtResource("11_rock3")
+mesh = ExtResource("mesh_boulder_b")
 surface_material_override/0 = ExtResource("8_rock_mat")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Rock3"]
-shape = SubResource("BoxShape3D_rock3")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("BoxShape3D_boulder_b")
 
 [node name="Vegetation" type="Node3D" parent="."]
 script = ExtResource("12_veg_scatter")
+enable_rich_meadow = true
 
 [node name="GrassMultiMesh" type="MultiMeshInstance3D" parent="Vegetation"]
 cast_shadow = 0
-multimesh = SubResource("MultiMesh_grass")
+multimesh = SubResource("MultiMesh_grass_0")
+
+[node name="GrassMultiMeshAlt" type="MultiMeshInstance3D" parent="Vegetation"]
+cast_shadow = 0
+multimesh = SubResource("MultiMesh_grass_1")
 
 [node name="FlowerMultiMesh" type="MultiMeshInstance3D" parent="Vegetation"]
 cast_shadow = 0
-multimesh = SubResource("MultiMesh_flowers")
+multimesh = SubResource("MultiMesh_flower_0")
+
+[node name="FlowerMultiMeshAlt" type="MultiMeshInstance3D" parent="Vegetation"]
+cast_shadow = 0
+multimesh = SubResource("MultiMesh_flower_1")
 
 [node name="Bushes" type="Node3D" parent="Vegetation"]
 
 [node name="Bush1" type="MeshInstance3D" parent="Vegetation/Bushes"]
-transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -14.82, 1.36, 3.12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.8, 1.36, 3.6)
 cast_shadow = 2
 mesh = SubResource("QuadMesh_bush")
 
 [node name="Bush2" type="MeshInstance3D" parent="Vegetation/Bushes"]
-transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 10.92, 2.04, -1.56)
+transform = Transform3D(0.98, 0, 0, 0, 0.98, 0, 0, 0, 0.98, 9.8, 2.04, -1.8)
 cast_shadow = 2
 mesh = SubResource("QuadMesh_bush")
 
 [node name="Bush3" type="MeshInstance3D" parent="Vegetation/Bushes"]
-transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 5.85, 0.68, 10.53)
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 7, 0.68, 10.6)
 cast_shadow = 2
 mesh = SubResource("QuadMesh_bush")
 
 [node name="Bush4" type="MeshInstance3D" parent="Vegetation/Bushes"]
-transform = Transform3D(0.88, 0, 0, 0, 0.88, 0, 0, 0, 0.88, -11.7, 2.04, -0.78)
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -12.2, 2.04, -0.4)
+cast_shadow = 2
+mesh = SubResource("QuadMesh_bush")
+
+[node name="Bush5" type="MeshInstance3D" parent="Vegetation/Bushes"]
+transform = Transform3D(0.82, 0, 0, 0, 0.82, 0, 0, 0, 0.82, 0, 4.08, -14.8)
 cast_shadow = 2
 mesh = SubResource("QuadMesh_bush")
 
 [node name="Trees" type="Node3D" parent="Vegetation"]
 
-[node name="Tree1" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.12, 0, 0, 0, 1.12, 0, 0, 0, 1.12, -19.89, 2.72, -2.73)
+[node name="Tree1" parent="Vegetation/Trees" instance=ExtResource("tree_round")]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, -19.6, 2.72, -2.5)
 
-[node name="Tree2" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.06, 0, 0, 0, 1.06, 0, 0, 0, 1.06, -16.77, 1.36, -3.51)
+[node name="Tree2" parent="Vegetation/Trees" instance=ExtResource("tree_airy")]
+transform = Transform3D(1.22, 0, 0, 0, 1.22, 0, 0, 0, 1.22, -16.2, 1.36, -3.5)
+flip_x = false
+shade_shift = 0.08
+
+[node name="Tree3" parent="Vegetation/Trees" instance=ExtResource("tree_round")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 12.6, 2.72, -5.8)
 flip_x = true
+
+[node name="Tree4" parent="Vegetation/Trees" instance=ExtResource("tree_round")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 17.6, 2.72, -5.2)
 shade_shift = -0.04
 
-[node name="Tree3" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 14.04, 2.72, -6.24)
+[node name="Tree5" parent="Vegetation/Trees" instance=ExtResource("tree_airy")]
+transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, 11.8, 1.36, 3.2)
+flip_x = false
 shade_shift = 0.03
-
-[node name="Tree4" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 18.72, 2.04, -5.46)
-flip_x = true
-shade_shift = -0.03
-
-[node name="Tree5" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, 12.48, 1.36, 3.12)
-flip_x = true
-shade_shift = 0.02
 
 [node name="Landmarks" type="Node3D" parent="."]
 
+[node name="TempleRuins" type="Node3D" parent="Landmarks"]
+
+[node name="TempleArchMain" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(1.038163, 0, -0.297688, 0, 1.08, 0, 0.297688, 0, 1.038163, 4.8, 4.08, -15.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/TempleArchMain"]
+cast_shadow = 1
+mesh = ExtResource("mesh_temple_arch_main")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="PierLeft" type="CollisionShape3D" parent="Landmarks/TempleRuins/TempleArchMain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 2.2, -0.1)
+shape = SubResource("BoxShape3D_arch_pier_outer")
+
+[node name="PierCenter" type="CollisionShape3D" parent="Landmarks/TempleRuins/TempleArchMain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -0.1)
+shape = SubResource("BoxShape3D_arch_pier_mid")
+
+[node name="PierRight" type="CollisionShape3D" parent="Landmarks/TempleRuins/TempleArchMain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 2.2, -0.1)
+shape = SubResource("BoxShape3D_arch_pier_outer")
+
+[node name="ColTall1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 10.1, 4.08, -16)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColTall1"]
+cast_shadow = 1
+mesh = ExtResource("mesh_col_tall")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/TempleRuins/ColTall1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+shape = SubResource("CylinderShape3D_col_tall")
+
+[node name="ColTall2" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(0.850015, 0, 0.227761, 0, 0.88, 0, -0.227761, 0, 0.850015, 12.1, 4.08, -16.3)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColTall2"]
+cast_shadow = 1
+mesh = ExtResource("mesh_col_tall")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/TempleRuins/ColTall2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+shape = SubResource("CylinderShape3D_col_tall")
+
+[node name="ColMed1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(0.906308, 0, 0.422618, 0, 1, 0, -0.422618, 0, 0.906308, 10.4, 4.08, -14.1)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColMed1"]
+cast_shadow = 1
+mesh = ExtResource("mesh_col_med")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/TempleRuins/ColMed1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
+shape = SubResource("CylinderShape3D_col_med")
+
+[node name="ColMed2" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(0.766044, 0, -0.642788, 0, 1, 0, 0.642788, 0, 0.766044, 12.5, 4.08, -14.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColMed2"]
+cast_shadow = 1
+mesh = ExtResource("mesh_col_med")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/TempleRuins/ColMed2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
+shape = SubResource("CylinderShape3D_col_med")
+
+[node name="ColShort1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, 14.3, 4.08, -14.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColShort1"]
+cast_shadow = 1
+mesh = ExtResource("mesh_col_short")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/TempleRuins/ColShort1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("CylinderShape3D_col_short")
+
+[node name="ColDrum1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, 0.743145, 11.8, 4.08, -13)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColDrum1"]
+cast_shadow = 1
+mesh = ExtResource("mesh_col_drum")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/TempleRuins/ColDrum1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+shape = SubResource("CylinderShape3D_col_drum")
+
+[node name="ColDrum2" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, 13.7, 4.08, -13.1)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColDrum2"]
+cast_shadow = 1
+mesh = ExtResource("mesh_col_drum")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/TempleRuins/ColDrum2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+shape = SubResource("CylinderShape3D_col_drum")
+
+[node name="WallStub1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
+transform = Transform3D(0.961262, 0, -0.275637, 0, 1, 0, 0.275637, 0, 0.961262, 14.9, 4.08, -16.7)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/WallStub1"]
+cast_shadow = 1
+mesh = ExtResource("mesh_wall_stub")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/TempleRuins/WallStub1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 0)
+shape = SubResource("BoxShape3D_wall_stub")
+
 [node name="TitanHead" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, -5.46, 2.0, -3.12)
+transform = Transform3D(0.94, 0, 0, 0, 0.94, 0, 0, 0, 0.94, -5.6, 2, -3.6)
 
 [node name="Sprite3D" type="Sprite3D" parent="Landmarks/TitanHead"]
+material_override = ExtResource("mat_titan_head")
 cast_shadow = 2
 offset = Vector2(0, 80)
 pixel_size = 0.03125
@@ -441,48 +633,121 @@ texture = ExtResource("17_titan_tex")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("BoxShape3D_titan")
 
-[node name="BaseRocks" type="Node3D" parent="Landmarks"]
-
-[node name="SmallRock1" type="MeshInstance3D" parent="Landmarks/BaseRocks"]
-transform = Transform3D(0.46, 0, 0.14, 0, 0.36, 0, -0.14, 0, 0.46, -8.3, 2.04, -2.05)
-mesh = ExtResource("9_rock1")
-surface_material_override/0 = ExtResource("8_rock_mat")
-
-[node name="SmallRock2" type="MeshInstance3D" parent="Landmarks/BaseRocks"]
-transform = Transform3D(0.42, 0, -0.18, 0, 0.34, 0, 0.18, 0, 0.42, -2.7, 2.04, -1.95)
-mesh = ExtResource("11_rock3")
-surface_material_override/0 = ExtResource("8_rock_mat")
-
 [node name="GiantSword" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(1.20165, 0.32197, 0.3712, -0.33646, 1.2557, 0, -0.3585, -0.09606, 1.24468, -7.8, 3.4, -11.31)
+transform = Transform3D(0.992059, -0.265821, 0.218307, 0.27176, 1.014222, 0, -0.210869, 0.056502, 1.027055, -7.4, 3.4, -11.6)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/GiantSword"]
 cast_shadow = 1
-mesh = ExtResource("18_sword_mesh")
-surface_material_override/0 = ExtResource("8_rock_mat")
+mesh = ExtResource("mesh_giant_sword_v2")
+surface_material_override/0 = ExtResource("mat_sword_stone")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/GiantSword"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 shape = SubResource("BoxShape3D_sword")
+
+[node name="Monoliths" type="Node3D" parent="Landmarks"]
+
+[node name="MonolithLeftFront" type="StaticBody3D" parent="Landmarks/Monoliths"]
+transform = Transform3D(0.929883, -0.130687, 0.199595, 0.133606, 0.950657, 0, -0.197653, 0.027778, 0.939022, -10.8, 2.04, -1.6)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Monoliths/MonolithLeftFront"]
+cast_shadow = 1
+mesh = ExtResource("mesh_monolith_tall")
+surface_material_override/0 = ExtResource("mat_monolith_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/Monoliths/MonolithLeftFront"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+shape = SubResource("BoxShape3D_monolith_tall")
+
+[node name="MonolithLeftBack" type="StaticBody3D" parent="Landmarks/Monoliths"]
+transform = Transform3D(0.950477, -0.033191, -0.309017, 0.034899, 0.999391, 0, 0.308829, -0.010785, 0.951057, -9.4, 2.04, -4.8)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Monoliths/MonolithLeftBack"]
+cast_shadow = 1
+mesh = ExtResource("mesh_monolith_med")
+surface_material_override/0 = ExtResource("mat_monolith_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/Monoliths/MonolithLeftBack"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.725, 0)
+shape = SubResource("BoxShape3D_monolith_med")
+
+[node name="MonolithRight" type="StaticBody3D" parent="Landmarks/Monoliths"]
+transform = Transform3D(0.84005, 0.148123, -0.344638, -0.159756, 0.906023, 0, 0.339402, 0.059846, 0.853009, 0.2, 2.04, -1.9)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Monoliths/MonolithRight"]
+cast_shadow = 1
+mesh = ExtResource("mesh_monolith_tall")
+surface_material_override/0 = ExtResource("mat_monolith_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/Monoliths/MonolithRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+shape = SubResource("BoxShape3D_monolith_tall")
+
+[node name="Rubble" type="Node3D" parent="Landmarks"]
+
+[node name="Rubble1" type="MeshInstance3D" parent="Landmarks/Rubble"]
+transform = Transform3D(0.927095, 0, 0.492945, 0, 1.05, 0, -0.492945, 0, 0.927095, -2.6, 2.04, -1.4)
+cast_shadow = 1
+mesh = ExtResource("mesh_rubble_a")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="Rubble2" type="MeshInstance3D" parent="Landmarks/Rubble"]
+transform = Transform3D(0.961262, 0, -0.275637, 0, 1, 0, 0.275637, 0, 0.961262, -11.9, 2.04, -0.9)
+cast_shadow = 1
+mesh = ExtResource("mesh_rubble_b")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="Rubble3" type="MeshInstance3D" parent="Landmarks/Rubble"]
+transform = Transform3D(0.696279, 0, -0.48754, 0, 0.85, 0, 0.48754, 0, 0.696279, -8.9, 2.04, -1.4)
+cast_shadow = 1
+mesh = ExtResource("mesh_rubble_a")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="Rubble4" type="MeshInstance3D" parent="Landmarks/Rubble"]
+transform = Transform3D(0.795642, 0, 0.198376, 0, 0.82, 0, -0.198376, 0, 0.795642, -1, 2.04, -1.4)
+cast_shadow = 1
+mesh = ExtResource("mesh_rubble_b")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="Rubble5" type="MeshInstance3D" parent="Landmarks/Rubble"]
+transform = Transform3D(0.68944, 0, 0.578509, 0, 0.9, 0, -0.578509, 0, 0.68944, 1.8, 2.72, -8.6)
+cast_shadow = 1
+mesh = ExtResource("mesh_rubble_b")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="Rubble6" type="MeshInstance3D" parent="Landmarks/Rubble"]
+transform = Transform3D(0.808398, 0, 0.262664, 0, 0.85, 0, -0.262664, 0, 0.808398, 1.2, 4.08, -14.2)
+cast_shadow = 1
+mesh = ExtResource("mesh_rubble_a")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
+
+[node name="Milestone" type="MeshInstance3D" parent="Landmarks/Rubble"]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 2.2, 1.36, 6.8)
+cast_shadow = 1
+mesh = ExtResource("mesh_milestone")
+surface_material_override/0 = ExtResource("mat_ruin_stone")
 
 [node name="CampProps" type="Node3D" parent="Landmarks"]
 
 [node name="Tent" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.422618, 0, 0.906308, 0, 1, 0, -0.906308, 0, 0.422618, -9.13, 1.36, 4.13)
+transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, -8.7, 1.36, 3.8)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Tent"]
-mesh = ExtResource("19_tent_mesh")
-surface_material_override/0 = ExtResource("24_mat_tent")
+cast_shadow = 1
+mesh = ExtResource("mesh_tent_v2")
+surface_material_override/0 = ExtResource("mat_tent_v2")
+surface_material_override/1 = ExtResource("mat_wood_pole")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/CampProps/Tent"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.825, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("BoxShape3D_tent")
 
 [node name="Crate1" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.970296, 0, 0.241922, 0, 1, 0, -0.241922, 0, 0.970296, -11, 1.36, 4.91)
+transform = Transform3D(0.970296, 0, 0.241922, 0, 1, 0, -0.241922, 0, 0.970296, -10.7, 1.36, 4.75)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Crate1"]
-mesh = ExtResource("20_crate_mesh")
+cast_shadow = 1
+mesh = ExtResource("mesh_crate_v2")
 surface_material_override/0 = ExtResource("25_mat_crate")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/CampProps/Crate1"]
@@ -490,107 +755,104 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 shape = SubResource("BoxShape3D_crate")
 
 [node name="Crate2" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.776514, 0, -0.345726, 0, 0.85, 0, 0.345726, 0, 0.776514, -10.37, 1.36, 5.54)
+transform = Transform3D(0.886327, 0, -0.156283, 0, 0.9, 0, 0.156283, 0, 0.886327, -10, 1.36, 5.2)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Crate2"]
-mesh = ExtResource("20_crate_mesh")
+cast_shadow = 1
+mesh = ExtResource("mesh_crate_v2")
 surface_material_override/0 = ExtResource("25_mat_crate")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/CampProps/Crate2"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 shape = SubResource("BoxShape3D_crate")
 
+[node name="Crate3" type="StaticBody3D" parent="Landmarks/CampProps"]
+transform = Transform3D(0.817909, 0, -0.265755, 0, 0.86, 0, 0.265755, 0, 0.817909, -10.65, 2.08, 4.72)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Crate3"]
+cast_shadow = 1
+mesh = ExtResource("mesh_crate_v2")
+surface_material_override/0 = ExtResource("25_mat_crate")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/CampProps/Crate3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+shape = SubResource("BoxShape3D_crate")
+
 [node name="Barrel" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.52, 1.36, 5.69)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.15, 1.36, 5.38)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Barrel"]
-mesh = ExtResource("21_barrel_mesh")
+cast_shadow = 1
+mesh = ExtResource("mesh_barrel_v2")
 surface_material_override/0 = ExtResource("26_mat_barrel")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/CampProps/Barrel"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
 shape = SubResource("CylinderShape3D_barrel")
 
-[node name="FallenPillars" type="Node3D" parent="Landmarks"]
+[node name="Basket" type="StaticBody3D" parent="Landmarks/CampProps"]
+transform = Transform3D(0.892708, 0, 0.324919, 0, 0.95, 0, -0.324919, 0, 0.892708, -8.35, 1.36, 5.45)
 
-[node name="Pillar1" type="StaticBody3D" parent="Landmarks/FallenPillars"]
-transform = Transform3D(0.896605, -0.062697, 0.438371, 0.069756, 0.997564, 0, -0.437303, 0.030579, 0.898794, -11.7, 2.04, -3.12)
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Basket"]
+cast_shadow = 1
+mesh = ExtResource("mesh_basket")
+surface_material_override/0 = ExtResource("mat_basket")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/FallenPillars/Pillar1"]
-mesh = ExtResource("22_pillar_long")
-surface_material_override/0 = ExtResource("8_rock_mat")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/CampProps/Basket"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
+shape = SubResource("CylinderShape3D_basket")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/FallenPillars/Pillar1"]
-shape = SubResource("BoxShape3D_pillar_long")
+[node name="Chest" type="StaticBody3D" parent="Landmarks/CampProps"]
+transform = Transform3D(0.903504, 0, -0.293566, 0, 0.95, 0, 0.293566, 0, 0.903504, -5.65, 1.36, 4.15)
 
-[node name="Pillar2" type="StaticBody3D" parent="Landmarks/FallenPillars"]
-transform = Transform3D(0.785012, 0.06868, -0.615661, -0.087156, 0.996195, 0, 0.613319, 0.053658, 0.788011, 0.0, 2.04, -2.73)
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Chest"]
+cast_shadow = 1
+mesh = ExtResource("mesh_chest")
+surface_material_override/0 = ExtResource("mat_chest")
+surface_material_override/1 = ExtResource("mat_iron")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/FallenPillars/Pillar2"]
-mesh = ExtResource("23_pillar_short")
-surface_material_override/0 = ExtResource("8_rock_mat")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/CampProps/Chest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.285, 0)
+shape = SubResource("BoxShape3D_chest")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Landmarks/FallenPillars/Pillar2"]
-shape = SubResource("BoxShape3D_pillar_short")
+[node name="DistantCoasts" type="Node3D" parent="Landmarks"]
+
+[node name="DistantCoastLeft" type="MeshInstance3D" parent="Landmarks/DistantCoasts"]
+transform = Transform3D(0.880825, 0, 0.337146, 0, 0.85, 0, -0.355876, 0, 0.834465, -44, -1.7, -48)
+cast_shadow = 1
+mesh = ExtResource("mesh_coast_left")
+surface_material_override/0 = ExtResource("mat_distant_grass")
+surface_material_override/1 = ExtResource("mat_distant_cliff")
+surface_material_override/2 = ExtResource("mat_distant_sand")
+
+[node name="DistantCoastRight" type="MeshInstance3D" parent="Landmarks/DistantCoasts"]
+transform = Transform3D(1.083289, 0, -0.173648, 0, 0.9, 0, 0.191013, 0, 0.984808, 95, -1.7, -130)
+cast_shadow = 0
+mesh = ExtResource("mesh_coast_right")
+surface_material_override/0 = ExtResource("mat_distant_grass")
+surface_material_override/1 = ExtResource("mat_distant_cliff")
 
 [node name="Campfire" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.24, 1.36, 5.23)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.24, 1.36, 5.1)
 
-[node name="Stones" type="Node3D" parent="Campfire"]
-
-[node name="Stone1" type="MeshInstance3D" parent="Campfire/Stones"]
-transform = Transform3D(0.95, 0, 0.31, 0, 1, 0, -0.31, 0, 0.95, 0.44, 0.07, 0.06)
-mesh = SubResource("BoxMesh_fire_stone")
-
-[node name="Stone2" type="MeshInstance3D" parent="Campfire/Stones"]
-transform = Transform3D(0.62, 0, -0.78, 0, 0.9, 0, 0.78, 0, 0.62, 0.25, 0.06, 0.38)
-mesh = SubResource("BoxMesh_fire_stone")
-
-[node name="Stone3" type="MeshInstance3D" parent="Campfire/Stones"]
-transform = Transform3D(0.98, 0, -0.2, 0, 1.1, 0, 0.2, 0, 0.98, -0.14, 0.08, 0.43)
-mesh = SubResource("BoxMesh_fire_stone")
-
-[node name="Stone4" type="MeshInstance3D" parent="Campfire/Stones"]
-transform = Transform3D(0.45, 0, 0.89, 0, 0.95, 0, -0.89, 0, 0.45, -0.43, 0.07, 0.16)
-mesh = SubResource("BoxMesh_fire_stone")
-
-[node name="Stone5" type="MeshInstance3D" parent="Campfire/Stones"]
-transform = Transform3D(0.82, 0, -0.57, 0, 1.05, 0, 0.57, 0, 0.82, -0.36, 0.07, -0.27)
-mesh = SubResource("BoxMesh_fire_stone")
-
-[node name="Stone6" type="MeshInstance3D" parent="Campfire/Stones"]
-transform = Transform3D(0.96, 0, 0.28, 0, 0.9, 0, -0.28, 0, 0.96, 0.04, 0.06, -0.44)
-mesh = SubResource("BoxMesh_fire_stone")
-
-[node name="Stone7" type="MeshInstance3D" parent="Campfire/Stones"]
-transform = Transform3D(0.54, 0, 0.84, 0, 1.0, 0, -0.84, 0, 0.54, 0.37, 0.07, -0.26)
-mesh = SubResource("BoxMesh_fire_stone")
-
-[node name="Logs" type="Node3D" parent="Campfire"]
-
-[node name="Log1" type="MeshInstance3D" parent="Campfire/Logs"]
-transform = Transform3D(0.258819, 0.965926, 0, -0.965926, 0.258819, 0, 0, 0, 1, 0, 0.09, 0)
-mesh = SubResource("CylinderMesh_log")
-
-[node name="Log2" type="MeshInstance3D" parent="Campfire/Logs"]
-transform = Transform3D(-0.12941, -0.482963, 0.866025, -0.965926, 0.258819, 0, -0.224144, -0.836516, -0.5, 0, 0.11, 0.02)
-mesh = SubResource("CylinderMesh_log")
-
-[node name="Log3" type="MeshInstance3D" parent="Campfire/Logs"]
-transform = Transform3D(-0.12941, -0.482963, -0.866025, -0.965926, 0.258819, 0, 0.224144, 0.836516, -0.5, 0.02, 0.12, -0.02)
-mesh = SubResource("CylinderMesh_log")
+[node name="CampfireRing" type="MeshInstance3D" parent="Campfire"]
+cast_shadow = 1
+mesh = ExtResource("mesh_campfire_stones")
+surface_material_override/0 = ExtResource("8_rock_mat")
+surface_material_override/1 = ExtResource("mat_wood_pole")
+surface_material_override/2 = ExtResource("mat_ash_ember")
 
 [node name="FlameParticles" type="GPUParticles3D" parent="Campfire"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
 cast_shadow = 0
 amount = 20
-lifetime = 0.55
+lifetime = 0.58
 preprocess = 0.5
 process_material = SubResource("ParticleProcessMaterial_flame")
 draw_pass_1 = SubResource("QuadMesh_flame_part")
 
 [node name="EmberParticles" type="GPUParticles3D" parent="Campfire"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26, 0)
 cast_shadow = 0
 amount = 14
 lifetime = 1.7
@@ -601,22 +863,22 @@ draw_pass_1 = SubResource("QuadMesh_ember_part")
 [node name="SmokeParticles" type="GPUParticles3D" parent="Campfire"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
 cast_shadow = 0
-amount = 10
-lifetime = 2.4
-preprocess = 2.0
+amount = 24
+lifetime = 3.6
+preprocess = 2.8
 process_material = SubResource("ParticleProcessMaterial_smoke")
 draw_pass_1 = SubResource("QuadMesh_smoke_part")
 
 [node name="OmniLight3D" type="OmniLight3D" parent="Campfire"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
-light_color = Color(1, 0.60, 0.22, 1)
-light_energy = 3.0
+light_color = Color(1, 0.56, 0.18, 1)
+light_energy = 3.4
 shadow_enabled = true
 shadow_blur = 2.0
-omni_range = 5.0
+omni_range = 5.4
 omni_attenuation = 1.85
 script = ExtResource("5_campfire")
-base_energy = 3.0
+base_energy = 3.4
 
 [node name="AtmosphereParticles" type="Node3D" parent="."]
 
@@ -645,7 +907,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.51, 1.36, 5.85)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.241922, 0.455527, -0.856721, 0, 0.882948, 0.469472, 0.970296, -0.113576, 0.213604, 0, 8, 0)
-light_color = Color(1, 0.90, 0.69, 1)
+light_color = Color(1, 0.9, 0.69, 1)
 light_energy = 2.95
 light_indirect_energy = 0.85
 light_volumetric_fog_energy = 4.2
@@ -662,23 +924,23 @@ directional_shadow_max_distance = 75.0
 directional_shadow_pancake_size = 20.0
 
 [node name="GodRayMist" type="FogVolume" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 9.0, -18)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 9, -18)
 size = Vector3(36, 18, 30)
 material = SubResource("FogMaterial_godrays")
 
 [node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
-transform = Transform3D(0.99863, -0.016608, -0.049635, 0, 0.948324, -0.317305, 0.052336, 0.31687, 0.947024, -4.63, 11.77, 26.45)
+transform = Transform3D(0.99863, 0.016866, -0.049544, 0, 0.946649, 0.322266, 0.052336, -0.321824, 0.945352, -4.6229, 11.9, 26.4018)
 attributes = ExtResource("4_cam_attr")
 fov = 40.5
-far = 1000.0
+far = 2500.0
 script = ExtResource("2_camera")
 target = NodePath("../Player")
 enable_diorama_preset = true
-diorama_pitch = -18.5
+diorama_pitch = -18.8
 diorama_yaw = -3.0
 diorama_fov = 40.5
 diorama_distance = 26.5
-diorama_focus_offset = Vector3(0.2, 2.0, -4.5)
+diorama_focus_offset = Vector3(0.2, 2, -4.5)
 allow_legacy_toggle = true
 camera_pitch = -35.0
 legacy_fov = 30.0
@@ -689,13 +951,13 @@ script = ExtResource("29_titan_atmo")
 lut_strip_path = "res://assets/luts/titan_lut.png"
 lut_size = 32
 lut_enabled = true
-focus_center_y = 0.54
-focus_band_half = 0.19
-far_blur_strength = 0.58
-near_blur_strength = 0.72
-max_blur_px = 2.7
-sun_ray_strength = 0.085
-vignette_intensity = 0.58
+focus_center_y = 0.53
+focus_band_half = 0.17
+far_blur_strength = 0.42
+near_blur_strength = 1.25
+max_blur_px = 4.6
+sun_ray_strength = 0.15
+vignette_intensity = 0.68
 
 [node name="VignetteLayer" type="CanvasLayer" parent="."]
 

@@ -8,23 +8,23 @@ shader_type canvas_item;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
 // Tilt-shift focus band (screen UV.y: 0 = top, 1 = bottom)
-uniform float focus_center_y : hint_range(0.2, 0.85) = 0.56;
-uniform float focus_band_half : hint_range(0.05, 0.35) = 0.16;
-uniform float far_blur_strength : hint_range(0.0, 2.0) = 1.05;
-uniform float near_blur_strength : hint_range(0.0, 2.0) = 1.15;
-uniform float max_blur_px : hint_range(0.0, 16.0) = 7.5;
+uniform float focus_center_y : hint_range(0.2, 0.85) = 0.53;
+uniform float focus_band_half : hint_range(0.05, 0.35) = 0.17;
+uniform float far_blur_strength : hint_range(0.0, 2.0) = 0.42;
+uniform float near_blur_strength : hint_range(0.0, 2.0) = 1.25;
+uniform float max_blur_px : hint_range(0.0, 16.0) = 4.6;
 uniform float bokeh_highlight_boost : hint_range(0.0, 1.5) = 0.35;
 
 // Soft diagonal upper-left sun mist veil (complements 3D volumetric fog god rays)
-uniform float sun_ray_strength : hint_range(0.0, 0.45) = 0.10;
-uniform vec2 sun_ray_origin = vec2(0.32, 0.02);
-uniform vec4 sun_ray_color : source_color = vec4(0.98, 0.92, 0.76, 1.0);
+uniform float sun_ray_strength : hint_range(0.0, 0.45) = 0.15;
+uniform vec2 sun_ray_origin = vec2(0.24, -0.02);
+uniform vec4 sun_ray_color : source_color = vec4(1.0, 0.92, 0.74, 1.0);
 
-// Warm diorama edge vignette
-uniform float vignette_intensity : hint_range(0.0, 1.0) = 0.42;
-uniform float vignette_softness : hint_range(0.05, 1.0) = 0.48;
-uniform float vignette_radius : hint_range(0.2, 1.2) = 0.84;
-uniform vec4 vignette_tint : source_color = vec4(0.07, 0.05, 0.02, 1.0);
+// Warm espresso diorama edge vignette (asymmetric so top sky edge stays luminous)
+uniform float vignette_intensity : hint_range(0.0, 1.0) = 0.68;
+uniform float vignette_softness : hint_range(0.05, 1.0) = 0.46;
+uniform float vignette_radius : hint_range(0.2, 1.2) = 0.78;
+uniform vec4 vignette_tint : source_color = vec4(0.04, 0.03, 0.012, 1.0);
 
 const float GOLDEN_ANGLE = 2.39996323;
 const int TAP_COUNT = 16;
@@ -83,20 +83,21 @@ void fragment() {
 		float shaft1 = 0.5 + 0.5 * sin(ang * 11.0 + TIME * 0.06);
 		float shaft2 = 0.5 + 0.5 * sin(ang * 19.0 - TIME * 0.04 + 1.4);
 		float shafts = pow(shaft1 * 0.65 + shaft2 * 0.35, 1.5);
-		// Keep god-ray mist tightly concentrated in upper-left sky/bay corridor (never washing foreground darks)
-		float radial_falloff = exp(-dist * 1.75) * smoothstep(0.46, 0.04, uv.y);
-		float dir_cone = smoothstep(-0.30, 0.35, da.y) * smoothstep(1.20, 0.0, dist);
+		// Broad soft shafts angled down-right over A1-B2 coastal bay & cliffs
+		float radial_falloff = exp(-dist * 1.45) * smoothstep(0.56, 0.02, uv.y);
+		float dir_cone = smoothstep(-0.25, 0.30, da.y) * smoothstep(1.35, 0.0, dist);
 		float ray_amt = sun_ray_strength * radial_falloff * dir_cone * (0.50 + 0.50 * shafts);
-		col = col + sun_ray_color.rgb * ray_amt * (1.0 - col * 0.48);
+		col = col + sun_ray_color.rgb * ray_amt * (1.0 - col * 0.44);
 	}
 
-	// Soft warm vignette framing diorama corners
+	// Asymmetric warm espresso vignette framing diorama corners (keeps top sky luminous)
 	vec2 vpos = (uv - vec2(0.5)) * vec2(1.12, 1.0);
 	float vdist = length(vpos);
 	float vig = smoothstep(vignette_radius - vignette_softness, vignette_radius, vdist);
-	// Slightly deeper bottom corners matching the concept's foreground framing
-	float corner_boost = mix(1.0, 1.22, smoothstep(0.55, 1.0, uv.y));
-	float vig_alpha = clamp(vig * vignette_intensity * corner_boost, 0.0, 0.85);
+	// Suppress top-edge vignette so pale blue-white sky stays luminous
+	float top_mask = mix(0.14, 1.0, smoothstep(0.06, 0.34, uv.y));
+	float corner_boost = mix(1.0, 1.24, smoothstep(0.55, 1.0, uv.y));
+	float vig_alpha = clamp(vig * vignette_intensity * top_mask * corner_boost, 0.0, 0.85);
 	col = mix(col, vignette_tint.rgb, vig_alpha);
 
 	COLOR = vec4(col, 1.0);

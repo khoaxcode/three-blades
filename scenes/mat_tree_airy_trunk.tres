@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://scripts/foliage_cluster_pixel.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/sprites/prop_tree_airy_trunk.png" id="2_tex"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_tex = ExtResource("2_tex")
+shader_parameter/tint = Color(1.04, 1.0, 0.94, 1)
+shader_parameter/anim_fps = 8.0
+shader_parameter/cluster_size_px = 18.0
+shader_parameter/max_shift_px = 0.0
+shader_parameter/vertical_shift_px = 0.0
+shader_parameter/fixed_bottom_rows = 0.0
+shader_parameter/wind_speed = 1.0
+shader_parameter/gust_speed = 1.0
+shader_parameter/layer_seed = 0.0
+shader_parameter/roughness_value = 0.92
+shader_parameter/cloud_shadow_strength = 0.24
+shader_parameter/cloud_shadow_scale = 0.052
+shader_parameter/cloud_shadow_speed = Vector2(0.45, 0.16)
+shader_parameter/cloud_phase_offset = Vector2(1.8, -0.9)

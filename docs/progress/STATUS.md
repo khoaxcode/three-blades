@@ -29,3 +29,16 @@
 1. Receive `qa_verify.gd`, `image-generator` Batches 1 & 2, 3D `.obj` models, and Phase 2 terrain/composition rebuild.
 2. Commit & push Phase 0–1 + Round 1 on `art-allout`, capture & judge Round 1 (`art_r01.png`).
 3. Post-process sprites/textures, build materials, assemble ALL new 3D & sprite assets into `scenes/main.tscn`, calibrate shaders/LUT/lighting.
+
+### Round 2 Score Update (Strict Independent Art Director)
+- **R02 Scores:** Comp `4.5`, Shapes `4.0`, Color `3.5`, Light `4.0`, Detail `3.5` (**Mean `3.9 / 10.0`**, +0.6 vs R00; `EdgeCorr`: `+0.036 → +0.054`; `Pix dE`: `28.33`; `dL`: `+0.124` overexposed/straw-washed).
+- **R02 Top 3 Fixes Dispatched (Round 3):**
+  1. `shader-engineer`: Drop exposure/sky/fog haze, convert bleached wheat grass to rich golden-olive (`#685A28`/`#978133`), restore slate-teal sea + pale blue cloudy sky, deepen espresso shadows (`#1B1709`), fix monolith striping (`mat_monolith_stone.tres`), lift Titan right-jaw readability, sharpen tilt-shift near blur (`near/mid -> ~0.37`), restore warm bottom vignette & god rays.
+  2. `asset-artist`: Deepen 3D Romanesque temple arches with perpendicular side walls & barrel vaults, thicken monoliths (`1.4×`), sharpen beveled rubble blocks, refine lower/wider 3D distant coastal peninsulas.
+  3. `level-builder`: Narrow the flat sand plaza in `levels/titan.txt` into a crisp winding S-curve path with raised lush `A3` grass terrace; boost meadow carpet (`3,200–3,600` tufts + `220` wildflowers); then pull back `DistantCoastLeft/Right` and angle `TempleArchMain` in `main.tscn`.
+
+### Round 3 Score Update (Strict Independent Art Director)
+- **R03 Scores:** Comp `5.0`, Shapes `4.5`, Color `3.5`, Light `3.5`, Detail `3.5` (**Mean `4.0 / 10.0`**, +0.1 vs R02, +0.7 vs R00; `EdgeCorr`: `+0.036 → +0.054 → +0.075`; `Sky dE = 1.5`; `far/mid = 0.31`; `Palette dE = 6.24`; crushed dark exposure `dL = -0.133`, `clipB = 6.1%`, `near/mid = 0.16`).
+- **R03 Top 3 Fixes Dispatched (Round 4):**
+  1. `shader-engineer`: Dial exposure right between R02 (+0.124) and R03 (-0.133) -> `tonemap_exposure = 0.90`, lift ambient/SSIL, reduce `ssao_intensity` (`4.5 → 2.6`), soften LUT `toe_crush` (`0.055 → 0.025`), brighten golden sand `#BDA15C` & sunlit olive grass, push unmistakable slate-teal sea + glitter/foam, pull near tilt-shift back (`0.16 → ~0.37`), lift Titan `ambient_fill = 0.28` & limestone albedos.
+  2. `level-builder`: Sync R4 `TitanAtmosphere`/`VignetteRect`, scale/position `TempleArchMain` inside `D1` frame, slimmer `MonolithLeftFront`, tilt `GiantSword` to `11°`, boost `Rubble1..4` & lush `Bush1..6`, soften sun angle so `D2` path shadow opens up.
