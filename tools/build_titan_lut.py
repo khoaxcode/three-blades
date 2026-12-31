@@ -27,14 +27,14 @@ def smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
 def grade_rgb(
     rgb: np.ndarray,
     shadow_tint: Tuple[float, float, float] = (1.03, 0.96, 0.80),
-    mid_tint: Tuple[float, float, float] = (1.04, 1.00, 0.89),
-    hi_tint: Tuple[float, float, float] = (1.03, 1.00, 0.91),
+    mid_tint: Tuple[float, float, float] = (1.03, 1.00, 0.90),
+    hi_tint: Tuple[float, float, float] = (1.03, 1.00, 0.92),
     green_to_olive: float = 0.20,
-    contrast_s: float = 0.28,
-    mid_gamma: float = 1.04,
-    sat_boost: float = 1.02,
-    toe_crush: float = 0.036,
-    cool_protect: float = 0.85,
+    contrast_s: float = 0.34,
+    mid_gamma: float = 1.09,
+    sat_boost: float = 1.01,
+    toe_crush: float = 0.048,
+    cool_protect: float = 0.86,
 ) -> np.ndarray:
     c = np.clip(rgb.astype(np.float64), 0.0, 1.0)
     r, g, b = c[..., 0], c[..., 1], c[..., 2]
