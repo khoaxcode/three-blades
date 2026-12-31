@@ -8,6 +8,8 @@ const CELL_SEA: int = 0
 const CELL_LAND: int = 1
 const CELL_PATH: int = 2
 const CELL_RAMP: int = 3
+const CELL_STAIRS: int = 4
+const MAX_TIERS: int = 10
 
 const SUB: int = 2
 const PATH_DIST_MAX: float = 4.0
@@ -40,6 +42,12 @@ const SHORE_PAD_M: float = 4.0
 		if is_node_ready():
 			rebuild_terrain()
 
+@export var stone_stairs_material: Material:
+	set(value):
+		stone_stairs_material = value
+		if is_node_ready():
+			rebuild_terrain()
+
 @export var cell_size: float = 1.0
 @export var tier_height: float = 1.0
 @export var sea_level: float = -1.5
@@ -48,6 +56,16 @@ const SHORE_PAD_M: float = 4.0
 @export_range(0.0, 0.25, 0.01) var wall_crag: float = 0.13
 @export_range(0.05, 0.35, 0.01) var lip_overhang: float = 0.21
 @export_range(0, 6, 1) var ramp_steps_per_tier: int = 4
+@export var smooth_dirt_ramps: bool = false:
+	set(value):
+		smooth_dirt_ramps = value
+		if is_node_ready():
+			rebuild_terrain()
+@export_range(1, 8, 1) var stair_steps_per_tier: int = 4:
+	set(value):
+		stair_steps_per_tier = value
+		if is_node_ready():
+			rebuild_terrain()
 @export var terrain_seed: int = 1337
 
 @export var rebuild_now: bool = false:
@@ -83,6 +101,7 @@ var _poll_accum: float = 0.0
 
 # Các node con sinh tự động (không đặt owner để không phình to main.tscn)
 var _terrain_mesh_inst: MeshInstance3D
+var _stone_stairs_mesh_inst: MeshInstance3D
 var _terrain_body: StaticBody3D
 var _terrain_col: CollisionShape3D
 var _walls_body: StaticBody3D
@@ -120,6 +139,12 @@ func _ensure_generated_nodes() -> void:
 		_terrain_mesh_inst = MeshInstance3D.new()
 		_terrain_mesh_inst.name = "TerrainMesh"
 		add_child(_terrain_mesh_inst)
+
+	_stone_stairs_mesh_inst = get_node_or_null("StoneStairsMesh") as MeshInstance3D
+	if not _stone_stairs_mesh_inst:
+		_stone_stairs_mesh_inst = MeshInstance3D.new()
+		_stone_stairs_mesh_inst.name = "StoneStairsMesh"
+		add_child(_stone_stairs_mesh_inst)
 
 	_terrain_body = get_node_or_null("TerrainBody") as StaticBody3D
 	if not _terrain_body:
@@ -212,7 +237,7 @@ func _parse_heightmap(path: String) -> bool:
 			var ch := "~" if c >= line.length() else line.substr(c, 1)
 			var idx := r * grid_w + c
 			match ch:
-				"0", "1", "2", "3":
+				"0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
 					_cell_type[idx] = CELL_LAND
 					_cell_height[idx] = int(ch)
 				"P", "p":
@@ -221,10 +246,17 @@ func _parse_heightmap(path: String) -> bool:
 				"R", "r":
 					_cell_type[idx] = CELL_RAMP
 					_cell_height[idx] = -1
+				"S", "s":
+					_cell_type[idx] = CELL_STAIRS
+					_cell_height[idx] = -1
 				_:
 					_cell_type[idx] = CELL_SEA
 					_cell_height[idx] = -1
 	return true
+
+
+func _is_ramp_or_stairs(ct: int) -> bool:
+	return ct == CELL_RAMP or ct == CELL_STAIRS
 
 
 func _idx(c: int, r: int) -> int:
@@ -256,7 +288,9 @@ func _resolve_path_heights() -> void:
 		var resolved_this_pass: Array[Vector3i] = []
 
 		for cell in unresolved:
-			var scores := [0, 0, 0, 0]
+			var scores: Array[int] = []
+			scores.resize(MAX_TIERS)
+			scores.fill(0)
 			var found := false
 			for d in dirs4:
 				var nc := cell.x + d.x
@@ -290,7 +324,7 @@ func _resolve_path_heights() -> void:
 			if found:
 				var best_h := 0
 				var best_score := -1
-				for h in range(4):
+				for h in range(MAX_TIERS):
 					if scores[h] > best_score:
 						best_score = scores[h]
 						best_h = h
@@ -317,7 +351,8 @@ func _resolve_ramps() -> void:
 	for r in range(grid_h):
 		for c in range(grid_w):
 			var start_idx := _idx(c, r)
-			if _cell_type[start_idx] != CELL_RAMP or visited[start_idx] != 0:
+			var start_type := _cell_type[start_idx]
+			if not _is_ramp_or_stairs(start_type) or visited[start_idx] != 0:
 				continue
 
 			var cluster: Array[Vector2i] = []
@@ -340,7 +375,7 @@ func _resolve_ramps() -> void:
 					var nr := cur.y + d.y
 					if _in_bounds(nc, nr):
 						var nidx := _idx(nc, nr)
-						if _cell_type[nidx] == CELL_RAMP and visited[nidx] == 0:
+						if _cell_type[nidx] == start_type and visited[nidx] == 0:
 							visited[nidx] = 1
 							queue.append(Vector2i(nc, nr))
 
@@ -475,13 +510,15 @@ func _collect_border_height(c: int, r: int, out: Array[int]) -> void:
 func _mode_height(arr: Array[int]) -> int:
 	if arr.is_empty():
 		return 0
-	var counts := [0, 0, 0, 0]
+	var counts: Array[int] = []
+	counts.resize(MAX_TIERS)
+	counts.fill(0)
 	for h in arr:
-		if h >= 0 and h < 4:
+		if h >= 0 and h < MAX_TIERS:
 			counts[h] += 1
 	var best_h := 0
 	var best_c := -1
-	for h in range(4):
+	for h in range(MAX_TIERS):
 		if counts[h] > best_c:
 			best_c = counts[h]
 			best_h = h
@@ -547,7 +584,7 @@ func _build_subgrid_xz() -> void:
 				for c in range(c_min, c_max + 1):
 					var idx := _idx(c, r)
 					var ct := _cell_type[idx]
-					if ct == CELL_RAMP:
+					if _is_ramp_or_stairs(ct):
 						touches_ramp = true
 					elif ct == CELL_SEA:
 						touches_sea = true
@@ -563,12 +600,13 @@ func _build_subgrid_xz() -> void:
 			var jz := 0.0
 			if is_cliff_edge and not on_border:
 				# Kết hợp nhiễu thô và nhiễu chi tiết để đường mép vách gãy khúc tự nhiên
+				var safe_j := minf(cliff_jitter, sub_step * 0.45)
 				var coarse_x := (sin(float(sz) * 0.65 + 1.3) * 0.4 + cos(float(sx) * 0.45) * 0.25)
 				var coarse_z := (cos(float(sx) * 0.62 + 0.7) * 0.4 + sin(float(sz) * 0.48) * 0.25)
 				var fine_x := (_hash2(sx, sz, 11) - 0.5) * 2.0
 				var fine_z := (_hash2(sx, sz, 29) - 0.5) * 2.0
-				jx = clampf((fine_x * 0.78 + coarse_x * 0.35) * cliff_jitter, -cliff_jitter, cliff_jitter)
-				jz = clampf((fine_z * 0.78 + coarse_z * 0.35) * cliff_jitter, -cliff_jitter, cliff_jitter)
+				jx = clampf((fine_x * 0.78 + coarse_x * 0.35) * safe_j, -safe_j, safe_j)
+				jz = clampf((fine_z * 0.78 + coarse_z * 0.35) * safe_j, -safe_j, safe_j)
 
 			_sub_xz[sz * _sub_w + sx] = Vector2(base_x + jx, base_z + jz)
 
@@ -650,7 +688,7 @@ func _build_path_distance_texture() -> ImageTexture:
 	for r in range(grid_h):
 		for c in range(grid_w):
 			var ct := _cell_type[_idx(c, r)]
-			if ct != CELL_PATH and ct != CELL_RAMP:
+			if ct != CELL_PATH and not _is_ramp_or_stairs(ct):
 				continue
 			for sy in range(1, PATH_TEX_PPM - 1):
 				for sx in range(1, PATH_TEX_PPM - 1):
@@ -666,7 +704,7 @@ func _build_path_distance_texture() -> ImageTexture:
 					var nr := r + dr
 					if _in_bounds(nc, nr):
 						var nct := _cell_type[_idx(nc, nr)]
-						if nct == CELL_PATH or nct == CELL_RAMP:
+						if nct == CELL_PATH or _is_ramp_or_stairs(nct):
 							var bx := clampi(c * PATH_TEX_PPM + (PATH_TEX_PPM / 2) + dc, 0, _path_grid_w - 1)
 							var by := clampi(r * PATH_TEX_PPM + (PATH_TEX_PPM / 2) + dr, 0, _path_grid_h - 1)
 							seeds[by * _path_grid_w + bx] = 1
@@ -755,6 +793,9 @@ func _apply_materials(path_tex: ImageTexture, shore_tex: ImageTexture) -> void:
 func _build_geometry_and_collision() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_stairs := SurfaceTool.new()
+	st_stairs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var has_stairs := false
 
 	var col_faces := PackedVector3Array()
 	var tuft_xforms: Array[Transform3D] = []
@@ -781,11 +822,14 @@ func _build_geometry_and_collision() -> void:
 			var sx0 := c * SUB
 			var sz0 := r * SUB
 
-			if ct == CELL_RAMP:
+			if _is_ramp_or_stairs(ct):
 				for dz in range(SUB + 1):
 					for dx in range(SUB + 1):
 						ramp_verts[Vector2i(sx0 + dx, sz0 + dz)] = true
-				_emit_ramp_cell(st, col_faces, c, r, cliff_bottom_sea)
+				var is_stone := (ct == CELL_STAIRS)
+				if is_stone:
+					has_stairs = true
+				_emit_ramp_cell(st_stairs if is_stone else st, col_faces, c, r, cliff_bottom_sea, is_stone)
 				continue
 
 			var h := _cell_height[idx]
@@ -846,7 +890,7 @@ func _build_geometry_and_collision() -> void:
 					var ny := float(_cell_height[_idx(nc, nr)]) * tier_height
 					if ny < y_top - 0.05:
 						needs_cliff = true
-				elif ntype == CELL_RAMP:
+				elif _is_ramp_or_stairs(ntype):
 					# Kiểm tra mép dốc ở cạnh tiếp giáp xem có thấp hơn ô hiện tại không
 					var rinfo: Dictionary = _ramp_info[_idx(nc, nr)]
 					var edge_pair := _ramp_shared_edge_heights(rinfo, side.dc, side.dr)
@@ -866,7 +910,7 @@ func _build_geometry_and_collision() -> void:
 					origin_x + float(side.s0.x + side.step.x * SUB) * (cell_size / float(SUB)),
 					origin_z + float(side.s0.y + side.step.y * SUB) * (cell_size / float(SUB))
 				)
-				if ntype == CELL_RAMP:
+				if _is_ramp_or_stairs(ntype):
 					var rinfo_c: Dictionary = _ramp_info[_idx(nc, nr)]
 					var ep_c := _ramp_shared_edge_heights(rinfo_c, side.dc, side.dr)
 					_add_quad_col(
@@ -900,7 +944,7 @@ func _build_geometry_and_collision() -> void:
 							var ny := float(_cell_height[_idx(nc, nr)]) * tier_height
 							y_bot0 = ny
 							y_bot1 = ny
-						elif ntype == CELL_RAMP:
+						elif _is_ramp_or_stairs(ntype):
 							var rinfo: Dictionary = _ramp_info[_idx(nc, nr)]
 							var ep := _ramp_shared_edge_heights(rinfo, side.dc, side.dr)
 							var f0 := float(k) / float(SUB)
@@ -959,6 +1003,16 @@ func _build_geometry_and_collision() -> void:
 		mesh.surface_set_material(0, _runtime_terrain_mat)
 	_terrain_mesh_inst.mesh = mesh
 
+	# Xuất mesh bậc thang đá chạm khắc (fallback về terrain material nếu chưa gán)
+	if has_stairs:
+		var stairs_mesh := st_stairs.commit()
+		var smat: Material = stone_stairs_material if stone_stairs_material else _runtime_terrain_mat
+		if smat:
+			stairs_mesh.surface_set_material(0, smat)
+		_stone_stairs_mesh_inst.mesh = stairs_mesh
+	else:
+		_stone_stairs_mesh_inst.mesh = null
+
 	# Xuất va chạm địa hình chuẩn lưới (không bị hở do rung đỉnh)
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(col_faces)
@@ -991,7 +1045,8 @@ func _emit_ramp_cell(
 	col_faces: PackedVector3Array,
 	c: int,
 	r: int,
-	cliff_bottom_sea: float
+	cliff_bottom_sea: float,
+	is_stone_stairs: bool = false
 ) -> void:
 	var info: Dictionary = _ramp_info[_idx(c, r)]
 	var sx0 := c * SUB
@@ -1059,7 +1114,11 @@ func _emit_ramp_cell(
 		end_r = p_nw
 
 	var rise := absf(y_end - y_start)
-	var steps := 0 if ramp_steps_per_tier <= 0 or rise < 0.05 else maxi(1, int(round(rise * float(ramp_steps_per_tier) / tier_height)))
+	var steps := 0
+	if is_stone_stairs:
+		steps = 0 if stair_steps_per_tier <= 0 or rise < 0.05 else maxi(1, int(round(rise * float(stair_steps_per_tier) / tier_height)))
+	elif not smooth_dirt_ramps:
+		steps = 0 if ramp_steps_per_tier <= 0 or rise < 0.05 else maxi(1, int(round(rise * float(ramp_steps_per_tier) / tier_height)))
 
 	if steps == 0:
 		var n := (v_se - v_nw).cross(v_ne - v_nw).normalized()
@@ -1073,8 +1132,9 @@ func _emit_ramp_cell(
 		var left_dr := -dir_x
 		var right_dc := -dir_z
 		var right_dr := dir_x
-		var left_is_ramp := _in_bounds(c + left_dc, r + left_dr) and _cell_type[_idx(c + left_dc, r + left_dr)] == CELL_RAMP
-		var right_is_ramp := _in_bounds(c + right_dc, r + right_dr) and _cell_type[_idx(c + right_dc, r + right_dr)] == CELL_RAMP
+		var my_type := _cell_type[_idx(c, r)]
+		var left_is_ramp := _in_bounds(c + left_dc, r + left_dr) and _cell_type[_idx(c + left_dc, r + left_dr)] == my_type
+		var right_is_ramp := _in_bounds(c + right_dc, r + right_dr) and _cell_type[_idx(c + right_dc, r + right_dr)] == my_type
 		var left_n := Vector3(float(left_dc), 0.0, float(left_dr)).normalized()
 		var right_n := Vector3(float(right_dc), 0.0, float(right_dr)).normalized()
 		var cheek_y_bot := minf(y_start, cliff_bottom_sea if (not _in_bounds(c + left_dc, r + left_dr) or _cell_type[_idx(c + left_dc, r + left_dr)] == CELL_SEA) else float(_cell_height[_idx(c + left_dc, r + left_dr)]) * tier_height)
@@ -1129,7 +1189,7 @@ func _emit_ramp_cell(
 		var nr: int = r + s.dr
 		var out_of_map := not _in_bounds(nc, nr)
 		var ntype := CELL_SEA if out_of_map else _cell_type[_idx(nc, nr)]
-		if ntype == CELL_RAMP:
+		if _is_ramp_or_stairs(ntype):
 			continue
 
 		var ny0 := cliff_bottom_sea
@@ -1292,31 +1352,36 @@ func _emit_grass_lips_and_tufts(
 		var view_bias := (out_n + Vector3(0.0, 0.0, 0.55)).normalized()
 		var base_yaw := atan2(view_bias.x, view_bias.z)
 
-		# 1. Cỏ rủ ngược xuống thân vách đá ngay dưới mép cỏ nhô
-		if seg_hash < 0.80:
-			var hang_s := 0.65 + seg_hash2 * 0.45
-			var hang_y_s := 0.78 + _hash2(sv0.x, sv1.y, 131) * 0.58
+		# 1. Cỏ rủ ngược xuống thân vách đá ngay dưới mép cỏ nhô (thêm biến thiên hữu cơ nhẹ)
+		if seg_hash < 0.84:
+			var var_w := _hash2(sv0.x, sv1.y, 157)
+			var hang_s := 0.62 + seg_hash2 * 0.48
+			var hang_y_s := 0.72 + _hash2(sv0.x, sv1.y, 131) * 0.68
+			var hang_drop := 0.03 + var_w * 0.06
 			var hang_pos := Vector3(
-				mid_p.x + out_n.x * (ov_mid + 0.05),
-				y_top - 0.05,
-				mid_p.y + out_n.z * (ov_mid + 0.05)
+				mid_p.x + out_n.x * (ov_mid + 0.04 + (var_w - 0.5) * 0.05),
+				y_top - hang_drop,
+				mid_p.y + out_n.z * (ov_mid + 0.04 + (var_w - 0.5) * 0.05)
 			)
 			# Xoay 180° quanh trục Z cục bộ để phần gốc bám vào mép cỏ và ngọn cỏ rủ xuống đung đưa theo gió
-			var hang_yaw := base_yaw + (seg_hash2 - 0.5) * 0.35
-			var hang_basis := Basis(Vector3.UP, hang_yaw) * Basis(Vector3.FORWARD, PI) * Basis(Vector3.RIGHT, 0.14)
+			var hang_yaw := base_yaw + (seg_hash2 - 0.5) * 0.48
+			var hang_tilt := 0.09 + var_w * 0.14
+			var hang_basis := Basis(Vector3.UP, hang_yaw) * Basis(Vector3.FORWARD, PI + (var_w - 0.5) * 0.16) * Basis(Vector3.RIGHT, hang_tilt)
 			hang_basis = hang_basis.scaled(Vector3(hang_s, hang_y_s, hang_s))
 			tuft_xforms.append(Transform3D(hang_basis, hang_pos))
 
 		# 2. Cỏ đứng viền trên đỉnh mép vách tạo bóng dáng rậm rạp tự nhiên
-		if seg_hash2 < 0.62:
-			var crest_s := 0.68 + seg_hash * 0.42
+		if seg_hash2 < 0.68:
+			var var_c := _hash2(sv1.x, sv0.y, 173)
+			var crest_s := 0.64 + seg_hash * 0.48
+			var crest_y_s := crest_s * (0.85 + var_c * 0.35)
 			var crest_pos := Vector3(
-				mid_p.x + out_n.x * (ov_mid * 0.38),
-				y_top - 0.01,
-				mid_p.y + out_n.z * (ov_mid * 0.38)
+				mid_p.x + out_n.x * (ov_mid * (0.28 + var_c * 0.28)),
+				y_top - 0.015,
+				mid_p.y + out_n.z * (ov_mid * (0.28 + var_c * 0.28))
 			)
-			var crest_basis := Basis(Vector3.UP, (seg_hash - 0.5) * 0.45) * Basis(Vector3.RIGHT, 0.12)
-			crest_basis = crest_basis.scaled(Vector3(crest_s, crest_s, crest_s))
+			var crest_basis := Basis(Vector3.UP, (seg_hash - 0.5) * 0.58) * Basis(Vector3.RIGHT, 0.08 + var_c * 0.12)
+			crest_basis = crest_basis.scaled(Vector3(crest_s, crest_y_s, crest_s))
 			tuft_xforms.append(Transform3D(crest_basis, crest_pos))
 
 
@@ -1355,7 +1420,7 @@ func is_edge_passable(c1: int, r1: int, c2: int, r2: int) -> bool:
 	if (t1 == CELL_LAND or t1 == CELL_PATH) and (t2 == CELL_LAND or t2 == CELL_PATH):
 		return _cell_height[i1] == _cell_height[i2]
 
-	if t1 == CELL_RAMP and t2 == CELL_RAMP:
+	if _is_ramp_or_stairs(t1) and _is_ramp_or_stairs(t2):
 		var r1_info: Dictionary = _ramp_info[i1]
 		var r2_info: Dictionary = _ramp_info[i2]
 		var e1 := _ramp_shared_edge_heights(r2_info, dc, dr)
@@ -1363,10 +1428,10 @@ func is_edge_passable(c1: int, r1: int, c2: int, r2: int) -> bool:
 		# Hai cạnh tiếp giáp ngược chiều nhau nên đảo cặp điểm khi so sánh
 		return absf(e1.x - e2.y) <= 0.05 and absf(e1.y - e2.x) <= 0.05
 
-	# Một bên là cầu thang R, bên kia là mặt đất/đường phẳng
-	var ramp_idx := i1 if t1 == CELL_RAMP else i2
-	var land_idx := i2 if t1 == CELL_RAMP else i1
-	var dir_to_land := Vector2i(dc, dr) if t1 == CELL_RAMP else Vector2i(-dc, -dr)
+	# Một bên là cầu thang R/S, bên kia là mặt đất/đường phẳng
+	var ramp_idx := i1 if _is_ramp_or_stairs(t1) else i2
+	var land_idx := i2 if _is_ramp_or_stairs(t1) else i1
+	var dir_to_land := Vector2i(dc, dr) if _is_ramp_or_stairs(t1) else Vector2i(-dc, -dr)
 	var rinfo: Dictionary = _ramp_info[ramp_idx]
 	var climb := Vector2i(rinfo.dir_x, rinfo.dir_z)
 	if dir_to_land != climb and dir_to_land != -climb:
@@ -1391,9 +1456,13 @@ func _build_invisible_wall_boxes() -> void:
 		child.queue_free()
 
 	# Dựng các khối BoxShape3D đặc, dày 0.26 m và chồng mép góc 0.13 m để tuyệt đối không hở khe
+	var max_tier := 0
+	for h in _cell_height:
+		if h > max_tier:
+			max_tier = h
 	const WALL_THICK: float = 0.26
 	var y_bot := sea_level - 2.0
-	var y_top := 3.0 * tier_height + 4.0
+	var y_top := float(max_tier) * tier_height + 4.0
 	var wall_h := y_top - y_bot
 	var wall_cy := (y_bot + y_top) * 0.5
 	var box_idx := 0
@@ -1453,6 +1522,9 @@ func _build_sea_mesh() -> void:
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_stairs := SurfaceTool.new()
+	st_stairs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var has_stairs := false
 	var v0 := Vector3(x_min, sea_level, z_min)
 	var v1 := Vector3(x_max, sea_level, z_min)
 	var v2 := Vector3(x_max, sea_level, z_max)
@@ -1580,7 +1652,7 @@ func get_ground_height(world_x: float, world_z: float) -> float:
 	var ct := _cell_type[idx]
 	if ct == CELL_SEA:
 		return -999.0
-	if ct == CELL_RAMP and _ramp_info.has(idx):
+	if _is_ramp_or_stairs(ct) and _ramp_info.has(idx):
 		var info: Dictionary = _ramp_info[idx]
 		var u := clampf(fx - float(c), 0.0, 1.0)
 		var v := clampf(fz - float(r), 0.0, 1.0)

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="SpriteFrames" path="res://scenes/knight_frames.tres" id="2_frames"]
 [ext_resource type="Shader" path="res://scripts/character_sprite.gdshader" id="3_char_shader"]
-[ext_resource type="Texture2D" path="res://assets/sprites/knight_idle_front.png" id="4_default_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/knight_idle_back.png" id="4_default_tex"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.35
@@ -40,4 +40,4 @@ shaded = true
 alpha_cut = 1
 texture_filter = 0
 sprite_frames = ExtResource("2_frames")
-animation = &"idle_front"
+animation = &"idle_back"

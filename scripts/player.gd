@@ -6,7 +6,7 @@ extends CharacterBody3D
 @onready var sprite: AnimatedSprite3D = $AnimatedSprite3D
 
 # Lưu hướng nhìn cuối cùng (front / back / side) và vị trí trại ban đầu
-var _facing: String = "front"
+var _facing: String = "back"
 var _camp_spawn: Vector3 = Vector3.ZERO
 
 
@@ -35,9 +35,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func return_to_camp() -> void:
 	global_position = _camp_spawn
 	velocity = Vector3.ZERO
-	_facing = "front"
+	_facing = "back"
 	sprite.flip_h = false
-	_play_if_needed("idle_front")
+	_play_if_needed("idle_back")
 
 
 func _physics_process(delta: float) -> void:

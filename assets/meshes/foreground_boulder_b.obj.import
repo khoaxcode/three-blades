@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dkc8i37icj78o"
+path="res://.godot/imported/foreground_boulder_b.obj-016aeb70f435c0f6f428b1453a1c63e1.mesh"
+
+[deps]
+
+files=["res://.godot/imported/foreground_boulder_b.obj-016aeb70f435c0f6f428b1453a1c63e1.mesh"]
+
+source_file="res://assets/meshes/foreground_boulder_b.obj"
+dest_files=["res://.godot/imported/foreground_boulder_b.obj-016aeb70f435c0f6f428b1453a1c63e1.mesh", "res://.godot/imported/foreground_boulder_b.obj-016aeb70f435c0f6f428b1453a1c63e1.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

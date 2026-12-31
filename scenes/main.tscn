@@ -323,10 +323,19 @@ script = ExtResource("27_terrain_builder")
 terrain_material = ExtResource("7_terrain_mat")
 sea_material = ExtResource("28_sea_mat")
 tuft_material = ExtResource("13_mat_grass")
+stone_stairs_material = ExtResource("8_rock_mat")
+cell_size = 0.78
+tier_height = 0.68
+sea_level = -1.6
 sea_extent = 520.0
+cliff_jitter = 0.24
+wall_crag = 0.16
+lip_overhang = 0.24
+smooth_dirt_ramps = true
+stair_steps_per_tier = 4
 
 [node name="Rock1" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.6, 9.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.92, 0.68, 11.31)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Rock1"]
 mesh = ExtResource("9_rock1")
@@ -336,7 +345,7 @@ surface_material_override/0 = ExtResource("8_rock_mat")
 shape = SubResource("BoxShape3D_rock1")
 
 [node name="Rock2" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0.75, 6.2)
+transform = Transform3D(0.42, 0, 0, 0, 0.42, 0, 0, 0, 0.42, 3.12, 1.36, 7.8)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Rock2"]
 mesh = ExtResource("10_rock2")
@@ -346,7 +355,7 @@ surface_material_override/0 = ExtResource("8_rock_mat")
 shape = SubResource("BoxShape3D_rock2")
 
 [node name="Rock3" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 1.5, -0.5)
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 14.04, 1.36, 1.95)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Rock3"]
 mesh = ExtResource("11_rock3")
@@ -369,53 +378,53 @@ multimesh = SubResource("MultiMesh_flowers")
 [node name="Bushes" type="Node3D" parent="Vegetation"]
 
 [node name="Bush1" type="MeshInstance3D" parent="Vegetation/Bushes"]
-transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -7.4, 0, 8.6)
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -14.82, 1.36, 3.12)
 cast_shadow = 2
 mesh = SubResource("QuadMesh_bush")
 
 [node name="Bush2" type="MeshInstance3D" parent="Vegetation/Bushes"]
-transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 6.4, 0, 6.4)
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 10.92, 2.04, -1.56)
 cast_shadow = 2
 mesh = SubResource("QuadMesh_bush")
 
 [node name="Bush3" type="MeshInstance3D" parent="Vegetation/Bushes"]
-transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -7.8, 1, 2.1)
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 5.85, 0.68, 10.53)
 cast_shadow = 2
 mesh = SubResource("QuadMesh_bush")
 
 [node name="Bush4" type="MeshInstance3D" parent="Vegetation/Bushes"]
-transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 7.8, 1, 1.5)
+transform = Transform3D(0.88, 0, 0, 0, 0.88, 0, 0, 0, 0.88, -11.7, 2.04, -0.78)
 cast_shadow = 2
 mesh = SubResource("QuadMesh_bush")
 
 [node name="Trees" type="Node3D" parent="Vegetation"]
 
 [node name="Tree1" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, -9.5, 0, 7.2)
+transform = Transform3D(1.12, 0, 0, 0, 1.12, 0, 0, 0, 1.12, -19.89, 2.72, -2.73)
 
 [node name="Tree2" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.14, 0, 0, 0, 1.14, 0, 0, 0, 1.14, -9.2, 1, 1.4)
+transform = Transform3D(1.06, 0, 0, 0, 1.06, 0, 0, 0, 1.06, -16.77, 1.36, -3.51)
 flip_x = true
 shade_shift = -0.04
 
 [node name="Tree3" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.04, 0, 0, 0, 1.04, 0, 0, 0, 1.04, 10, 3, -7.2)
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 14.04, 2.72, -6.24)
 shade_shift = 0.03
 
 [node name="Tree4" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(0.88, 0, 0, 0, 0.88, 0, 0, 0, 0.88, 12.2, 3, -5.2)
+transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 18.72, 2.04, -5.46)
 flip_x = true
 shade_shift = -0.03
 
 [node name="Tree5" parent="Vegetation/Trees" instance=ExtResource("16_tree")]
-transform = Transform3D(1.12, 0, 0, 0, 1.12, 0, 0, 0, 1.12, 13.8, 2, 1.5)
+transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, 12.48, 1.36, 3.12)
 flip_x = true
 shade_shift = 0.02
 
 [node name="Landmarks" type="Node3D" parent="."]
 
 [node name="TitanHead" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(0.84, 0, 0, 0, 0.84, 0, 0, 0, 0.84, -3.4, 0.96, 0.1)
+transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, -5.46, 2.0, -3.12)
 
 [node name="Sprite3D" type="Sprite3D" parent="Landmarks/TitanHead"]
 cast_shadow = 2
@@ -435,17 +444,17 @@ shape = SubResource("BoxShape3D_titan")
 [node name="BaseRocks" type="Node3D" parent="Landmarks"]
 
 [node name="SmallRock1" type="MeshInstance3D" parent="Landmarks/BaseRocks"]
-transform = Transform3D(0.46, 0, 0.14, 0, 0.36, 0, -0.14, 0, 0.46, -5.7, 1.18, 0.55)
+transform = Transform3D(0.46, 0, 0.14, 0, 0.36, 0, -0.14, 0, 0.46, -8.3, 2.04, -2.05)
 mesh = ExtResource("9_rock1")
 surface_material_override/0 = ExtResource("8_rock_mat")
 
 [node name="SmallRock2" type="MeshInstance3D" parent="Landmarks/BaseRocks"]
-transform = Transform3D(0.42, 0, -0.18, 0, 0.34, 0, 0.18, 0, 0.42, -1.1, 1.18, 0.65)
+transform = Transform3D(0.42, 0, -0.18, 0, 0.34, 0, 0.18, 0, 0.42, -2.7, 2.04, -1.95)
 mesh = ExtResource("11_rock3")
 surface_material_override/0 = ExtResource("8_rock_mat")
 
 [node name="GiantSword" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(0.775471, 0.569334, 0.272955, -0.553751, 0.820969, -0.139173, -0.303324, -0.043224, 0.951907, -5.2, 2, -6.4)
+transform = Transform3D(1.20165, 0.32197, 0.3712, -0.33646, 1.2557, 0, -0.3585, -0.09606, 1.24468, -7.8, 3.4, -11.31)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/GiantSword"]
 cast_shadow = 1
@@ -459,7 +468,7 @@ shape = SubResource("BoxShape3D_sword")
 [node name="CampProps" type="Node3D" parent="Landmarks"]
 
 [node name="Tent" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.422618, 0, 0.906308, 0, 1, 0, -0.906308, 0, 0.422618, -3.8, 0, 6.8)
+transform = Transform3D(0.422618, 0, 0.906308, 0, 1, 0, -0.906308, 0, 0.422618, -9.13, 1.36, 4.13)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Tent"]
 mesh = ExtResource("19_tent_mesh")
@@ -470,7 +479,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.825, 0)
 shape = SubResource("BoxShape3D_tent")
 
 [node name="Crate1" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.970296, 0, 0.241922, 0, 1, 0, -0.241922, 0, 0.970296, -5.1, 0, 7.7)
+transform = Transform3D(0.970296, 0, 0.241922, 0, 1, 0, -0.241922, 0, 0.970296, -11, 1.36, 4.91)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Crate1"]
 mesh = ExtResource("20_crate_mesh")
@@ -481,7 +490,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 shape = SubResource("BoxShape3D_crate")
 
 [node name="Crate2" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.776514, 0, -0.345726, 0, 0.85, 0, 0.345726, 0, 0.776514, -4.4, 0, 8.2)
+transform = Transform3D(0.776514, 0, -0.345726, 0, 0.85, 0, 0.345726, 0, 0.776514, -10.37, 1.36, 5.54)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Crate2"]
 mesh = ExtResource("20_crate_mesh")
@@ -492,7 +501,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 shape = SubResource("BoxShape3D_crate")
 
 [node name="Barrel" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.55, 0, 8.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.52, 1.36, 5.69)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Barrel"]
 mesh = ExtResource("21_barrel_mesh")
@@ -505,7 +514,7 @@ shape = SubResource("CylinderShape3D_barrel")
 [node name="FallenPillars" type="Node3D" parent="Landmarks"]
 
 [node name="Pillar1" type="StaticBody3D" parent="Landmarks/FallenPillars"]
-transform = Transform3D(0.896605, -0.062697, 0.438371, 0.069756, 0.997564, 0, -0.437303, 0.030579, 0.898794, -6.9, 1.24, 0.5)
+transform = Transform3D(0.896605, -0.062697, 0.438371, 0.069756, 0.997564, 0, -0.437303, 0.030579, 0.898794, -11.7, 2.04, -3.12)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/FallenPillars/Pillar1"]
 mesh = ExtResource("22_pillar_long")
@@ -515,7 +524,7 @@ surface_material_override/0 = ExtResource("8_rock_mat")
 shape = SubResource("BoxShape3D_pillar_long")
 
 [node name="Pillar2" type="StaticBody3D" parent="Landmarks/FallenPillars"]
-transform = Transform3D(0.785012, 0.06868, -0.615661, -0.087156, 0.996195, 0, 0.613319, 0.053658, 0.788011, 0.5, 1.22, 1.0)
+transform = Transform3D(0.785012, 0.06868, -0.615661, -0.087156, 0.996195, 0, 0.613319, 0.053658, 0.788011, 0.0, 2.04, -2.73)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/FallenPillars/Pillar2"]
 mesh = ExtResource("23_pillar_short")
@@ -525,7 +534,7 @@ surface_material_override/0 = ExtResource("8_rock_mat")
 shape = SubResource("BoxShape3D_pillar_short")
 
 [node name="Campfire" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.24, 1.36, 5.23)
 
 [node name="Stones" type="Node3D" parent="Campfire"]
 
@@ -632,7 +641,7 @@ process_material = SubResource("ParticleProcessMaterial_dust")
 draw_pass_1 = SubResource("QuadMesh_dust_part")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.51, 1.36, 5.85)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.241922, 0.455527, -0.856721, 0, 0.882948, 0.469472, 0.970296, -0.113576, 0.213604, 0, 8, 0)
@@ -653,23 +662,23 @@ directional_shadow_max_distance = 75.0
 directional_shadow_pancake_size = 20.0
 
 [node name="GodRayMist" type="FogVolume" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 7.5, -16)
-size = Vector3(34, 16, 28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 9.0, -18)
+size = Vector3(36, 18, 30)
 material = SubResource("FogMaterial_godrays")
 
 [node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
-transform = Transform3D(1, 0, 0, 0, 0.953717, 0.300706, 0, -0.300706, 0.953717, -0.8, 8.518, 27.243)
+transform = Transform3D(0.99863, -0.016608, -0.049635, 0, 0.948324, -0.317305, 0.052336, 0.31687, 0.947024, -4.63, 11.77, 26.45)
 attributes = ExtResource("4_cam_attr")
-fov = 39.5
+fov = 40.5
 far = 1000.0
 script = ExtResource("2_camera")
 target = NodePath("../Player")
 enable_diorama_preset = true
-diorama_pitch = -18.8
-diorama_yaw = -3.5
-diorama_fov = 39.5
-diorama_distance = 23.6
-diorama_focus_offset = Vector3(-1.05, 0.95, -4.4)
+diorama_pitch = -18.5
+diorama_yaw = -3.0
+diorama_fov = 40.5
+diorama_distance = 26.5
+diorama_focus_offset = Vector3(0.2, 2.0, -4.5)
 allow_legacy_toggle = true
 camera_pitch = -35.0
 legacy_fov = 30.0

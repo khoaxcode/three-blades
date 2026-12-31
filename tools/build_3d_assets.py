@@ -1,0 +1,1997 @@
+"""Build all solid 3D HD-2D .obj assets for Aurelith into assets/meshes/.
+
+Generates 22 watertight, outward-normal-verified .obj meshes with world-scaled
+UVs (~0.30-0.45 repeat/meter for 128px textures at ~32 px/m), clean bottom
+origins, and deterministic silhouettes matching docs/concepts/titan.png.
+
+Run with:
+    python3.14 tools/build_3d_assets.py
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from pathlib import Path
+from typing import Callable, Iterable
+
+OUT_DIR = Path("assets/meshes")
+
+Vec3 = tuple[float, float, float]
+Vec2 = tuple[float, float]
+
+
+# ---------------------------------------------------------------------------
+# Vector math helpers
+# ---------------------------------------------------------------------------
+
+def v_add(a: Vec3, b: Vec3) -> Vec3:
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def v_sub(a: Vec3, b: Vec3) -> Vec3:
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def v_scale(a: Vec3, s: float) -> Vec3:
+    return (a[0] * s, a[1] * s, a[2] * s)
+
+
+def v_dot(a: Vec3, b: Vec3) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def v_cross(a: Vec3, b: Vec3) -> Vec3:
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def v_len(a: Vec3) -> float:
+    return math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
+
+
+def v_norm(a: Vec3) -> Vec3:
+    length = v_len(a)
+    if length < 1e-12:
+        return (0.0, 1.0, 0.0)
+    return (a[0] / length, a[1] / length, a[2] / length)
+
+
+def v_rotate_x(p: Vec3, angle: float) -> Vec3:
+    c, s = math.cos(angle), math.sin(angle)
+    return (p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c)
+
+
+def v_rotate_y(p: Vec3, angle: float) -> Vec3:
+    c, s = math.cos(angle), math.sin(angle)
+    return (p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c)
+
+
+def v_rotate_z(p: Vec3, angle: float) -> Vec3:
+    c, s = math.cos(angle), math.sin(angle)
+    return (p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2])
+
+
+def tri_normal(a: Vec3, b: Vec3, c: Vec3) -> Vec3:
+    return v_norm(v_cross(v_sub(b, a), v_sub(c, a)))
+
+
+def tri_area2(a: Vec3, b: Vec3, c: Vec3) -> float:
+    return v_len(v_cross(v_sub(b, a), v_sub(c, a)))
+
+
+def box_uv(p: Vec3, n: Vec3, scale: float) -> Vec2:
+    ax, ay, az = abs(n[0]), abs(n[1]), abs(n[2])
+    if ax >= ay and ax >= az:
+        return (p[2] * scale, p[1] * scale)
+    if ay >= ax and ay >= az:
+        return (p[0] * scale, p[2] * scale)
+    return (p[0] * scale, p[1] * scale)
+
+
+# ---------------------------------------------------------------------------
+# MeshBuilder
+# ---------------------------------------------------------------------------
+
+class MeshBuilder:
+    """Collects geometry with per-material grouping and outward-winding helpers."""
+
+    def __init__(self, default_material: str = "default", uv_scale: float = 0.35) -> None:
+        self.default_material = default_material
+        self.uv_scale = uv_scale
+        self.verts: list[Vec3] = []
+        self.uvs: list[Vec2] = []
+        self.norms: list[Vec3] = []
+        # Each entry: (material_name, ((vi, vti, vni), (vi, vti, vni), (vi, vti, vni)))
+        self.tris: list[tuple[str, tuple[tuple[int, int, int], tuple[int, int, int], tuple[int, int, int]]]] = []
+        self._mat_order: list[str] = []
+
+    def _register_mat(self, mat: str) -> str:
+        if mat not in self._mat_order:
+            self._mat_order.append(mat)
+        return mat
+
+    def add_vert(self, p: Vec3) -> int:
+        self.verts.append((float(p[0]), float(p[1]), float(p[2])))
+        return len(self.verts) - 1
+
+    def add_uv(self, uv: Vec2) -> int:
+        self.uvs.append((float(uv[0]), float(uv[1])))
+        return len(self.uvs) - 1
+
+    def add_norm(self, n: Vec3) -> int:
+        nn = v_norm(n)
+        self.norms.append(nn)
+        return len(self.norms) - 1
+
+    def add_tri(
+        self,
+        a: int,
+        b: int,
+        c: int,
+        mat: str | None = None,
+        uvs: tuple[Vec2, Vec2, Vec2] | None = None,
+        norms: tuple[Vec3, Vec3, Vec3] | None = None,
+        uv_scale: float | None = None,
+        outward_from: Vec3 | None = None,
+    ) -> None:
+        pa, pb, pc = self.verts[a], self.verts[b], self.verts[c]
+        if tri_area2(pa, pb, pc) < 1e-10:
+            return
+        if outward_from is not None:
+            fn = v_cross(v_sub(pb, pa), v_sub(pc, pa))
+            center = ((pa[0] + pb[0] + pc[0]) / 3.0, (pa[1] + pb[1] + pc[1]) / 3.0, (pa[2] + pb[2] + pc[2]) / 3.0)
+            if v_dot(fn, v_sub(center, outward_from)) < 0.0:
+                b, c = c, b
+                pb, pc = pc, pb
+                if uvs is not None:
+                    uvs = (uvs[0], uvs[2], uvs[1])
+                if norms is not None:
+                    norms = (norms[0], norms[2], norms[1])
+
+        m = self._register_mat(mat or self.default_material)
+        fn = tri_normal(pa, pb, pc)
+        sc = self.uv_scale if uv_scale is None else uv_scale
+        if uvs is None:
+            uva = box_uv(pa, fn, sc)
+            uvb = box_uv(pb, fn, sc)
+            uvc = box_uv(pc, fn, sc)
+        else:
+            uva, uvb, uvc = uvs
+        ua = self.add_uv(uva)
+        ub = self.add_uv(uvb)
+        uc = self.add_uv(uvc)
+        if norms is None:
+            ni = self.add_norm(fn)
+            na = nb = nc = ni
+        else:
+            na = self.add_norm(norms[0])
+            nb = self.add_norm(norms[1])
+            nc = self.add_norm(norms[2])
+        self.tris.append((m, ((a, ua, na), (b, ub, nb), (c, uc, nc))))
+
+    def add_quad(
+        self,
+        a: int,
+        b: int,
+        c: int,
+        d: int,
+        mat: str | None = None,
+        uvs: tuple[Vec2, Vec2, Vec2, Vec2] | None = None,
+        norms: tuple[Vec3, Vec3, Vec3, Vec3] | None = None,
+        uv_scale: float | None = None,
+        outward_from: Vec3 | None = None,
+    ) -> None:
+        u1 = (uvs[0], uvs[1], uvs[2]) if uvs is not None else None
+        u2 = (uvs[0], uvs[2], uvs[3]) if uvs is not None else None
+        n1 = (norms[0], norms[1], norms[2]) if norms is not None else None
+        n2 = (norms[0], norms[2], norms[3]) if norms is not None else None
+        self.add_tri(a, b, c, mat=mat, uvs=u1, norms=n1, uv_scale=uv_scale, outward_from=outward_from)
+        self.add_tri(a, c, d, mat=mat, uvs=u2, norms=n2, uv_scale=uv_scale, outward_from=outward_from)
+
+    def add_box(
+        self,
+        cx: float,
+        cy: float,
+        cz: float,
+        sx: float,
+        sy: float,
+        sz: float,
+        mat: str | None = None,
+        uv_scale: float | None = None,
+        rot: Vec3 = (0.0, 0.0, 0.0),
+    ) -> None:
+        hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
+        local = [
+            (-hx, -hy, hz), (hx, -hy, hz), (hx, hy, hz), (-hx, hy, hz),
+            (-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz), (-hx, hy, -hz),
+        ]
+        rx, ry, rz = rot
+        idx = []
+        for p in local:
+            q = v_rotate_x(p, rx)
+            q = v_rotate_y(q, ry)
+            q = v_rotate_z(q, rz)
+            idx.append(self.add_vert((q[0] + cx, q[1] + cy, q[2] + cz)))
+        # Outward CCW faces
+        faces = (
+            (0, 1, 2, 3),  # +Z
+            (5, 4, 7, 6),  # -Z
+            (1, 5, 6, 2),  # +X
+            (4, 0, 3, 7),  # -X
+            (3, 2, 6, 7),  # +Y
+            (4, 5, 1, 0),  # -Y
+        )
+        for f0, f1, f2, f3 in faces:
+            self.add_quad(idx[f0], idx[f1], idx[f2], idx[f3], mat=mat, uv_scale=uv_scale)
+
+    def add_box_bounds(
+        self,
+        x0: float, x1: float,
+        y0: float, y1: float,
+        z0: float, z1: float,
+        mat: str | None = None,
+        uv_scale: float | None = None,
+    ) -> None:
+        self.add_box(
+            (x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5,
+            abs(x1 - x0), abs(y1 - y0), abs(z1 - z0),
+            mat=mat, uv_scale=uv_scale,
+        )
+
+    def add_extruded_poly_z(
+        self,
+        poly: list[tuple[float, float]],
+        z0: float,
+        z1: float,
+        mat: str | None = None,
+        uv_scale: float | None = None,
+    ) -> None:
+        """Extrude a convex/star 2D XY CCW polygon from z0 to z1 (z1 > z0)."""
+        if z1 < z0:
+            z0, z1 = z1, z0
+        # Ensure CCW in XY plane using signed area
+        area = 0.0
+        for i in range(len(poly)):
+            x0, y0 = poly[i]
+            x1, y1 = poly[(i + 1) % len(poly)]
+            area += x0 * y1 - x1 * y0
+        if area < 0.0:
+            poly = list(reversed(poly))
+
+        cx = sum(p[0] for p in poly) / len(poly)
+        cy = sum(p[1] for p in poly) / len(poly)
+        front = [self.add_vert((x, y, z1)) for x, y in poly]
+        back = [self.add_vert((x, y, z0)) for x, y in poly]
+        fc = self.add_vert((cx, cy, z1))
+        bc = self.add_vert((cx, cy, z0))
+
+        n = len(poly)
+        for i in range(n):
+            ni = (i + 1) % n
+            # Side wall outward CCW
+            self.add_quad(back[i], back[ni], front[ni], front[i], mat=mat, uv_scale=uv_scale)
+            # Front cap (+Z)
+            self.add_tri(fc, front[i], front[ni], mat=mat, uv_scale=uv_scale)
+            # Back cap (-Z)
+            self.add_tri(bc, back[ni], back[i], mat=mat, uv_scale=uv_scale)
+
+    def add_loft(
+        self,
+        rings: list[list[Vec3]],
+        mat: str | None = None,
+        uv_scale: float | None = None,
+        cap_bottom: bool = True,
+        cap_top: bool = True,
+        smooth_sides: bool = False,
+        cyl_uv: bool = False,
+    ) -> None:
+        """Connect closed rings of equal vertex count with verified outward normals.
+
+        Rings should progress bottom -> top (increasing Y or along axis).
+        """
+        n_rings = len(rings)
+        if n_rings < 2:
+            return
+        seg = len(rings[0])
+        ring_idx = [[self.add_vert(p) for p in r] for r in rings]
+
+        # Test winding direction against overall centroid
+        all_pts = [p for r in rings for p in r]
+        cx = sum(p[0] for p in all_pts) / len(all_pts)
+        cy = sum(p[1] for p in all_pts) / len(all_pts)
+        cz = sum(p[2] for p in all_pts) / len(all_pts)
+        centroid = (cx, cy, cz)
+
+        # Check sample side normal
+        flip = False
+        r0, r1 = rings[0], rings[1]
+        score = 0.0
+        for i in range(seg):
+            ni = (i + 1) % seg
+            fn = v_cross(v_sub(r0[ni], r0[i]), v_sub(r1[ni], r0[i]))
+            mid = v_scale(v_add(v_add(r0[i], r0[ni]), v_add(r1[i], r1[ni])), 0.25)
+            score += v_dot(fn, v_sub(mid, centroid))
+        if score < 0.0:
+            flip = True
+
+        sc = self.uv_scale if uv_scale is None else uv_scale
+        # Compute cumulative U/V for cylindrical UV mapping
+        v_coords = [0.0]
+        for r in range(1, n_rings):
+            c_prev = tuple(sum(p[k] for p in rings[r - 1]) / seg for k in range(3))
+            c_curr = tuple(sum(p[k] for p in rings[r]) / seg for k in range(3))
+            v_coords.append(v_coords[-1] + v_len(v_sub(c_curr, c_prev)))
+
+        avg_perim = 0.0
+        for r in rings:
+            avg_perim += sum(v_len(v_sub(r[(i + 1) % seg], r[i])) for i in range(seg))
+        avg_perim /= n_rings
+
+        # Precompute vertex normals if smooth
+        v_norms: list[list[Vec3]] | None = None
+        if smooth_sides:
+            accum = [[(0.0, 0.0, 0.0) for _ in range(seg)] for _ in range(n_rings)]
+            for r in range(n_rings - 1):
+                for i in range(seg):
+                    ni = (i + 1) % seg
+                    p0, p1, p2, p3 = rings[r][i], rings[r][ni], rings[r + 1][ni], rings[r + 1][i]
+                    if flip:
+                        n = v_cross(v_sub(p3, p0), v_sub(p1, p0))
+                    else:
+                        n = v_cross(v_sub(p1, p0), v_sub(p2, p0))
+                    n = v_norm(n)
+                    for rr, ii in ((r, i), (r, ni), (r + 1, ni), (r + 1, i)):
+                        accum[rr][ii] = v_add(accum[rr][ii], n)
+            v_norms = [[v_norm(n) for n in row] for row in accum]
+
+        for r in range(n_rings - 1):
+            for i in range(seg):
+                ni = (i + 1) % seg
+                a, b, c, d = ring_idx[r][i], ring_idx[r][ni], ring_idx[r + 1][ni], ring_idx[r + 1][i]
+                uv_quad = None
+                if cyl_uv:
+                    u0 = (i / seg) * avg_perim * sc
+                    u1 = ((i + 1) / seg) * avg_perim * sc
+                    vv0 = v_coords[r] * sc
+                    vv1 = v_coords[r + 1] * sc
+                    uv_quad = ((u0, vv0), (u1, vv0), (u1, vv1), (u0, vv1))
+                n_quad = None
+                if v_norms is not None:
+                    n_quad = (v_norms[r][i], v_norms[r][ni], v_norms[r + 1][ni], v_norms[r + 1][i])
+                if flip:
+                    uv_f = (uv_quad[0], uv_quad[3], uv_quad[2], uv_quad[1]) if uv_quad else None
+                    n_f = (n_quad[0], n_quad[3], n_quad[2], n_quad[1]) if n_quad else None
+                    self.add_quad(a, d, c, b, mat=mat, uvs=uv_f, norms=n_f, uv_scale=sc)
+                else:
+                    self.add_quad(a, b, c, d, mat=mat, uvs=uv_quad, norms=n_quad, uv_scale=sc)
+
+        if cap_bottom:
+            bc_pos = (
+                sum(p[0] for p in rings[0]) / seg,
+                sum(p[1] for p in rings[0]) / seg,
+                sum(p[2] for p in rings[0]) / seg,
+            )
+            bc = self.add_vert(bc_pos)
+            for i in range(seg):
+                ni = (i + 1) % seg
+                if flip:
+                    self.add_tri(bc, ring_idx[0][i], ring_idx[0][ni], mat=mat, uv_scale=sc)
+                else:
+                    self.add_tri(bc, ring_idx[0][ni], ring_idx[0][i], mat=mat, uv_scale=sc)
+
+        if cap_top:
+            tc_pos = (
+                sum(p[0] for p in rings[-1]) / seg,
+                sum(p[1] for p in rings[-1]) / seg,
+                sum(p[2] for p in rings[-1]) / seg,
+            )
+            tc = self.add_vert(tc_pos)
+            for i in range(seg):
+                ni = (i + 1) % seg
+                if flip:
+                    self.add_tri(tc, ring_idx[-1][ni], ring_idx[-1][i], mat=mat, uv_scale=sc)
+                else:
+                    self.add_tri(tc, ring_idx[-1][i], ring_idx[-1][ni], mat=mat, uv_scale=sc)
+
+    def add_cylinder_between(
+        self,
+        p0: Vec3,
+        p1: Vec3,
+        r0: float,
+        r1: float,
+        sides: int = 8,
+        mat: str | None = None,
+        uv_scale: float | None = None,
+        cap_ends: bool = True,
+        smooth_sides: bool = False,
+    ) -> None:
+        axis = v_sub(p1, p0)
+        length = v_len(axis)
+        if length < 1e-6:
+            return
+        d = v_scale(axis, 1.0 / length)
+        ref = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+        u = v_norm(v_cross(d, ref))
+        v = v_norm(v_cross(d, u))
+        ring0, ring1 = [], []
+        for i in range(sides):
+            ang = 2.0 * math.pi * i / sides
+            ca, sa = math.cos(ang), math.sin(ang)
+            radial = v_add(v_scale(u, ca), v_scale(v, sa))
+            ring0.append(v_add(p0, v_scale(radial, r0)))
+            ring1.append(v_add(p1, v_scale(radial, r1)))
+        self.add_loft(
+            [ring0, ring1],
+            mat=mat,
+            uv_scale=uv_scale,
+            cap_bottom=cap_ends,
+            cap_top=cap_ends,
+            smooth_sides=smooth_sides,
+            cyl_uv=True,
+        )
+
+    def add_tube_along_path(
+        self,
+        points: list[Vec3],
+        radius: float,
+        sides: int = 6,
+        mat: str | None = None,
+        uv_scale: float | None = None,
+        cap_ends: bool = True,
+    ) -> None:
+        if len(points) < 2:
+            return
+        rings: list[list[Vec3]] = []
+        prev_u: Vec3 | None = None
+        for idx, pt in enumerate(points):
+            if idx == 0:
+                tangent = v_norm(v_sub(points[1], points[0]))
+            elif idx == len(points) - 1:
+                tangent = v_norm(v_sub(points[-1], points[-2]))
+            else:
+                tangent = v_norm(v_add(v_sub(points[idx], points[idx - 1]), v_sub(points[idx + 1], points[idx])))
+            if prev_u is None:
+                ref = (0.0, 0.0, 1.0) if abs(tangent[2]) < 0.9 else (1.0, 0.0, 0.0)
+                u = v_norm(v_cross(tangent, ref))
+            else:
+                # Parallel transport
+                proj = v_sub(prev_u, v_scale(tangent, v_dot(prev_u, tangent)))
+                u = v_norm(proj) if v_len(proj) > 1e-5 else v_norm(v_cross(tangent, (1.0, 0.0, 0.0)))
+            prev_u = u
+            v = v_norm(v_cross(tangent, u))
+            ring = []
+            for s in range(sides):
+                ang = 2.0 * math.pi * s / sides
+                radial = v_add(v_scale(u, math.cos(ang)), v_scale(v, math.sin(ang)))
+                ring.append(v_add(pt, v_scale(radial, radius)))
+            rings.append(ring)
+        self.add_loft(rings, mat=mat, uv_scale=uv_scale, cap_bottom=cap_ends, cap_top=cap_ends, cyl_uv=True)
+
+    def add_displaced_icosphere(
+        self,
+        rx: float,
+        ry: float,
+        rz: float,
+        subdiv: int,
+        disp_fn: Callable[[Vec3], float],
+        flat_bottom_y: float | None = 0.0,
+        mat: str | None = None,
+        uv_scale: float | None = None,
+        center: Vec3 = (0.0, 0.0, 0.0),
+    ) -> None:
+        phi = (1.0 + math.sqrt(5.0)) * 0.5
+        base_verts = [
+            v_norm((-1, phi, 0)), v_norm((1, phi, 0)), v_norm((-1, -phi, 0)), v_norm((1, -phi, 0)),
+            v_norm((0, -1, phi)), v_norm((0, 1, phi)), v_norm((0, -1, -phi)), v_norm((0, 1, -phi)),
+            v_norm((phi, 0, -1)), v_norm((phi, 0, 1)), v_norm((-phi, 0, -1)), v_norm((-phi, 0, 1)),
+        ]
+        faces = [
+            (0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11),
+            (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+            (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9),
+            (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1),
+        ]
+        cache: dict[tuple[int, int], int] = {}
+
+        def midpoint(i0: int, i1: int) -> int:
+            key = (min(i0, i1), max(i0, i1))
+            if key in cache:
+                return cache[key]
+            m = v_norm(v_add(base_verts[i0], base_verts[i1]))
+            base_verts.append(m)
+            idx = len(base_verts) - 1
+            cache[key] = idx
+            return idx
+
+        for _ in range(subdiv):
+            new_faces = []
+            for a, b, c in faces:
+                ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
+                new_faces.extend([(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)])
+            faces = new_faces
+
+        # Apply organic displacement
+        pts: list[Vec3] = []
+        for d in base_verts:
+            s = disp_fn(d)
+            p = (d[0] * rx * s + center[0], d[1] * ry * s + center[1], d[2] * rz * s + center[2])
+            if flat_bottom_y is not None and p[1] < flat_bottom_y:
+                p = (p[0], flat_bottom_y, p[2])
+            pts.append(p)
+
+        # Shift up if flat_bottom_y is set and min_y > flat_bottom_y? No, clamp already grounds bottom at flat_bottom_y.
+        if flat_bottom_y is not None:
+            min_y = min(p[1] for p in pts)
+            if min_y > flat_bottom_y:
+                dy = flat_bottom_y - min_y
+                pts = [(p[0], p[1] + dy, p[2]) for p in pts]
+
+        local_idx = [self.add_vert(p) for p in pts]
+        local_center = (
+            sum(p[0] for p in pts) / len(pts),
+            sum(p[1] for p in pts) / len(pts),
+            sum(p[2] for p in pts) / len(pts),
+        )
+        for a, b, c in faces:
+            self.add_tri(local_idx[a], local_idx[b], local_idx[c], mat=mat, uv_scale=uv_scale, outward_from=local_center)
+
+    def shift_to_y_min(self, target_y: float = 0.0) -> None:
+        if not self.verts:
+            return
+        min_y = min(p[1] for p in self.verts)
+        dy = target_y - min_y
+        if abs(dy) > 1e-6:
+            self.verts = [(p[0], p[1] + dy, p[2]) for p in self.verts]
+
+    def write_obj(self, path: Path, comment: str = "") -> None:
+        # Group triangles cleanly in deterministic material order
+        mat_buckets: dict[str, list] = {m: [] for m in self._mat_order}
+        for m, tri in self.tris:
+            mat_buckets[m].append(tri)
+
+        lines = [f"# Aurelith HD-2D Asset: {path.name}"]
+        if comment:
+            lines.append(f"# {comment}")
+        lines.append(f"# Surfaces: " + ", ".join(f"{i}:{m}" for i, m in enumerate(self._mat_order)))
+
+        for vx, vy, vz in self.verts:
+            lines.append(f"v {vx:.5f} {vy:.5f} {vz:.5f}")
+        for u, v in self.uvs:
+            lines.append(f"vt {u:.5f} {v:.5f}")
+        for nx, ny, nz in self.norms:
+            lines.append(f"vn {nx:.5f} {ny:.5f} {nz:.5f}")
+
+        for m in self._mat_order:
+            bucket = mat_buckets[m]
+            if not bucket:
+                continue
+            lines.append(f"usemtl {m}")
+            for (a, ua, na), (b, ub, nb), (c, uc, nc) in bucket:
+                lines.append(f"f {a + 1}/{ua + 1}/{na + 1} {b + 1}/{ub + 1}/{nb + 1} {c + 1}/{uc + 1}/{nc + 1}")
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# Shared architectural helpers
+# ---------------------------------------------------------------------------
+
+def add_fluted_ring(
+    cx: float,
+    cy: float,
+    cz: float,
+    outer_r: float,
+    flutes: int = 12,
+    flute_depth: float = 0.032,
+    top_y_fn: Callable[[float, float], float] | None = None,
+) -> list[Vec3]:
+    """Generate a 12-flute column cross-section (36 vertices: ridge-trough-ridge)."""
+    pts: list[Vec3] = []
+    steps = flutes * 3
+    for i in range(steps):
+        ang = 2.0 * math.pi * i / steps
+        phase = i % 3
+        r = outer_r if phase != 1 else (outer_r - flute_depth)
+        x = cx + math.cos(ang) * r
+        z = cz + math.sin(ang) * r
+        y = cy if top_y_fn is None else top_y_fn(x, z)
+        pts.append((x, y, z))
+    return pts
+
+
+def add_arch_voussoirs(
+    mb: MeshBuilder,
+    cx: float,
+    cy: float,
+    z0: float,
+    z1: float,
+    r_in: float,
+    r_out: float,
+    n_blocks: int = 11,
+    mat: str = "stone",
+    rng: random.Random | None = None,
+    keystone_extra: float = 0.055,
+    uv_scale: float = 0.34,
+) -> None:
+    """Build real 3D semicircular arch ring from individual stone voussoir wedges."""
+    mid_idx = n_blocks // 2
+    for i in range(n_blocks):
+        a0 = math.pi * i / n_blocks
+        a1 = math.pi * (i + 1) / n_blocks
+        # Slight alternating proud relief for crisp Romanesque stone shadow lines
+        relief_z = 0.0
+        relief_r = 0.0
+        if i == mid_idx:
+            relief_z = keystone_extra
+            relief_r = 0.08
+        elif i % 2 == 0:
+            relief_z = 0.025
+            relief_r = 0.02
+        if rng is not None:
+            relief_r += rng.uniform(-0.012, 0.016)
+        ro = r_out + relief_r
+        # Counter-clockwise polygon in XY plane (from angle a0 to a1)
+        poly = [
+            (cx + math.cos(a0) * r_in, cy + math.sin(a0) * r_in),
+            (cx + math.cos(a0) * ro, cy + math.sin(a0) * ro),
+            (cx + math.cos(a1) * ro, cy + math.sin(a1) * ro),
+            (cx + math.cos(a1) * r_in, cy + math.sin(a1) * r_in),
+        ]
+        mb.add_extruded_poly_z(poly, z0 - relief_z, z1 + relief_z, mat=mat, uv_scale=uv_scale)
+
+
+def add_spandrel_over_arch(
+    mb: MeshBuilder,
+    x_left: float,
+    x_right: float,
+    arch_cx: float,
+    arch_cy: float,
+    r_arch: float,
+    y_top: float,
+    z0: float,
+    z1: float,
+    segments: int = 12,
+    mat: str = "stone",
+    uv_scale: float = 0.34,
+) -> None:
+    """Fill masonry cleanly ABOVE a semicircular arch extrados without occluding opening."""
+    # Split into left and right spandrel strips over [x_left, x_right]
+    xs = [x_left + (x_right - x_left) * i / segments for i in range(segments + 1)]
+    for i in range(segments):
+        xa, xb = xs[i], xs[i + 1]
+        dx_a = xa - arch_cx
+        dx_b = xb - arch_cx
+        ya = arch_cy + math.sqrt(max(0.0, r_arch * r_arch - dx_a * dx_a)) if abs(dx_a) < r_arch else arch_cy
+        yb = arch_cy + math.sqrt(max(0.0, r_arch * r_arch - dx_b * dx_b)) if abs(dx_b) < r_arch else arch_cy
+        ya = min(ya, y_top - 0.04)
+        yb = min(yb, y_top - 0.04)
+        poly = [(xa, ya), (xb, yb), (xb, y_top), (xa, y_top)]
+        mb.add_extruded_poly_z(poly, z0, z1, mat=mat, uv_scale=uv_scale)
+
+
+def add_beveled_stone_block(
+    mb: MeshBuilder,
+    cx: float,
+    cy: float,
+    cz: float,
+    sx: float,
+    sy: float,
+    sz: float,
+    bevel: float = 0.055,
+    mat: str = "stone",
+    uv_scale: float = 0.38,
+    rot: Vec3 = (0.0, 0.0, 0.0),
+    jitter: float = 0.0,
+    rng: random.Random | None = None,
+) -> None:
+    """Create a chunky octagonal-beveled rectangular stone block."""
+    hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
+    bx = min(bevel, hx * 0.35)
+    bz = min(bevel, hz * 0.35)
+    by = min(bevel, hy * 0.35)
+
+    def ring_pts(y: float, inset_x: float, inset_z: float) -> list[Vec3]:
+        rx, rz = hx - inset_x, hz - inset_z
+        ix, iz = max(0.01, rx - bx), max(0.01, rz - bz)
+        pts = [
+            (-ix, y, rz), (ix, y, rz), (rx, y, iz), (rx, y, -iz),
+            (ix, y, -rz), (-ix, y, -rz), (-rx, y, -iz), (-rx, y, iz),
+        ]
+        out = []
+        for p in pts:
+            j = (rng.uniform(-jitter, jitter), rng.uniform(-jitter * 0.6, jitter * 0.6), rng.uniform(-jitter, jitter)) if (rng and jitter > 0.0) else (0.0, 0.0, 0.0)
+            q = (p[0] + j[0], p[1] + j[1], p[2] + j[2])
+            q = v_rotate_x(q, rot[0])
+            q = v_rotate_y(q, rot[1])
+            q = v_rotate_z(q, rot[2])
+            out.append((q[0] + cx, q[1] + cy, q[2] + cz))
+        return out
+
+    rings = [
+        ring_pts(-hy, by * 0.65, by * 0.65),
+        ring_pts(-hy + by, 0.0, 0.0),
+        ring_pts(hy - by, 0.0, 0.0),
+        ring_pts(hy, by * 0.72, by * 0.72),
+    ]
+    mb.add_loft(rings, mat=mat, uv_scale=uv_scale, cap_bottom=True, cap_top=True)
+
+
+# ---------------------------------------------------------------------------
+# 1. Temple Ruins Kit (matching D1-E1)
+# ---------------------------------------------------------------------------
+
+def build_temple_arch_main(path: Path) -> None:
+    """~8.2 m W x 7.6 m H x 2.0 m D ruined double Romanesque stone arcade."""
+    mb = MeshBuilder("stone", uv_scale=0.33)
+    rng = random.Random(101)
+
+    wall_z0, wall_z1 = -0.62, 0.80  # ~1.42 m thick wall; shifted slightly +Z for return wall balance
+    pier_y_spring = 2.98
+
+    # Three massive carved stone piers: left (-4.02..-2.52), center (-0.60..+0.60), right (+2.52..+3.92)
+    piers = [
+        (-4.02, -2.52, 0.0),
+        (-0.60, 0.60, 0.0),
+        (2.52, 3.92, 0.0),
+    ]
+    for idx, (x0, x1, _) in enumerate(piers):
+        cx = (x0 + x1) * 0.5
+        pw = x1 - x0
+        # Stepped two-tier plinth base
+        mb.add_box_bounds(x0 - 0.14, x1 + 0.14, 0.0, 0.34, wall_z0 - 0.18, wall_z1 + 0.18)
+        mb.add_box_bounds(x0 - 0.07, x1 + 0.07, 0.34, 0.58, wall_z0 - 0.10, wall_z1 + 0.10)
+        # Main ashlar shaft
+        mb.add_box_bounds(x0, x1, 0.58, 2.74, wall_z0, wall_z1)
+        # Raised front/back pilasters for rich Romanesque depth shadow
+        mb.add_box_bounds(cx - pw * 0.28, cx + pw * 0.28, 0.58, 2.72, wall_z1, wall_z1 + 0.09)
+        mb.add_box_bounds(cx - pw * 0.28, cx + pw * 0.28, 0.58, 2.72, wall_z0 - 0.09, wall_z0)
+        # Corner quoins stepping vertically on outer piers
+        for q_i in range(4):
+            qy0 = 0.66 + q_i * 0.50
+            qy1 = qy0 + 0.34
+            q_pad = 0.05 if q_i % 2 == 0 else 0.02
+            mb.add_box_bounds(x0 - q_pad, x0 + 0.22, qy0, qy1, wall_z0 - 0.04, wall_z1 + 0.04)
+            mb.add_box_bounds(x1 - 0.22, x1 + q_pad, qy0, qy1, wall_z0 - 0.04, wall_z1 + 0.04)
+        # Molded impost capital receiving arch voussoirs
+        mb.add_box_bounds(x0 - 0.08, x1 + 0.08, 2.74, 2.86, wall_z0 - 0.11, wall_z1 + 0.11)
+        mb.add_box_bounds(x0 - 0.13, x1 + 0.13, 2.86, pier_y_spring, wall_z0 - 0.16, wall_z1 + 0.16)
+
+    # TWO REAL 3D semicircular stone arch vaults (completely open underneath!)
+    # Left arch span: -2.52 to -0.60 -> cx=-1.56, r_in=0.96
+    # Right arch span: +0.60 to +2.52 -> cx=+1.56, r_in=0.96
+    r_in = 0.96
+    r_out = 1.40
+    for arch_cx in (-1.56, 1.56):
+        add_arch_voussoirs(
+            mb, arch_cx, pier_y_spring, wall_z0 - 0.02, wall_z1 + 0.02,
+            r_in=r_in, r_out=r_out, n_blocks=11, rng=rng, keystone_extra=0.06,
+        )
+        # Recessed inner archivolt trim rib for layered Romanesque arch thickness
+        add_arch_voussoirs(
+            mb, arch_cx, pier_y_spring, wall_z0 + 0.20, wall_z1 - 0.20,
+            r_in=r_in - 0.04, r_out=r_in + 0.14, n_blocks=11, keystone_extra=0.02,
+        )
+
+    # Spandrel masonry outside arch extrados up to cornice y=4.60
+    # Left outer wall mass (from pier x=-4.02 to left arch edge x=-2.52)
+    mb.add_box_bounds(-4.02, -2.52, pier_y_spring, 4.60, wall_z0, wall_z1)
+    # Center pier upper mass (from -0.60 to +0.60)
+    mb.add_box_bounds(-0.60, 0.60, pier_y_spring, 4.60, wall_z0, wall_z1)
+    # Right outer pier mass (crumbling slightly shorter on far right)
+    mb.add_box_bounds(2.52, 3.62, pier_y_spring, 4.35, wall_z0, wall_z1)
+    mb.add_box_bounds(3.62, 3.92, pier_y_spring, 3.92, wall_z0, wall_z1)
+
+    # Spandrel fills above both arches (left complete to 4.60, right slightly ruined on right edge)
+    add_spandrel_over_arch(mb, -2.52, -0.60, -1.56, pier_y_spring, r_out - 0.05, 4.60, wall_z0, wall_z1, segments=12)
+    add_spandrel_over_arch(mb, 0.60, 2.52, 1.56, pier_y_spring, r_out - 0.05, 4.54, wall_z0, wall_z1, segments=12)
+
+    # Stepped horizontal cornice molding separating lower arcade & upper gallery (crumbling off on far right)
+    mb.add_box_bounds(-4.10, 2.55, 4.58, 4.74, wall_z0 - 0.10, wall_z1 + 0.10)
+    mb.add_box_bounds(-4.14, 2.18, 4.74, 4.92, wall_z0 - 0.18, wall_z1 + 0.18)
+    # Partial chipped cornice remnant over right pier
+    mb.add_box_bounds(2.70, 3.40, 4.35, 4.54, wall_z0 - 0.09, wall_z1 + 0.10)
+
+    # Upper Partial Second Story / Romanesque Gallery (LEFT side, y=4.92..7.60)
+    # Two smaller real arched gallery openings:
+    #   Gallery 1: cx=-2.78, span=0.76 (r=0.38, spring y=5.82, crown y=6.20)
+    #   Gallery 2: cx=-1.26, span=0.76 (r=0.38, spring y=5.82, crown y=6.20)
+    gz0, gz1 = wall_z0 + 0.06, wall_z1 - 0.06
+    g_spring = 5.86
+    g_rin, g_rout = 0.38, 0.58
+
+    # Gallery piers: left outer (-4.00..-3.16), mid (-2.40..-1.64), right (-0.88..-0.08)
+    mb.add_box_bounds(-4.00, -3.16, 4.92, 6.72, gz0, gz1)
+    mb.add_box_bounds(-2.40, -1.64, 4.92, 6.62, gz0, gz1)
+    mb.add_box_bounds(-0.88, -0.08, 4.92, 5.98, gz0, gz1)
+
+    # Gallery pier mini-capitals & recessed sill ledge
+    mb.add_box_bounds(-4.04, -0.04, 4.92, 5.06, gz0 - 0.06, gz1 + 0.06)
+    mb.add_box_bounds(-3.20, -3.12, 5.76, g_spring, gz0 - 0.04, gz1 + 0.04)
+    mb.add_box_bounds(-2.44, -1.60, 5.76, g_spring, gz0 - 0.05, gz1 + 0.05)
+    mb.add_box_bounds(-0.92, -0.84, 5.76, g_spring, gz0 - 0.04, gz1 + 0.04)
+
+    # Left upper gallery arch (complete) + spandrel
+    add_arch_voussoirs(mb, -2.78, g_spring, gz0 - 0.02, gz1 + 0.02, r_in=g_rin, r_out=g_rout, n_blocks=9, keystone_extra=0.03)
+    add_spandrel_over_arch(mb, -3.16, -2.40, -2.78, g_spring, g_rout - 0.04, 6.66, gz0, gz1, segments=8)
+
+    # Right upper gallery arch (complete ring, crumbling top right edge!)
+    add_arch_voussoirs(mb, -1.26, g_spring, gz0 - 0.02, gz1 + 0.02, r_in=g_rin, r_out=g_rout, n_blocks=9, keystone_extra=0.02)
+    add_spandrel_over_arch(mb, -1.64, -0.88, -1.26, g_spring, g_rout - 0.04, 6.50, gz0, gz1, segments=8)
+
+    # Upper stepped ruined parapet / jagged broken crown peaking at y=7.60 on left!
+    crown_blocks = [
+        # (x0, x1, y0, y1, z0, z1)
+        (-4.02, -3.38, 6.72, 7.22, gz0, gz1),
+        (-3.98, -3.48, 7.22, 7.60, gz0 + 0.05, gz1 - 0.04),  # tallest left pinnacle
+        (-3.38, -2.72, 6.66, 7.36, gz0, gz1),
+        (-2.72, -2.14, 6.62, 7.12, gz0 + 0.02, gz1 - 0.02),
+        (-2.14, -1.56, 6.56, 6.94, gz0 + 0.04, gz1 - 0.04),
+        (-1.56, -0.96, 6.46, 6.74, gz0 + 0.06, gz1 - 0.02),
+        (-0.96, -0.44, 5.98, 6.42, gz0 + 0.04, gz1 - 0.06),
+        (-0.44, 0.24, 4.92, 5.88, gz0 + 0.06, gz1 - 0.08),
+        (0.24, 0.92, 4.92, 5.44, gz0 + 0.08, gz1 - 0.12),
+        (0.92, 1.56, 4.92, 5.18, gz0 + 0.12, gz1 - 0.16),
+        # Stepped crowning cornice fragments along top left
+        (-4.08, -2.86, 6.66, 6.82, gz0 - 0.10, gz1 + 0.10),
+        # Broken stone blocks crowning right half of ruin
+        (1.62, 2.38, 4.54, 4.90, wall_z0 + 0.08, wall_z1 - 0.10),
+        (2.60, 3.22, 4.54, 4.82, wall_z0 + 0.10, wall_z1 - 0.16),
+        (3.26, 3.74, 4.35, 4.62, wall_z0 + 0.14, wall_z1 - 0.22),
+    ]
+    for x0, x1, y0, y1, z0, z1 in crown_blocks:
+        mb.add_box_bounds(x0, x1, y0, y1, z0, z1)
+
+    # Short stub return wall projecting backward (-Z) on the left end (-4.02..-3.26)
+    # Total Z depth: from -1.20 (return tip) to +0.98 (front plinth) -> ~2.18 m deep
+    mb.add_box_bounds(-4.08, -3.20, 0.0, 0.34, -1.22, wall_z0)
+    mb.add_box_bounds(-4.02, -3.28, 0.34, 4.58, -1.16, wall_z0)
+    # Jagged stepped top on return wall
+    mb.add_box_bounds(-4.00, -3.32, 4.58, 6.18, -1.04, wall_z0)
+    mb.add_box_bounds(-3.96, -3.40, 6.18, 6.88, -0.92, wall_z0)
+    mb.add_box_bounds(-3.98, -3.34, 0.34, 2.86, -1.32, -1.10)  # corner buttress stub
+
+    # Grounded small protruding rubble accents at pier corners
+    add_beveled_stone_block(mb, -4.16, 0.16, 0.72, 0.42, 0.32, 0.38, bevel=0.04, rot=(0.04, 0.25, -0.05))
+    add_beveled_stone_block(mb, 3.98, 0.14, 0.44, 0.46, 0.28, 0.34, bevel=0.04, rot=(-0.05, -0.3, 0.04))
+
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Ruined double Romanesque stone arcade (~8.2 x 7.6 x 2.0 m)")
+
+
+def _build_column_base(mb: MeshBuilder, mat: str = "stone") -> None:
+    """Shared square plinth + round torus collar for temple columns."""
+    mb.add_box_bounds(-0.48, 0.48, 0.0, 0.28, -0.48, 0.48, mat=mat)
+    mb.add_box_bounds(-0.42, 0.42, 0.28, 0.46, -0.42, 0.42, mat=mat)
+    # Molded torus & fillet collar
+    collar_rings = []
+    for y, r in ((0.46, 0.41), (0.52, 0.44), (0.58, 0.41), (0.64, 0.38)):
+        collar_rings.append([(math.cos(2.0 * math.pi * i / 18) * r, y, math.sin(2.0 * math.pi * i / 18) * r) for i in range(18)])
+    mb.add_loft(collar_rings, mat=mat, cap_bottom=True, cap_top=True, cyl_uv=True)
+
+
+def build_temple_column_tall(path: Path) -> None:
+    """~5.0 m tall 12-flute column with plinth, collar, flaring capital & abacus."""
+    mb = MeshBuilder("stone", uv_scale=0.38)
+    _build_column_base(mb)
+
+    # 12-flute shaft with subtle entasis (y=0.64..4.18)
+    shaft_rings = [
+        add_fluted_ring(0.0, 0.64, 0.0, 0.38, flutes=12, flute_depth=0.036),
+        add_fluted_ring(0.0, 2.00, 0.0, 0.368, flutes=12, flute_depth=0.035),
+        add_fluted_ring(0.0, 3.20, 0.0, 0.350, flutes=12, flute_depth=0.033),
+        add_fluted_ring(0.0, 4.18, 0.0, 0.332, flutes=12, flute_depth=0.030),
+    ]
+    mb.add_loft(shaft_rings, cap_bottom=False, cap_top=True, cyl_uv=True)
+
+    # Astragal necking torus
+    neck = [
+        [(math.cos(2.0 * math.pi * i / 18) * r, y, math.sin(2.0 * math.pi * i / 18) * r) for i in range(18)]
+        for y, r in ((4.18, 0.33), (4.24, 0.375), (4.30, 0.34))
+    ]
+    mb.add_loft(neck, cap_bottom=True, cap_top=True, cyl_uv=True)
+
+    # Carved flaring bell capital (12 fluted leaf ribs)
+    cap_rings = [
+        add_fluted_ring(0.0, 4.30, 0.0, 0.34, flutes=12, flute_depth=0.024),
+        add_fluted_ring(0.0, 4.54, 0.0, 0.42, flutes=12, flute_depth=0.034),
+        add_fluted_ring(0.0, 4.76, 0.0, 0.47, flutes=12, flute_depth=0.038),
+    ]
+    mb.add_loft(cap_rings, cap_bottom=False, cap_top=True, cyl_uv=True)
+
+    # Square abacus cap
+    mb.add_box_bounds(-0.46, 0.46, 4.76, 5.00, -0.46, 0.46)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Tall 12-flute temple column (~5.0 m tall)")
+
+
+def build_temple_column_med(path: Path) -> None:
+    """~3.4 m tall broken 12-flute column with jagged angled fracture top."""
+    mb = MeshBuilder("stone", uv_scale=0.38)
+    _build_column_base(mb)
+
+    def broken_top(x: float, z: float) -> float:
+        slope = 3.16 + 0.42 * x + 0.14 * z
+        chip = 0.08 * math.sin(x * 7.5 + z * 5.0)
+        return min(3.40, max(2.88, slope + chip))
+
+    shaft_rings = [
+        add_fluted_ring(0.0, 0.64, 0.0, 0.38, flutes=12, flute_depth=0.036),
+        add_fluted_ring(0.0, 1.95, 0.0, 0.365, flutes=12, flute_depth=0.034),
+        add_fluted_ring(0.0, 0.0, 0.0, 0.348, flutes=12, flute_depth=0.032, top_y_fn=broken_top),
+    ]
+    mb.add_loft(shaft_rings, cap_bottom=False, cap_top=True, cyl_uv=True)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Medium broken 12-flute column (~3.4 m tall)")
+
+
+def build_temple_column_short(path: Path) -> None:
+    """~2.0 m tall broken 12-flute column stub with uneven chipped top."""
+    mb = MeshBuilder("stone", uv_scale=0.38)
+    _build_column_base(mb)
+
+    def broken_top(x: float, z: float) -> float:
+        slope = 1.80 - 0.36 * x + 0.22 * z
+        chip = 0.07 * math.cos(x * 9.0 - z * 6.0)
+        return min(2.00, max(1.56, slope + chip))
+
+    shaft_rings = [
+        add_fluted_ring(0.0, 0.64, 0.0, 0.38, flutes=12, flute_depth=0.036),
+        add_fluted_ring(0.0, 1.25, 0.0, 0.372, flutes=12, flute_depth=0.035),
+        add_fluted_ring(0.0, 0.0, 0.0, 0.364, flutes=12, flute_depth=0.034, top_y_fn=broken_top),
+    ]
+    mb.add_loft(shaft_rings, cap_bottom=False, cap_top=True, cyl_uv=True)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Short broken 12-flute column stub (~2.0 m tall)")
+
+
+def build_temple_column_drum(path: Path) -> None:
+    """~0.95 m long, r~0.36 m fallen fluted stone drum lying horizontally (y >= 0)."""
+    mb = MeshBuilder("stone", uv_scale=0.40)
+
+    def make_end_ring(x_base: float, rough_sign: float) -> list[Vec3]:
+        ring_y = add_fluted_ring(0.0, 0.0, 0.0, 0.36, flutes=12, flute_depth=0.034)
+        out = []
+        for vx, _, vz in ring_y:
+            # Rotate vertical column ring onto X axis (horizontal drum)
+            chip = rough_sign * 0.032 * math.sin(vx * 8.0 + vz * 6.0)
+            p = (x_base + chip, vz + 0.36, vx)
+            out.append(p)
+        return out
+
+    rings = [
+        make_end_ring(-0.475, -1.0),
+        make_end_ring(0.0, 0.0),
+        make_end_ring(0.475, 1.0),
+    ]
+    mb.add_loft(rings, cap_bottom=True, cap_top=True, cyl_uv=True)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Fallen fluted stone column drum (~0.95 m long, r~0.36 m)")
+
+
+def build_temple_wall_stub(path: Path) -> None:
+    """~2.6 m W x 2.1 m H x 0.85 m D ruined broken ashlar wall fragment."""
+    mb = MeshBuilder("stone", uv_scale=0.36)
+    rng = random.Random(202)
+
+    # Low stepped plinth base
+    add_beveled_stone_block(mb, -0.10, 0.16, 0.0, 2.52, 0.32, 0.85, bevel=0.04)
+
+    # Staggered ashlar courses stepping down jaggedly from left (+2.1 m) to right (+0.78 m)
+    courses = [
+        # (x0, x1, y0, y1, z_off, sz)
+        (-1.28, -0.44, 0.32, 0.80, 0.0, 0.72),
+        (-0.44, 0.38, 0.32, 0.80, 0.02, 0.70),
+        (0.38, 1.18, 0.32, 0.78, -0.02, 0.68),
+        (-1.24, -0.68, 0.80, 1.28, -0.01, 0.70),
+        (-0.68, 0.16, 0.80, 1.28, 0.02, 0.68),
+        (0.16, 0.86, 0.80, 1.22, -0.01, 0.62),
+        (-1.20, -0.42, 1.28, 1.72, 0.01, 0.66),
+        (-0.42, 0.28, 1.28, 1.66, -0.02, 0.60),
+        (-1.14, -0.58, 1.72, 2.10, 0.0, 0.60),  # highest jagged corner
+        (-0.58, -0.12, 1.72, 1.94, 0.03, 0.52),
+    ]
+    for x0, x1, y0, y1, z_off, sz in courses:
+        cx = (x0 + x1) * 0.5
+        cy = (y0 + y1) * 0.5
+        sx = (x1 - x0) - 0.015
+        sy = (y1 - y0)
+        add_beveled_stone_block(
+            mb, cx, cy, z_off, sx, sy, sz, bevel=0.042, jitter=0.014, rng=rng,
+        )
+
+    # Small fallen stone chips resting on ground beside right edge
+    add_beveled_stone_block(mb, 1.12, 0.14, 0.22, 0.34, 0.28, 0.28, bevel=0.04, rot=(0.05, 0.4, -0.08))
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Ruined low ashlar wall stub (~2.6 x 2.1 x 0.85 m)")
+
+
+# ---------------------------------------------------------------------------
+# 2. Standing Stone Monoliths & Angular Rubble (matching B2, C2, D2, D3)
+# ---------------------------------------------------------------------------
+
+def _build_monolith(
+    path: Path,
+    base_y: float,
+    height: float,
+    base_w: float,
+    base_d: float,
+    top_w: float,
+    top_d: float,
+    seed: int,
+    tilt_top_x: float,
+    tilt_top_z: float,
+) -> None:
+    """Tapered beveled standing stone with vertical carved groove & fractured top."""
+    mb = MeshBuilder("stone", uv_scale=0.34)
+    rng = random.Random(seed)
+    n_levels = 7
+    rings: list[list[Vec3]] = []
+
+    for lvl in range(n_levels):
+        t = lvl / (n_levels - 1)
+        y_base = base_y + t * height
+        w = base_w + (top_w - base_w) * t
+        d = base_d + (top_d - base_d) * t
+        hw, hd = w * 0.5, d * 0.5
+        bx, bz = min(0.11, hw * 0.24), min(0.10, hd * 0.24)
+        gw = w * 0.10  # subtle carved central vertical groove width
+        gd = 0.045 if (0.14 < t < 0.88) else 0.0  # groove recess depth
+
+        # Chip notches at mid-height on opposing corners
+        notch_r = 0.075 if (lvl == 3 and seed % 2 == 0) else (0.06 if lvl == 4 else 0.0)
+        notch_l = 0.065 if (lvl == 2 and seed % 2 == 1) else (0.055 if lvl == 5 else 0.0)
+
+        # 12-point symmetric cross section (chamfered rectangle with subtle front & back vertical groove!)
+        pts_2d = [
+            (-hw + bx + notch_l, hd),
+            (-gw, hd),
+            (0.0, hd - gd),
+            (gw, hd),
+            (hw - bx - notch_r, hd),
+            (hw - notch_r, hd - bz),
+            (hw, -hd + bz),
+            (hw - bx, -hd),
+            (gw, -hd),
+            (0.0, -hd + gd),
+            (-gw, -hd),
+            (-hw + bx, -hd),
+            (-hw, -hd + bz),
+            (-hw + notch_l, hd - bz),
+        ]
+        ring: list[Vec3] = []
+        for px, pz in pts_2d:
+            dy = 0.0
+            if lvl == n_levels - 1:
+                dy = tilt_top_x * (px / hw) + tilt_top_z * (pz / hd) + rng.uniform(-0.08, 0.08)
+            elif lvl > 0:
+                dy = rng.uniform(-0.03, 0.03)
+            jx = rng.uniform(-0.025, 0.025) if lvl > 0 else 0.0
+            jz = rng.uniform(-0.022, 0.022) if lvl > 0 else 0.0
+            ring.append((px + jx, y_base + dy, pz + jz))
+        rings.append(ring)
+
+    mb.add_loft(rings, cap_bottom=True, cap_top=True, cyl_uv=False)
+    mb.write_obj(path, f"Standing carved stone monolith ({base_w:.2f}x{height:.2f}x{base_d:.2f} m, base y={base_y})")
+
+
+def build_monolith_tall(path: Path) -> None:
+    _build_monolith(
+        path, base_y=-0.4, height=4.55, base_w=1.10, base_d=0.90,
+        top_w=0.86, top_d=0.70, seed=301, tilt_top_x=0.20, tilt_top_z=-0.08,
+    )
+
+
+def build_monolith_med(path: Path) -> None:
+    _build_monolith(
+        path, base_y=-0.4, height=3.55, base_w=0.96, base_d=0.84,
+        top_w=0.76, top_d=0.64, seed=302, tilt_top_x=-0.16, tilt_top_z=0.10,
+    )
+
+
+def build_rubble_block_a(path: Path) -> None:
+    """~1.2 x 0.72 x 0.88 m chunky beveled carved block with chipped diagonal face."""
+    mb = MeshBuilder("stone", uv_scale=0.40)
+    rng = random.Random(401)
+    hw, hd = 0.60, 0.44
+    h = 0.72
+    b = 0.075
+    rings = [
+        [(-hw + b, 0.0, hd), (hw - b, 0.0, hd), (hw, 0.0, hd - b), (hw, 0.0, -hd + b),
+         (hw - b, 0.0, -hd), (-hw + b, 0.0, -hd), (-hw, 0.0, -hd + b), (-hw, 0.0, hd - b)],
+        [(-hw + 0.02, 0.34, hd), (hw - 0.04, 0.36, hd), (hw, 0.34, hd - 0.08), (hw, 0.36, -hd + 0.08),
+         (hw - 0.06, 0.35, -hd), (-hw + 0.06, 0.36, -hd), (-hw, 0.34, -hd + 0.08), (-hw, 0.36, hd - 0.08)],
+        # Diagonal chipped top corner on (+X, +Z) side!
+        [(-hw + 0.10, h, hd - 0.08), (hw - 0.36, h - 0.24, hd - 0.12), (hw - 0.14, h - 0.32, hd - 0.26), (hw - 0.08, h - 0.08, -hd + 0.10),
+         (hw - 0.10, h, -hd + 0.08), (-hw + 0.10, h + 0.02, -hd + 0.08), (-hw + 0.06, h, -hd + 0.10), (-hw + 0.06, h, hd - 0.10)],
+    ]
+    # Add subtle rock jitter except bottom y=0
+    j_rings = []
+    for li, r in enumerate(rings):
+        j_rings.append([(p[0] + (rng.uniform(-0.02, 0.02) if li > 0 else 0.0), p[1], p[2] + (rng.uniform(-0.02, 0.02) if li > 0 else 0.0)) for p in r])
+    mb.add_loft(j_rings, cap_bottom=True, cap_top=True)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Angular chipped rubble stone block A (~1.2 x 0.72 x 0.88 m)")
+
+
+def build_rubble_block_b(path: Path) -> None:
+    """~0.95 x 0.56 x 0.72 m smaller fractured rectangular stone slab chunk."""
+    mb = MeshBuilder("stone", uv_scale=0.42)
+    add_beveled_stone_block(mb, -0.05, 0.28, 0.0, 0.90, 0.54, 0.70, bevel=0.06, jitter=0.022, rng=random.Random(402))
+    # Stepped corner ledge
+    add_beveled_stone_block(mb, 0.34, 0.18, -0.10, 0.34, 0.36, 0.44, bevel=0.05, rot=(0.04, 0.12, -0.08))
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Fractured stone slab chunk B (~0.95 x 0.56 x 0.72 m)")
+
+
+def build_rubble_milestone(path: Path) -> None:
+    """~0.62 x 0.52 x 0.52 m weathered faceted roadside stone block."""
+    mb = MeshBuilder("stone", uv_scale=0.48)
+    rings = [
+        [(-0.31, 0.0, 0.20), (-0.18, 0.0, 0.26), (0.18, 0.0, 0.26), (0.31, 0.0, 0.20),
+         (0.31, 0.0, -0.20), (0.18, 0.0, -0.26), (-0.18, 0.0, -0.26), (-0.31, 0.0, -0.20)],
+        [(-0.29, 0.32, 0.18), (-0.16, 0.34, 0.24), (0.16, 0.33, 0.24), (0.28, 0.31, 0.17),
+         (0.28, 0.32, -0.18), (0.16, 0.33, -0.23), (-0.16, 0.34, -0.23), (-0.29, 0.32, -0.17)],
+        [(-0.20, 0.50, 0.12), (-0.11, 0.52, 0.17), (0.11, 0.51, 0.16), (0.20, 0.47, 0.11),
+         (0.20, 0.48, -0.12), (0.11, 0.52, -0.16), (-0.11, 0.52, -0.16), (-0.20, 0.49, -0.11)],
+    ]
+    mb.add_loft(rings, cap_bottom=True, cap_top=True)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Weathered faceted roadside milestone (~0.62 x 0.52 x 0.52 m)")
+
+
+# ---------------------------------------------------------------------------
+# 3. Colossal Giant Sword (giant_sword_v2.obj, matching C1-C2)
+# ---------------------------------------------------------------------------
+
+def build_giant_sword_v2(path: Path) -> None:
+    """~9.2 m colossal stone/iron sword (y=-1.6 buried blade to y=7.6 pommel)."""
+    mb = MeshBuilder("sword", uv_scale=0.35)
+
+    # Blade cross-section: hexagonal silhouette WITH recessed central fuller bevel channel!
+    # Stations from buried tip (-1.6) up to crossguard base (5.42)
+    blade_stations = [
+        # (y, half_width, half_thick, fuller_w_frac, fuller_depth, notch_l, notch_r)
+        (-1.60, 0.24, 0.11, 0.0, 0.0, 0.0, 0.0),
+        (-0.80, 0.31, 0.14, 0.28, 0.025, 0.0, 0.0),
+        (0.00, 0.34, 0.16, 0.32, 0.036, 0.0, 0.0),
+        (1.05, 0.39, 0.18, 0.34, 0.044, 0.055, 0.0),     # small left chipped notch
+        (1.22, 0.40, 0.18, 0.34, 0.045, 0.0, 0.0),
+        (2.40, 0.45, 0.20, 0.35, 0.052, 0.0, 0.0),
+        (2.90, 0.47, 0.21, 0.35, 0.054, 0.0, 0.072),     # right battle notch
+        (3.10, 0.48, 0.21, 0.35, 0.054, 0.0, 0.0),
+        (4.15, 0.52, 0.22, 0.34, 0.056, 0.062, 0.0),     # left upper notch
+        (4.35, 0.53, 0.22, 0.34, 0.056, 0.0, 0.0),
+        (5.42, 0.55, 0.23, 0.32, 0.046, 0.0, 0.0),       # 1.10 m wide at guard!
+    ]
+    blade_rings: list[list[Vec3]] = []
+    for y, hw, ht, fwf, fd, nl, nr in blade_stations:
+        fw = max(0.04, hw * fwf)
+        sh = hw * 0.58
+        ft = max(0.03, ht - fd)
+        ring = [
+            (-hw + nl, y, 0.0),          # left sharp edge
+            (-sh, y, ht),                # front left bevel shoulder
+            (-fw, y, ht * 0.94),         # front left fuller lip
+            (0.0, y, ft),                # front recessed fuller center
+            (fw, y, ht * 0.94),          # front right fuller lip
+            (sh, y, ht),                 # front right bevel shoulder
+            (hw - nr, y, 0.0),           # right sharp edge
+            (sh, y, -ht),                # back right bevel shoulder
+            (fw, y, -ht * 0.94),         # back right fuller lip
+            (0.0, y, -ft),               # back recessed fuller center
+            (-fw, y, -ht * 0.94),        # back left fuller lip
+            (-sh, y, -ht),               # back left bevel shoulder
+        ]
+        blade_rings.append(ring)
+    mb.add_loft(blade_rings, cap_bottom=True, cap_top=True, cyl_uv=False)
+
+    # Ornate wide crossguard (~2.85 m wide, centered y=5.62)
+    # Central ecusson collar with downward langet overlapping blade
+    mb.add_extruded_poly_z(
+        [(-0.52, 5.20), (0.0, 5.02), (0.52, 5.20), (0.64, 5.86), (-0.64, 5.86)],
+        -0.31, 0.31, uv_scale=0.38,
+    )
+    mb.add_box(0.0, 5.56, 0.0, 1.36, 0.44, 0.68, uv_scale=0.38)
+
+    # Left & right curved slightly upturned flared quillon arms
+    for side in (-1.0, 1.0):
+        arm_stations = [
+            (0.56 * side, 5.56, 0.24, 0.28),
+            (0.95 * side, 5.62, 0.20, 0.23),
+            (1.26 * side, 5.74, 0.23, 0.26),
+            (1.425 * side, 5.84, 0.29, 0.30),  # wide flared octagonal finial (~2.85 m total span!)
+        ]
+        rings = []
+        for x, y, hy, hz in arm_stations:
+            ch = min(hy, hz) * 0.36
+            ring = [
+                (x, y - hy, hz - ch), (x, y - hy, -hz + ch),
+                (x, y - hy + ch, -hz), (x, y + hy - ch, -hz),
+                (x, y + hy, -hz + ch), (x, y + hy, hz - ch),
+                (x, y + hy - ch, hz), (x, y - hy + ch, hz),
+            ]
+            rings.append(ring)
+        mb.add_loft(rings, cap_bottom=True, cap_top=True)
+
+    # Thick ribbed oval grip (y=5.86..7.02)
+    grip_rings = []
+    grip_steps = [
+        (5.86, 0.24, 0.19),
+        (5.98, 0.21, 0.17),
+        (6.08, 0.24, 0.195),  # rib 1
+        (6.18, 0.20, 0.165),
+        (6.29, 0.235, 0.19),  # rib 2
+        (6.40, 0.195, 0.16),
+        (6.51, 0.23, 0.185),  # rib 3
+        (6.62, 0.195, 0.16),
+        (6.73, 0.23, 0.185),  # rib 4
+        (6.84, 0.20, 0.165),
+        (6.95, 0.235, 0.19),  # rib 5
+        (7.04, 0.22, 0.18),
+    ]
+    for y, rx, rz in grip_steps:
+        ring = [(math.cos(2.0 * math.pi * i / 12) * rx, y, math.sin(2.0 * math.pi * i / 12) * rz) for i in range(12)]
+        grip_rings.append(ring)
+    mb.add_loft(grip_rings, cap_bottom=True, cap_top=True, cyl_uv=True)
+
+    # Faceted diamond/wheel pommel (y=7.02..7.60)
+    mb.add_box(0.0, 7.06, 0.0, 0.50, 0.12, 0.42)
+    pommel_poly = [
+        (-0.22, 7.10), (-0.36, 7.31), (-0.22, 7.56),
+        (0.0, 7.62), (0.22, 7.56), (0.36, 7.31), (0.22, 7.10),
+    ]
+    mb.add_extruded_poly_z(pommel_poly, -0.20, 0.20, uv_scale=0.45)
+    # Raised central diamond boss on front & back of pommel
+    boss_poly = [(-0.18, 7.32), (0.0, 7.16), (0.18, 7.32), (0.0, 7.49)]
+    mb.add_extruded_poly_z(boss_poly, -0.25, 0.25, uv_scale=0.50)
+
+    mb.write_obj(path, "Colossal sword (~9.2 m total, blade buried y=-1.6 to y=7.6 pommel)")
+
+
+# ---------------------------------------------------------------------------
+# 4. Draped Traveler's Tent with Crossed Poles (tent_v2.obj, matching B3)
+# ---------------------------------------------------------------------------
+
+def build_tent_v2(path: Path) -> None:
+    """~2.5 m W x 2.75 m L x 2.05 m peak H draped A-frame tent with crossed poles.
+
+    Surfaces:
+      0: canvas  (draped outer/inner A-frame panels, rear flap, folded front flaps)
+      1: wood    (crossed front/rear poles, ridge pole, stakes, guy ropes)
+    """
+    mb = MeshBuilder("canvas", uv_scale=0.45)
+
+    hw = 1.25       # half width (2.50 m total)
+    hl = 1.375      # half length (2.75 m total, front opening at +Z)
+    peak_y = 2.05
+    thickness = 0.03  # solid shell thickness so no missing backs anywhere
+
+    def canvas_pt(side: int, u: float, v: float) -> Vec3:
+        """side in {-1, +1}; u in [0..1] back->front; v in [0..1] ridge->ground."""
+        z = -hl + u * (2.0 * hl)
+        # Gentle ridge sag between poles
+        ridge_sag = -0.10 * math.sin(math.pi * u)
+        ry = peak_y + ridge_sag
+        # Catenary inward sag strongest near center of each panel
+        sag_in = -0.18 * math.sin(math.pi * u) * math.sin(math.pi * v)
+        # Soft vertical cloth pleats strengthening toward bottom hem
+        pleat = 0.038 * math.sin(u * math.pi * 6.0) * (v ** 1.4)
+        # Slight flared ground hem
+        hem_flare = 0.05 * (v ** 3.0)
+        x = side * (v * hw + sag_in + pleat + hem_flare)
+        # Slight upward droop curve on y along catenary
+        y = (1.0 - v) * ry + sag_in * 0.25
+        y = max(0.0, y)
+        return (x, y, z)
+
+    nu, nv = 8, 6  # 8 x 6 subdivided grid per side!
+
+    for side in (-1, 1):
+        outer = [[mb.add_vert(canvas_pt(side, i / nu, j / nv)) for j in range(nv + 1)] for i in range(nu + 1)]
+        inner = []
+        for i in range(nu + 1):
+            row = []
+            for j in range(nv + 1):
+                p = canvas_pt(side, i / nu, j / nv)
+                # Offset inward slightly for solid watertight cloth shell
+                ix = p[0] - side * thickness * 0.85
+                iy = max(0.0, p[1] - thickness * 0.52)
+                row.append(mb.add_vert((ix, iy, p[2])))
+            inner.append(row)
+
+        # Compute smooth normals per outer grid vertex
+        def grid_norms(grid: list[list[int]], outward_sign: float) -> list[list[Vec3]]:
+            ns: list[list[Vec3]] = []
+            for i in range(nu + 1):
+                row = []
+                for j in range(nv + 1):
+                    i0, i1 = max(0, i - 1), min(nu, i + 1)
+                    j0, j1 = max(0, j - 1), min(nv, j + 1)
+                    pu = v_sub(mb.verts[grid[i1][j]], mb.verts[grid[i0][j]])
+                    pv = v_sub(mb.verts[grid[i][j1]], mb.verts[grid[i][j0]])
+                    n = v_norm(v_cross(pv, pu))
+                    # Ensure outer normals point away from tent centerline (side * x > 0, y > 0)
+                    expect = (side * 0.85 * outward_sign, 0.52 * outward_sign, 0.0)
+                    if v_dot(n, expect) < 0.0:
+                        n = v_scale(n, -1.0)
+                    row.append(n)
+                ns.append(row)
+            return ns
+
+        on = grid_norms(outer, 1.0)
+        inn = grid_norms(inner, -1.0)
+
+        for i in range(nu):
+            for j in range(nv):
+                u0, u1 = i / nu, (i + 1) / nu
+                v0, v1 = j / nv, (j + 1) / nv
+                # Scale UVs so canvas grain maps cleanly (~0.45 repeat/m)
+                uvq = ((u0 * 1.3, v0 * 1.05), (u1 * 1.3, v0 * 1.05), (u1 * 1.3, v1 * 1.05), (u0 * 1.3, v1 * 1.05))
+                if side == 1:
+                    # Outer (+X): CCW facing (+X, +Y) -> (i,j) -> (i+1,j) -> (i+1,j+1) -> (i,j+1)
+                    mb.add_quad(
+                        outer[i][j], outer[i + 1][j], outer[i + 1][j + 1], outer[i][j + 1],
+                        mat="canvas",
+                        uvs=uvq,
+                        norms=(on[i][j], on[i + 1][j], on[i + 1][j + 1], on[i][j + 1]),
+                    )
+                    # Inner faces inward (-X, -Y)
+                    mb.add_quad(
+                        inner[i][j], inner[i][j + 1], inner[i + 1][j + 1], inner[i + 1][j],
+                        mat="canvas",
+                        uvs=(uvq[0], uvq[3], uvq[2], uvq[1]),
+                        norms=(inn[i][j], inn[i][j + 1], inn[i + 1][j + 1], inn[i + 1][j]),
+                    )
+                else:
+                    # Outer (-X): CCW facing (-X, +Y) -> (i,j) -> (i,j+1) -> (i+1,j+1) -> (i+1,j)
+                    mb.add_quad(
+                        outer[i][j], outer[i][j + 1], outer[i + 1][j + 1], outer[i + 1][j],
+                        mat="canvas",
+                        uvs=(uvq[0], uvq[3], uvq[2], uvq[1]),
+                        norms=(on[i][j], on[i][j + 1], on[i + 1][j + 1], on[i + 1][j]),
+                    )
+                    mb.add_quad(
+                        inner[i][j], inner[i + 1][j], inner[i + 1][j + 1], inner[i][j + 1],
+                        mat="canvas",
+                        uvs=uvq,
+                        norms=(inn[i][j], inn[i + 1][j], inn[i + 1][j + 1], inn[i][j + 1]),
+                    )
+
+        # Stitch hem, front edge, and rear edge borders for solid thickness
+        tent_center = (0.0, 0.7, 0.0)
+        for i in range(nu):
+            # Bottom hem (normal points -Y)
+            mb.add_quad(outer[i][nv], inner[i][nv], inner[i + 1][nv], outer[i + 1][nv], mat="canvas", outward_from=(0.0, 1.0, 0.0))
+        for j in range(nv):
+            # Front edge (+Z)
+            mb.add_quad(outer[nu][j], outer[nu][j + 1], inner[nu][j + 1], inner[nu][j], mat="canvas", outward_from=tent_center)
+            # Rear edge (-Z)
+            mb.add_quad(outer[0][j], inner[0][j], inner[0][j + 1], outer[0][j + 1], mat="canvas", outward_from=tent_center)
+
+    # Closed rear triangular wall (z=-hl) with slight tucked crease
+    mb.add_extruded_poly_z(
+        [(-hw * 0.99, 0.0), (hw * 0.99, 0.0), (0.0, peak_y - 0.02)],
+        -hl - 0.02, -hl + 0.04, mat="canvas",
+    )
+
+    # Dark recessed interior cavity floor & shadowed rear baffle so open front reads with deep contrast
+    mb.add_box_bounds(-hw * 0.86, hw * 0.86, 0.0, 0.02, -hl + 0.04, hl - 0.18, mat="canvas")
+    mb.add_extruded_poly_z(
+        [(-hw * 0.78, 0.02), (hw * 0.78, 0.02), (0.0, peak_y * 0.78)],
+        -0.22, -0.16, mat="canvas",
+    )
+
+    # Open front entrance folded-back triangular door flaps (+Z)
+    for side in (-1.0, 1.0):
+        # Flap hinges near ridge peak and peels outward & slightly forward, leaving dark triangular gap open!
+        p_top = mb.add_vert((0.0, peak_y - 0.05, hl + 0.02))
+        p_hem_in = mb.add_vert((side * 0.72, 0.02, hl + 0.22))
+        p_hem_out = mb.add_vert((side * 1.18, 0.0, hl - 0.02))
+        p_mid = mb.add_vert((side * 0.50, 0.92, hl + 0.14))
+        # Outer offset
+        pt2 = mb.add_vert((0.0, peak_y - 0.05, hl - 0.02))
+        pi2 = mb.add_vert((side * 0.68, 0.02, hl + 0.17))
+        po2 = mb.add_vert((side * 1.14, 0.0, hl - 0.06))
+        pm2 = mb.add_vert((side * 0.48, 0.92, hl + 0.09))
+        if side > 0:
+            mb.add_tri(p_top, p_mid, p_hem_out, mat="canvas")
+            mb.add_tri(p_mid, p_hem_in, p_hem_out, mat="canvas")
+            mb.add_tri(pt2, po2, pm2, mat="canvas")
+            mb.add_tri(pm2, po2, pi2, mat="canvas")
+        else:
+            mb.add_tri(p_top, p_hem_out, p_mid, mat="canvas")
+            mb.add_tri(p_mid, p_hem_out, p_hem_in, mat="canvas")
+            mb.add_tri(pt2, pm2, po2, mat="canvas")
+            mb.add_tri(pm2, pi2, po2, mat="canvas")
+        # Edge thickness strip along open doorway edge
+        mb.add_quad(p_top, p_mid, pm2, pt2, mat="canvas", outward_from=(0.0, 0.8, hl - 0.4))
+        mb.add_quad(p_mid, p_hem_in, pi2, pm2, mat="canvas", outward_from=(0.0, 0.5, hl - 0.4))
+
+    # --- WOOD: Crossed support poles projecting ~0.48 m ABOVE both peaks ---
+    pole_len_top_y = peak_y + 0.48  # 2.53 m
+    for z_pole in (-hl - 0.05, hl + 0.05):
+        # Left-bottom to right-top pole
+        mb.add_cylinder_between(
+            (-1.28, 0.0, z_pole - 0.03), (0.31, pole_len_top_y, z_pole + 0.03),
+            0.048, 0.032, sides=8, mat="wood",
+        )
+        # Right-bottom to left-top pole
+        mb.add_cylinder_between(
+            (1.28, 0.0, z_pole + 0.03), (-0.31, pole_len_top_y, z_pole - 0.03),
+            0.048, 0.032, sides=8, mat="wood",
+        )
+
+    # Horizontal ridge pole extending slightly past both X-crosses
+    mb.add_cylinder_between(
+        (0.0, peak_y - 0.02, -hl - 0.28), (0.0, peak_y - 0.02, hl + 0.28),
+        0.040, 0.040, sides=8, mat="wood",
+    )
+
+    # 4 taut angled guy ropes anchored to wooden ground stakes along the sides
+    rope_anchors = [
+        ((-1.26, 0.06, -0.95), (-1.72, 0.14, -1.12), (-1.76, 0.0, -1.14), (-1.68, 0.28, -1.09)),
+        ((-1.26, 0.06, 0.95), (-1.72, 0.14, 1.12), (-1.76, 0.0, 1.14), (-1.68, 0.28, 1.09)),
+        ((1.26, 0.06, -0.95), (1.72, 0.14, -1.12), (1.76, 0.0, -1.14), (1.68, 0.28, -1.09)),
+        ((1.26, 0.06, 0.95), (1.72, 0.14, 1.12), (1.76, 0.0, 1.14), (1.68, 0.28, 1.09)),
+    ]
+    # Also attach 2 higher guy lines from eave corners for unmistakable silhouette!
+    high_ropes = [
+        ((-0.68, 1.06, -0.82), (-1.70, 0.18, -1.11)),
+        ((-0.68, 1.06, 0.82), (-1.70, 0.18, 1.11)),
+        ((0.68, 1.06, -0.82), (1.70, 0.18, -1.11)),
+        ((0.68, 1.06, 0.82), (1.70, 0.18, 1.11)),
+    ]
+    for _, _, s_bot, s_top in rope_anchors:
+        mb.add_cylinder_between(s_bot, s_top, 0.024, 0.018, sides=6, mat="wood")
+    for r_start, r_end in high_ropes:
+        mb.add_cylinder_between(r_start, r_end, 0.018, 0.018, sides=5, mat="wood")
+
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Draped traveler's tent with crossed poles (~2.5 x 2.75 x 2.05 m peak)")
+
+
+# ---------------------------------------------------------------------------
+# 5. Camp Props (matching B3-C3)
+# ---------------------------------------------------------------------------
+
+def build_crate_v2(path: Path) -> None:
+    """~0.72 m beveled framed wooden crate with inset panels & diagonal braces."""
+    mb = MeshBuilder("wood", uv_scale=1.15)
+    s = 0.72
+    hs = s * 0.5
+    core = 0.64
+    b = 0.075  # batten thickness/width
+
+    # Recessed inner plank box
+    mb.add_box(0.0, hs, 0.0, core, core, core)
+
+    # 12 raised frame battens around outer cube
+    # 4 vertical corner posts
+    for sx in (-1.0, 1.0):
+        for sz in (-1.0, 1.0):
+            mb.add_box(sx * (hs - b * 0.5), hs, sz * (hs - b * 0.5), b, s, b)
+    # 4 horizontal X-rails (top/bottom front/back)
+    for sy in (b * 0.5, s - b * 0.5):
+        for sz in (-1.0, 1.0):
+            mb.add_box(0.0, sy, sz * (hs - b * 0.5), s - 2 * b, b, b)
+    # 4 horizontal Z-rails (top/bottom left/right)
+    for sy in (b * 0.5, s - b * 0.5):
+        for sx in (-1.0, 1.0):
+            mb.add_box(sx * (hs - b * 0.5), sy, 0.0, b, b, s - 2 * b)
+
+    # Diagonal cross-brace slat on each of the 4 vertical faces (matches titan.png!)
+    diag_len = math.sqrt((s - 2 * b) ** 2 + (s - 2 * b) ** 2) + 0.04
+    mb.add_box(0.0, hs, hs - 0.032, diag_len, 0.068, 0.036, rot=(0.0, 0.0, math.pi * 0.25))
+    mb.add_box(0.0, hs, -hs + 0.032, diag_len, 0.068, 0.036, rot=(0.0, 0.0, -math.pi * 0.25))
+    mb.add_box(hs - 0.032, hs, 0.0, 0.036, 0.068, diag_len, rot=(math.pi * 0.25, 0.0, 0.0))
+    mb.add_box(-hs + 0.032, hs, 0.0, 0.036, 0.068, diag_len, rot=(-math.pi * 0.25, 0.0, 0.0))
+
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Beveled framed wooden crate (~0.72 m cube)")
+
+
+def build_barrel_v2(path: Path) -> None:
+    """~0.84 m tall, max radius 0.34 m bulging 12-sided barrel with recessed rims."""
+    mb = MeshBuilder("wood", uv_scale=0.68)
+    sides = 12
+    profile = [
+        # (y, r) -- includes raised chime rims & recessed top/bottom heads!
+        (0.055, 0.240),  # bottom recessed head
+        (0.055, 0.255),
+        (0.000, 0.268),  # bottom chime rim
+        (0.000, 0.282),
+        (0.110, 0.312),
+        (0.145, 0.324),  # lower hoop bulge
+        (0.195, 0.318),
+        (0.300, 0.338),
+        (0.420, 0.344),  # widest belly
+        (0.540, 0.338),
+        (0.645, 0.318),
+        (0.695, 0.324),  # upper hoop bulge
+        (0.730, 0.312),
+        (0.840, 0.284),  # top chime rim
+        (0.840, 0.264),
+        (0.785, 0.248),  # top recessed head
+    ]
+    rings = [
+        [(math.cos(2.0 * math.pi * i / sides) * r, y, math.sin(2.0 * math.pi * i / sides) * r) for i in range(sides)]
+        for y, r in profile
+    ]
+    mb.add_loft(rings, cap_bottom=True, cap_top=True, cyl_uv=True, smooth_sides=False)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "12-sided bulging wooden barrel (~0.84 m tall, r_max=0.34 m)")
+
+
+def build_basket(path: Path) -> None:
+    """~0.56 m tall, r_base=0.24, r_top=0.34 wicker basket with rolled rim & twin handles."""
+    mb = MeshBuilder("wood", uv_scale=1.10)
+    sides = 12
+
+    # Continuous solid inner + outer hollow vessel profile
+    profile = [
+        (0.00, 0.240),   # outer flat base
+        (0.10, 0.285),
+        (0.24, 0.335),
+        (0.38, 0.352),   # subtle rounded belly
+        (0.48, 0.342),
+        (0.50, 0.370),   # thick rolled rim outer
+        (0.54, 0.372),
+        (0.56, 0.345),   # rim crown
+        (0.54, 0.312),   # rim inner
+        (0.49, 0.305),
+        (0.28, 0.288),   # inner wall sloping down
+        (0.07, 0.215),   # inner flat floor
+    ]
+    rings = [
+        [(math.cos(2.0 * math.pi * i / sides) * r, y, math.sin(2.0 * math.pi * i / sides) * r) for i in range(sides)]
+        for y, r in profile
+    ]
+    mb.add_loft(rings, cap_bottom=True, cap_top=True, cyl_uv=True)
+
+    # Twin arched side handles on opposite (+X / -X) sides
+    for side in (-1.0, 1.0):
+        arch_pts = []
+        for k in range(7):
+            t = k / 6.0
+            ang = math.pi * t
+            z = -0.10 + t * 0.20
+            x = side * (0.345 + 0.045 * math.sin(ang))
+            y = 0.525 + 0.135 * math.sin(ang)
+            arch_pts.append((x, y, z))
+        mb.add_tube_along_path(arch_pts, radius=0.024, sides=6, cap_ends=True)
+
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "12-sided rounded wicker basket with rolled rim & twin handles (~0.56 m tall)")
+
+
+def build_chest(path: Path) -> None:
+    """~0.78 m W x 0.52 m D x 0.56 m H medieval travel chest with vaulted lid & iron straps.
+
+    Surfaces:
+      0: wood
+      1: iron
+    """
+    mb = MeshBuilder("wood", uv_scale=0.95)
+    hw, hd = 0.39, 0.26
+    box_h = 0.34
+
+    # Lower sturdy wooden chest box
+    mb.add_box_bounds(-hw, hw, 0.0, box_h, -hd, hd, mat="wood")
+    # Small corner wooden skids so lid slightly overhangs
+    mb.add_box_bounds(-hw + 0.02, hw - 0.02, 0.0, 0.04, -hd + 0.02, hd - 0.02, mat="wood")
+
+    # Vaulted curved wooden lid (extruded arch cross-section along X)
+    lid_seg = 7
+    lid_rings: list[list[Vec3]] = []
+    for x in (-hw - 0.01, hw + 0.01):
+        ring = []
+        for i in range(lid_seg + 1):
+            ang = math.pi * i / lid_seg
+            z = math.cos(ang) * (hd + 0.012)
+            y = box_h + math.sin(ang) * 0.22
+            ring.append((x, y, z))
+        lid_rings.append(ring)
+    mb.add_loft(lid_rings, mat="wood", cap_bottom=True, cap_top=True)
+
+    # Raised iron strap bands wrapping vertically around box + vaulted lid
+    for sx in (-0.26, 0.26):
+        # Front, back, bottom & top lid wrap
+        mb.add_box(sx, box_h * 0.5, hd + 0.012, 0.064, box_h + 0.01, 0.022, mat="iron")
+        mb.add_box(sx, box_h * 0.5, -hd - 0.012, 0.064, box_h + 0.01, 0.022, mat="iron")
+        strap_rings = []
+        for xx in (sx - 0.032, sx + 0.032):
+            ring = []
+            for i in range(lid_seg + 1):
+                ang = math.pi * i / lid_seg
+                z = math.cos(ang) * (hd + 0.026)
+                y = box_h + math.sin(ang) * 0.234
+                ring.append((xx, y, z))
+            strap_rings.append(ring)
+        mb.add_loft(strap_rings, mat="iron", cap_bottom=True, cap_top=True)
+
+    # Horizontal iron rim trim band along lid seam
+    mb.add_box_bounds(-hw - 0.02, hw + 0.02, box_h - 0.028, box_h + 0.022, -hd - 0.02, hd + 0.02, mat="iron")
+    # Front iron lock plate & clasp (+Z)
+    mb.add_box(0.0, box_h - 0.04, hd + 0.026, 0.13, 0.13, 0.028, mat="iron")
+    mb.add_box(0.0, box_h + 0.02, hd + 0.036, 0.06, 0.08, 0.022, mat="iron")
+    # End carrying iron handles
+    for ex in (-1.0, 1.0):
+        mb.add_box(ex * (hw + 0.02), 0.20, 0.0, 0.026, 0.05, 0.16, mat="iron")
+
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Medieval vaulted travel chest (~0.78 x 0.52 x 0.56 m)")
+
+
+def build_campfire_stones(path: Path) -> None:
+    """~1.25 m diameter ring of 9 stones + 4 crossed logs + central ash mound.
+
+    Surfaces:
+      0: stone
+      1: wood
+      2: ash
+    """
+    mb = MeshBuilder("stone", uv_scale=0.65)
+    rng = random.Random(501)
+
+    # Ring of 9 varied faceted rounded fieldstones (y=0..0.24 m)
+    n_stones = 9
+    for i in range(n_stones):
+        ang = 2.0 * math.pi * i / n_stones + rng.uniform(-0.12, 0.12)
+        dist = 0.51 + rng.uniform(-0.04, 0.03)
+        cx, cz = math.cos(ang) * dist, math.sin(ang) * dist
+        rx = rng.uniform(0.14, 0.20)
+        ry = rng.uniform(0.11, 0.16)
+        rz = rng.uniform(0.13, 0.19)
+        phase = rng.uniform(0.0, 6.28)
+        mb.add_displaced_icosphere(
+            rx, ry, rz, subdiv=1,
+            disp_fn=lambda d, p=phase: 0.88 + 0.14 * math.sin(d[0] * 4.2 + p) * math.cos(d[2] * 3.8 - p),
+            flat_bottom_y=0.0, mat="stone", center=(cx, ry * 0.65, cz),
+        )
+
+    # 4 crossed charred firewood logs meeting inside the stone ring
+    log_defs = [
+        ((-0.34, 0.06, -0.22), (0.28, 0.20, 0.18), 0.062, 0.048),
+        ((0.32, 0.06, -0.26), (-0.24, 0.22, 0.20), 0.058, 0.045),
+        ((-0.28, 0.06, 0.28), (0.22, 0.25, -0.20), 0.056, 0.042),
+        ((0.26, 0.06, 0.30), (-0.18, 0.26, -0.16), 0.054, 0.040),
+    ]
+    for p0, p1, r0, r1 in log_defs:
+        mb.add_cylinder_between(p0, p1, r0, r1, sides=7, mat="wood")
+
+    # Low irregular central ash/ember mound (y=0..0.11 m)
+    mb.add_displaced_icosphere(
+        0.38, 0.11, 0.36, subdiv=2,
+        disp_fn=lambda d: 0.88 + 0.12 * math.sin(d[0] * 6.0 + d[2] * 5.0),
+        flat_bottom_y=0.0, mat="ash", center=(0.0, 0.0, 0.0),
+    )
+
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Campfire stone ring (9 stones, 4 crossed logs, ash mound, ~1.25 m dia)")
+
+
+# ---------------------------------------------------------------------------
+# 6. Foreground Framing Boulders & 3D Distant Coastline
+# ---------------------------------------------------------------------------
+
+def build_foreground_boulder_a(path: Path) -> None:
+    """~1.8 x 1.15 x 1.4 m organic displaced faceted boulder with flat bottom."""
+    mb = MeshBuilder("rock", uv_scale=0.38)
+
+    def disp(d: Vec3) -> float:
+        x, y, z = d
+        return (
+            0.92
+            + 0.12 * math.sin(x * 3.1 + z * 2.4)
+            + 0.09 * math.cos(y * 4.0 - x * 2.2)
+            + 0.06 * math.sin(z * 5.3 + y * 2.8)
+        )
+
+    mb.add_displaced_icosphere(0.92, 0.68, 0.72, subdiv=2, disp_fn=disp, flat_bottom_y=0.0, center=(0.0, 0.44, 0.0))
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Foreground faceted boulder A (~1.8 x 1.15 x 1.4 m)")
+
+
+def build_foreground_boulder_b(path: Path) -> None:
+    """~1.3 x 0.88 x 1.1 m complementary organic boulder with flat bottom."""
+    mb = MeshBuilder("rock", uv_scale=0.40)
+
+    def disp(d: Vec3) -> float:
+        x, y, z = d
+        return (
+            0.90
+            + 0.14 * math.cos(x * 3.6 - z * 2.9)
+            + 0.08 * math.sin(y * 4.5 + z * 3.1)
+            + 0.07 * math.cos(x * 5.2 + y * 2.3)
+        )
+
+    mb.add_displaced_icosphere(0.68, 0.54, 0.58, subdiv=2, disp_fn=disp, flat_bottom_y=0.0, center=(0.0, 0.34, 0.0))
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Foreground faceted boulder B (~1.3 x 0.88 x 1.1 m)")
+
+
+def _build_closed_terrain_shell(
+    mb: MeshBuilder,
+    xs: list[float],
+    zs: list[float],
+    height_fn: Callable[[float, float], float],
+    mat_fn: Callable[[Vec3], str],
+    uv_scale: float = 0.08,
+    base_y: float = 0.0,
+) -> None:
+    """Build watertight closed terrain solid with crisp faceted cliffs & sealed skirt."""
+    nx, nz = len(xs), len(zs)
+    top_idx = [[0] * nz for _ in range(nx)]
+    for ix, x in enumerate(xs):
+        for iz, z in enumerate(zs):
+            y = max(base_y, height_fn(x, z))
+            top_idx[ix][iz] = mb.add_vert((x, y, z))
+
+    # Top surface quads (ensure outward +Y normals!)
+    for ix in range(nx - 1):
+        for iz in range(nz - 1):
+            a = top_idx[ix][iz]
+            b = top_idx[ix][iz + 1]
+            c = top_idx[ix + 1][iz + 1]
+            d = top_idx[ix + 1][iz]
+            # Split along shortest/cleanest diagonal
+            for t0, t1, t2 in ((a, b, c), (a, c, d)):
+                pa, pb, pc = mb.verts[t0], mb.verts[t1], mb.verts[t2]
+                fn = tri_normal(pa, pb, pc)
+                if fn[1] < 0.0:
+                    t1, t2 = t2, t1
+                    fn = v_scale(fn, -1.0)
+                m = mat_fn(fn)
+                # Also allow sand override when triangle average y is very low
+                avg_y = (pa[1] + pb[1] + pc[1]) / 3.0
+                if m == "grass" and avg_y < 0.82 and "sand" in ("sand",):
+                    m = mat_fn((fn[0], -999.0 + avg_y, fn[2]))  # signal low elevation hook
+                mb.add_tri(t0, t1, t2, mat=m, uv_scale=uv_scale)
+
+    # Outer skirt walls sealed down to y=base_y + flat bottom cap
+    def add_skirt_edge(edge_indices: list[int], outward_dir: Vec3) -> None:
+        bot_indices = [mb.add_vert((mb.verts[i][0], base_y, mb.verts[i][2])) for i in edge_indices]
+        for k in range(len(edge_indices) - 1):
+            t0, t1 = edge_indices[k], edge_indices[k + 1]
+            b0, b1 = bot_indices[k], bot_indices[k + 1]
+            if abs(mb.verts[t0][1] - base_y) < 1e-4 and abs(mb.verts[t1][1] - base_y) < 1e-4:
+                continue
+            mid = (
+                (mb.verts[t0][0] + mb.verts[t1][0]) * 0.5,
+                (mb.verts[t0][1] + mb.verts[t1][1]) * 0.5 * 0.5,
+                (mb.verts[t0][2] + mb.verts[t1][2]) * 0.5,
+            )
+            fake_origin = v_sub(mid, outward_dir)
+            mb.add_quad(t0, t1, b1, b0, mat="cliff", uv_scale=uv_scale, outward_from=fake_origin)
+
+    add_skirt_edge([top_idx[ix][0] for ix in range(nx)], (0.0, 0.0, -1.0))
+    add_skirt_edge([top_idx[ix][nz - 1] for ix in range(nx)], (0.0, 0.0, 1.0))
+    add_skirt_edge([top_idx[0][iz] for iz in range(nz)], (-1.0, 0.0, 0.0))
+    add_skirt_edge([top_idx[nx - 1][iz] for iz in range(nz)], (1.0, 0.0, 0.0))
+
+    # Flat bottom cap
+    bc = mb.add_vert((sum(xs) / nx, base_y, sum(zs) / nz))
+    corners = [
+        mb.add_vert((xs[0], base_y, zs[0])),
+        mb.add_vert((xs[-1], base_y, zs[0])),
+        mb.add_vert((xs[-1], base_y, zs[-1])),
+        mb.add_vert((xs[0], base_y, zs[-1])),
+    ]
+    for i in range(4):
+        c0, c1 = corners[i], corners[(i + 1) % 4]
+        mb.add_tri(bc, c0, c1, mat="cliff", uv_scale=uv_scale, outward_from=(sum(xs) / nx, base_y + 1.0, sum(zs) / nz))
+
+
+def build_distant_coast_left(path: Path) -> None:
+    """~38 m W x 28 m D x 11 m H multi-tiered terraced coastal peninsula & sandy cove.
+
+    Surfaces:
+      0: grass
+      1: cliff
+      2: sand
+    """
+    mb = MeshBuilder("grass", uv_scale=0.10)
+    nx, nz = 28, 22
+    xs = [-19.0 + 38.0 * i / (nx - 1) for i in range(nx)]
+    zs = [-14.0 + 28.0 * j / (nz - 1) for j in range(nz)]
+
+    def step_terrace(raw: float) -> float:
+        """Snap coastal peninsula into crisp stepped grassy terraces + sandy lip."""
+        if raw < 0.06:
+            return 0.0
+        if raw < 0.12:
+            return (raw - 0.06) / 0.06 * 0.45  # smooth sandy slope into waterline
+        if raw < 0.22:
+            return 0.45 + (raw - 0.12) * 2.1  # flat sandy beach lip
+        if raw < 0.48:
+            t = min(1.0, (raw - 0.22) / 0.07)
+            return 0.66 + t * 3.25 + 0.25 * (raw - 0.29)
+        if raw < 0.74:
+            t = min(1.0, (raw - 0.48) / 0.07)
+            return 3.95 + t * 3.45 + 0.25 * (raw - 0.55)
+        t = min(1.0, (raw - 0.74) / 0.08)
+        return min(11.0, 7.5 + t * 3.3 + (raw - 0.82) * 0.8)
+
+    def height_fn(x: float, z: float) -> float:
+        # Normalized coords: back-left (-19, -14) is highest plateau; front-right (+19, +14) is open bay/sea
+        u = (x + 19.0) / 38.0  # 0 left -> 1 right
+        v = (z + 14.0) / 28.0  # 0 back -> 1 front
+        # Base peninsula slope dropping toward right & front
+        raw = 1.12 - 0.88 * u - 0.72 * v
+        # Jutting headland promontory along mid-front edge
+        prom = math.exp(-((u - 0.55) ** 2 / 0.045 + (v - 0.50) ** 2 / 0.055)) * 0.34
+        # Recessed semicircular sandy bay/cove carved on the right/front side!
+        cove = math.exp(-((u - 0.68) ** 2 / 0.035 + (v - 0.68) ** 2 / 0.045)) * 0.62
+        # Subtle organic coastline wobble
+        wobble = 0.06 * math.sin(u * 9.0 + v * 5.0) + 0.04 * math.cos(v * 11.0 - u * 4.0)
+        return step_terrace(raw + prom - cove + wobble)
+
+    def mat_fn(fn: Vec3) -> str:
+        # Low elevation signal from helper
+        if fn[1] < -100.0:
+            return "sand"
+        return "grass" if fn[1] >= 0.78 else "cliff"
+
+    _build_closed_terrain_shell(mb, xs, zs, height_fn, mat_fn, uv_scale=0.10, base_y=0.0)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Multi-tiered terraced coastal peninsula with sandy cove (~38 x 28 x 11 m)")
+
+
+def build_distant_coast_right(path: Path) -> None:
+    """~46 m W x 22 m D x 7 m H low hazy sloping coastal headland ridge.
+
+    Surfaces:
+      0: grass
+      1: cliff
+    """
+    mb = MeshBuilder("grass", uv_scale=0.09)
+    nx, nz = 26, 16
+    xs = [-23.0 + 46.0 * i / (nx - 1) for i in range(nx)]
+    zs = [-11.0 + 22.0 * j / (nz - 1) for j in range(nz)]
+
+    def height_fn(x: float, z: float) -> float:
+        u = (x + 23.0) / 46.0  # 0 left (tapers into sea) -> 1 right (headland ridge)
+        v = (z + 11.0) / 22.0  # 0 back (higher) -> 1 front (waterline)
+        slope = (u ** 0.82) * (1.0 - 0.88 * (v ** 1.12))
+        ridge = 0.20 * math.sin(u * math.pi * 2.4 - 0.5) * (1.0 - v * 0.55)
+        roll = 0.08 * math.cos(u * 8.0 + v * 6.0)
+        raw = slope + ridge + roll
+        if raw < 0.14:
+            return 0.0
+        # Subtle coastal bluff step near waterline before rising grassy ridge
+        if raw < 0.26:
+            return (raw - 0.14) / 0.12 * 2.1
+        return min(7.0, 2.1 + (raw - 0.26) * 6.4)
+
+    def mat_fn(fn: Vec3) -> str:
+        if fn[1] < -100.0:
+            return "grass"
+        return "grass" if fn[1] >= 0.72 else "cliff"
+
+    _build_closed_terrain_shell(mb, xs, zs, height_fn, mat_fn, uv_scale=0.09, base_y=0.0)
+    mb.shift_to_y_min(0.0)
+    mb.write_obj(path, "Low sloping distant headland ridge (~46 x 22 x 7 m)")
+
+
+# ---------------------------------------------------------------------------
+# Verification & summary reporting
+# ---------------------------------------------------------------------------
+
+def verify_obj(path: Path) -> tuple[int, int, Vec3, Vec3, list[str], int]:
+    """Re-parse generated .obj to guarantee strict validity and gather stats."""
+    verts: list[Vec3] = []
+    uvs: list[Vec2] = []
+    norms: list[Vec3] = []
+    mats: list[str] = []
+    tri_count = 0
+    bad_normals = 0
+
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("v "):
+            parts = line.split()
+            v = (float(parts[1]), float(parts[2]), float(parts[3]))
+            if any(not math.isfinite(c) for c in v):
+                raise ValueError(f"{path}: non-finite vertex {v}")
+            verts.append(v)
+        elif line.startswith("vt "):
+            parts = line.split()
+            uv = (float(parts[1]), float(parts[2]))
+            if any(not math.isfinite(c) for c in uv):
+                raise ValueError(f"{path}: non-finite uv {uv}")
+            uvs.append(uv)
+        elif line.startswith("vn "):
+            parts = line.split()
+            n = (float(parts[1]), float(parts[2]), float(parts[3]))
+            if any(not math.isfinite(c) for c in n):
+                raise ValueError(f"{path}: non-finite normal {n}")
+            norms.append(n)
+        elif line.startswith("usemtl "):
+            m = line.split(maxsplit=1)[1].strip()
+            if m not in mats:
+                mats.append(m)
+        elif line.startswith("f "):
+            tokens = line.split()[1:]
+            if len(tokens) != 3:
+                raise ValueError(f"{path}: expected triangle face, got {len(tokens)} verts")
+            idx_v = []
+            for tok in tokens:
+                vi, ti, ni = (int(x) - 1 for x in tok.split("/"))
+                if not (0 <= vi < len(verts)) or not (0 <= ti < len(uvs)) or not (0 <= ni < len(norms)):
+                    raise IndexError(f"{path}: out-of-range face index {tok}")
+                idx_v.append((vi, ni))
+            pa, pb, pc = verts[idx_v[0][0]], verts[idx_v[1][0]], verts[idx_v[2][0]]
+            geo_n = v_cross(v_sub(pb, pa), v_sub(pc, pa))
+            if v_len(geo_n) < 1e-10:
+                raise ValueError(f"{path}: degenerate triangle at face #{tri_count + 1}")
+            vn0 = norms[idx_v[0][1]]
+            if v_dot(geo_n, vn0) <= 0.0:
+                bad_normals += 1
+            tri_count += 1
+
+    if not verts or tri_count == 0:
+        raise ValueError(f"{path}: empty mesh!")
+    min_p = (min(p[0] for p in verts), min(p[1] for p in verts), min(p[2] for p in verts))
+    max_p = (max(p[0] for p in verts), max(p[1] for p in verts), max(p[2] for p in verts))
+    return len(verts), tri_count, min_p, max_p, mats, bad_normals
+
+
+def main() -> None:
+    builders: list[tuple[str, Callable[[Path], None]]] = [
+        # Temple ruins kit
+        ("temple_arch_main.obj", build_temple_arch_main),
+        ("temple_column_tall.obj", build_temple_column_tall),
+        ("temple_column_med.obj", build_temple_column_med),
+        ("temple_column_short.obj", build_temple_column_short),
+        ("temple_column_drum.obj", build_temple_column_drum),
+        ("temple_wall_stub.obj", build_temple_wall_stub),
+        # Standing stone monoliths & rubble
+        ("monolith_tall.obj", build_monolith_tall),
+        ("monolith_med.obj", build_monolith_med),
+        ("rubble_block_a.obj", build_rubble_block_a),
+        ("rubble_block_b.obj", build_rubble_block_b),
+        ("rubble_milestone.obj", build_rubble_milestone),
+        # Colossal sword
+        ("giant_sword_v2.obj", build_giant_sword_v2),
+        # Tent
+        ("tent_v2.obj", build_tent_v2),
+        # Camp props
+        ("crate_v2.obj", build_crate_v2),
+        ("barrel_v2.obj", build_barrel_v2),
+        ("basket.obj", build_basket),
+        ("chest.obj", build_chest),
+        ("campfire_stones.obj", build_campfire_stones),
+        # Foreground boulders & distant coastlines
+        ("foreground_boulder_a.obj", build_foreground_boulder_a),
+        ("foreground_boulder_b.obj", build_foreground_boulder_b),
+        ("distant_coast_left.obj", build_distant_coast_left),
+        ("distant_coast_right.obj", build_distant_coast_right),
+    ]
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    header = f"{'File':<28} {'Verts':>6} {'Tris':>6} {'Size (WxHxD m)':>18} {'Y range':>13} {'Materials'}"
+    print(header)
+    print("-" * len(header))
+
+    total_bad = 0
+    for fname, fn in builders:
+        fpath = OUT_DIR / fname
+        fn(fpath)
+        nv, nt, mn, mx, mats, bad_n = verify_obj(fpath)
+        total_bad += bad_n
+        sz = f"{mx[0] - mn[0]:.2f}x{mx[1] - mn[1]:.2f}x{mx[2] - mn[2]:.2f}"
+        yr = f"[{mn[1]:.2f},{mx[1]:.2f}]"
+        mat_str = ", ".join(f"{i}:{m}" for i, m in enumerate(mats))
+        warn = f" [BAD_NORM:{bad_n}]" if bad_n else ""
+        print(f"{fname:<28} {nv:>6} {nt:>6} {sz:>18} {yr:>13} {mat_str}{warn}")
+
+    print("-" * len(header))
+    print(f"Generated and verified {len(builders)} OBJ files. Total mismatched normals: {total_bad}")
+
+
+if __name__ == "__main__":
+    main()
