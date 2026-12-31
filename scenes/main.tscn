@@ -291,26 +291,26 @@ material = SubResource("StandardMaterial3D_dust_part")
 size = Vector2(0.045, 0.045)
 
 [sub_resource type="FogMaterial" id="FogMaterial_godrays"]
-density = 0.032
-albedo = Color(1, 0.94, 0.8, 1)
-emission = Color(0.55, 0.5, 0.36, 1)
-edge_fade = 0.48
+density = 0.015
+albedo = Color(0.98, 0.94, 0.82, 1)
+emission = Color(0, 0, 0, 1)
+edge_fade = 0.55
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
 shader = ExtResource("6_vignette")
-shader_parameter/focus_center_y = 0.56
-shader_parameter/focus_band_half = 0.16
-shader_parameter/far_blur_strength = 1.05
-shader_parameter/near_blur_strength = 1.15
-shader_parameter/max_blur_px = 7.5
-shader_parameter/bokeh_highlight_boost = 0.35
-shader_parameter/sun_ray_strength = 0.1
-shader_parameter/sun_ray_origin = Vector2(0.32, 0.02)
-shader_parameter/sun_ray_color = Color(0.98, 0.92, 0.76, 1)
-shader_parameter/vignette_intensity = 0.42
-shader_parameter/vignette_softness = 0.48
-shader_parameter/vignette_radius = 0.84
-shader_parameter/vignette_tint = Color(0.07, 0.05, 0.02, 1)
+shader_parameter/focus_center_y = 0.54
+shader_parameter/focus_band_half = 0.19
+shader_parameter/far_blur_strength = 0.85
+shader_parameter/near_blur_strength = 0.95
+shader_parameter/max_blur_px = 3.6
+shader_parameter/bokeh_highlight_boost = 0.28
+shader_parameter/sun_ray_strength = 0.045
+shader_parameter/sun_ray_origin = Vector2(0.30, 0.02)
+shader_parameter/sun_ray_color = Color(0.98, 0.94, 0.82, 1)
+shader_parameter/vignette_intensity = 0.52
+shader_parameter/vignette_softness = 0.46
+shader_parameter/vignette_radius = 0.82
+shader_parameter/vignette_tint = Color(0.05, 0.04, 0.015, 1)
 
 [node name="Main" type="Node3D"]
 
@@ -635,14 +635,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 8)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(-0.438371, 0.379847, -0.814584, 0, 0.906308, 0.422618, 0.898794, 0.185264, -0.397299, 0, 8, 0)
-light_color = Color(1, 0.88, 0.64, 1)
-light_energy = 2.65
-light_indirect_energy = 1.15
-light_volumetric_fog_energy = 2.4
+light_color = Color(1, 0.89, 0.68, 1)
+light_energy = 2.15
+light_indirect_energy = 0.85
+light_volumetric_fog_energy = 2.8
 shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.2
-shadow_blur = 2.0
+shadow_blur = 1.6
 directional_shadow_mode = 2
 directional_shadow_split_1 = 0.08
 directional_shadow_split_2 = 0.22
@@ -652,8 +652,8 @@ directional_shadow_max_distance = 75.0
 directional_shadow_pancake_size = 20.0
 
 [node name="GodRayMist" type="FogVolume" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 5.5, -14)
-size = Vector3(44, 18, 38)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 6.5, -18)
+size = Vector3(28, 15, 24)
 material = SubResource("FogMaterial_godrays")
 
 [node name="Camera3D" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
@@ -664,11 +664,11 @@ far = 1000.0
 script = ExtResource("2_camera")
 target = NodePath("../Player")
 enable_diorama_preset = true
-diorama_pitch = -17.5
-diorama_yaw = 0.0
+diorama_pitch = -18.0
+diorama_yaw = -4.0
 diorama_fov = 38.0
-diorama_distance = 25.0
-diorama_focus_offset = Vector3(-1.4, 1, -4.6)
+diorama_distance = 24.5
+diorama_focus_offset = Vector3(-0.8, 0.85, -4.4)
 allow_legacy_toggle = true
 camera_pitch = -35.0
 legacy_fov = 30.0
@@ -679,13 +679,13 @@ script = ExtResource("29_titan_atmo")
 lut_strip_path = "res://assets/luts/titan_lut.png"
 lut_size = 32
 lut_enabled = true
-focus_center_y = 0.56
-focus_band_half = 0.16
-far_blur_strength = 1.05
-near_blur_strength = 1.15
-max_blur_px = 7.5
-sun_ray_strength = 0.1
-vignette_intensity = 0.42
+focus_center_y = 0.54
+focus_band_half = 0.19
+far_blur_strength = 0.85
+near_blur_strength = 0.95
+max_blur_px = 3.6
+sun_ray_strength = 0.045
+vignette_intensity = 0.52
 
 [node name="VignetteLayer" type="CanvasLayer" parent="."]
 

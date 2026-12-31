@@ -51,10 +51,10 @@ void fragment() {
 
 	if (blur_t > 0.008 && max_blur_px > 0.1) {
 		float radius_px = blur_t * max_blur_px;
-		// Select gentle mip bias to avoid undersampling noise on large bokeh radii
-		float mip_lod = clamp(log2(max(radius_px * 0.45, 1.0)), 0.0, 2.2);
-		vec3 acc = col * 0.5;
-		float w_sum = 0.5;
+		// Gentle mip bias keeps bokeh smooth without obliterating medium shapes
+		float mip_lod = clamp(log2(max(radius_px * 0.28, 1.0)), 0.0, 0.85);
+		vec3 acc = col * 0.75;
+		float w_sum = 0.75;
 
 		for (int i = 0; i < TAP_COUNT; i++) {
 			float fi = (float(i) + 0.5) / float(TAP_COUNT);
