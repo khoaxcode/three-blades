@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/grass_coastal_olive.png" id="1_tex"]
 
 [resource]
-albedo_color = Color(0.38, 0.52, 0.28, 1)
+albedo_color = Color(0.36, 0.5, 0.3, 1)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.96
 uv1_scale = Vector3(0.42, 0.42, 0.42)

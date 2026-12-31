@@ -357,11 +357,11 @@ edge_fade = 0.62
 shader = ExtResource("6_vignette")
 shader_parameter/focus_center_y = 0.55
 shader_parameter/focus_band_half = 0.19
-shader_parameter/far_blur_strength = 0.36
+shader_parameter/far_blur_strength = 0.18
 shader_parameter/near_blur_strength = 0.88
 shader_parameter/max_blur_px = 3.8
 shader_parameter/bokeh_highlight_boost = 0.35
-shader_parameter/sun_ray_strength = 0.11
+shader_parameter/sun_ray_strength = 0.045
 shader_parameter/sun_ray_origin = Vector2(0.24, -0.02)
 shader_parameter/sun_ray_color = Color(1, 0.92, 0.74, 1)
 shader_parameter/vignette_intensity = 0.58
@@ -677,7 +677,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.725, 0)
 shape = SubResource("BoxShape3D_monolith_med")
 
 [node name="MonolithRight" type="StaticBody3D" parent="Landmarks/Monoliths"]
-transform = Transform3D(0.84005, 0.148123, -0.344638, -0.159756, 0.906023, 0, 0.339402, 0.059846, 0.853009, 0.2, 2.85, -1.9)
+transform = Transform3D(0.848336, 0.089164, -0.344638, -0.096166, 0.914960, 0.000000, 0.342750, 0.036024, 0.853009, -0.35, 2.85, -1.95)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Monoliths/MonolithRight"]
 cast_shadow = 1
@@ -727,10 +727,10 @@ mesh = ExtResource("mesh_rubble_a")
 surface_material_override/0 = ExtResource("mat_ruin_stone")
 
 [node name="Rubble7" type="MeshInstance3D" parent="Landmarks/Rubble"]
-transform = Transform3D(0.667572, 0.000000, 0.269717, 0.000000, 0.720000, 0.000000, -0.269717, 0.000000, 0.667572, 0.4, 1.9, 4.9)
+transform = Transform3D(0.537767, 0.000000, 0.217272, 0.000000, 0.580000, 0.000000, -0.217272, 0.000000, 0.537767, 1.45, 1.9, 5.15)
 cast_shadow = 1
 mesh = ExtResource("mesh_rubble_a")
-surface_material_override/0 = ExtResource("mat_ruin_stone")
+surface_material_override/0 = ExtResource("mat_monolith_stone")
 
 [node name="Milestone" type="MeshInstance3D" parent="Landmarks/Rubble"]
 transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 2.2, 1.9, 6.8)
@@ -829,7 +829,7 @@ shape = SubResource("BoxShape3D_chest")
 [node name="DistantCoasts" type="Node3D" parent="Landmarks"]
 
 [node name="DistantCoastLeft" type="MeshInstance3D" parent="Landmarks/DistantCoasts"]
-transform = Transform3D(1.122247, 0.000000, 0.324468, 0.000000, 1.320000, 0.000000, -0.364640, 0.000000, 0.998609, -40, -1.7, -46)
+transform = Transform3D(1.122247, 0.000000, 0.324468, 0.000000, 1.320000, 0.000000, -0.364640, 0.000000, 0.998609, -42, -1.7, -45)
 cast_shadow = 1
 mesh = ExtResource("mesh_coast_left")
 surface_material_override/0 = ExtResource("mat_distant_grass")
@@ -925,8 +925,8 @@ light_volumetric_fog_energy = 4.2
 shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.2
-shadow_opacity = 0.88
-shadow_blur = 1.8
+shadow_opacity = 0.72
+shadow_blur = 2.1
 directional_shadow_mode = 2
 directional_shadow_split_1 = 0.08
 directional_shadow_split_2 = 0.22
@@ -965,10 +965,10 @@ lut_size = 32
 lut_enabled = true
 focus_center_y = 0.55
 focus_band_half = 0.19
-far_blur_strength = 0.36
+far_blur_strength = 0.18
 near_blur_strength = 0.88
 max_blur_px = 3.8
-sun_ray_strength = 0.11
+sun_ray_strength = 0.045
 vignette_intensity = 0.58
 
 [node name="VignetteLayer" type="CanvasLayer" parent="."]

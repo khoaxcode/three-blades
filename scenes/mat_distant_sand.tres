@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/path_golden_sand.png" id="1_tex"]
 
 [resource]
-albedo_color = Color(0.76, 0.7, 0.52, 1)
+albedo_color = Color(0.58, 0.6, 0.48, 1)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.95
 uv1_scale = Vector3(0.4, 0.4, 0.4)

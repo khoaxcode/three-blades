@@ -10,13 +10,13 @@ uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_l
 // Tilt-shift focus band (screen UV.y: 0 = top, 1 = bottom)
 uniform float focus_center_y : hint_range(0.2, 0.85) = 0.55;
 uniform float focus_band_half : hint_range(0.05, 0.35) = 0.19;
-uniform float far_blur_strength : hint_range(0.0, 2.0) = 0.36;
+uniform float far_blur_strength : hint_range(0.0, 2.0) = 0.18;
 uniform float near_blur_strength : hint_range(0.0, 2.0) = 0.88;
 uniform float max_blur_px : hint_range(0.0, 16.0) = 3.8;
 uniform float bokeh_highlight_boost : hint_range(0.0, 1.5) = 0.35;
 
 // Soft diagonal upper-left sun mist veil (complements 3D volumetric fog god rays)
-uniform float sun_ray_strength : hint_range(0.0, 0.45) = 0.11;
+uniform float sun_ray_strength : hint_range(0.0, 0.45) = 0.045;
 uniform vec2 sun_ray_origin = vec2(0.24, -0.02);
 uniform vec4 sun_ray_color : source_color = vec4(1.0, 0.92, 0.74, 1.0);
 

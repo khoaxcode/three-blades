@@ -142,6 +142,16 @@ void fragment() {
 	// Lấy mẫu triplanar chống shimmer theo tọa độ thế giới
 	vec3 grass_col = sample_grass_varied(world_pos.xz * uv_scale, world_pos.xz) * grass_tint.rgb;
 	vec3 path_col = sample_pixel_aa(path_tex, world_pos.xz * uv_scale) * path_tint.rgb;
+	// High-frequency crisp packed-grit / pebble modulation (gated by mip_fade for zero shimmer)
+	vec2 fw_12 = fwidth(world_pos.xz * 12.0);
+	vec2 fw_26 = fwidth(world_pos.xz * 26.0);
+	float grit_mid_fade = 1.0 - smoothstep(0.45, 1.15, max(fw_12.x, fw_12.y));
+	float grit_fine_fade = 1.0 - smoothstep(0.45, 1.15, max(fw_26.x, fw_26.y));
+	float grit_mid = (value_noise(world_pos.xz * 12.0 + vec2(4.7, 13.1)) - 0.5) * grit_mid_fade;
+	float grit_fine = (value_noise(world_pos.xz * 26.0 + vec2(-9.3, 6.4)) - 0.5) * grit_fine_fade;
+	float path_grit = 1.0 + grit_mid * 0.16 + grit_fine * 0.12;
+	float pebble_speck = smoothstep(0.74, 0.90, value_noise(world_pos.xz * 26.0 + vec2(21.4, -7.8))) * grit_fine_fade;
+	path_col = path_col * path_grit * mix(vec3(1.0), vec3(0.84, 0.79, 0.70), pebble_speck * 0.42);
 	vec3 cliff_x = sample_pixel_aa(cliff_tex, vec2(world_pos.z, -world_pos.y) * uv_scale);
 	vec3 cliff_z = sample_pixel_aa(cliff_tex, vec2(world_pos.x, -world_pos.y) * uv_scale);
 	float side_blend = smoothstep(0.42, 0.58, n.x / max(n.x + n.z, 0.001));
@@ -156,13 +166,14 @@ void fragment() {
 
 	// Hòa trộn mềm, tự nhiên giữa đường đất và cỏ (liên tục không nhảy bậc pixel khi di chuyển)
 	float coarse_wobble = (fbm(world_pos.xz * 1.45 + vec2(3.1, 7.4)) - 0.5) * 2.0 * path_edge_noise;
+	float edge_med_breakup = (value_noise(world_pos.xz * 3.8 + vec2(-6.1, 14.3)) - 0.5) * 1.15 * path_edge_noise;
 	float tuft_breakup = (value_noise(world_pos.xz * 6.5 + vec2(9.2, 2.8)) - 0.5) * 0.22;
 	float raw_dist = path_distance(world_pos.xz);
 	if (use_path_map) {
 		vec2 map_uv = clamp((world_pos.xz - terrain_bounds.xy) / terrain_bounds.zw, vec2(0.0), vec2(1.0));
 		raw_dist = texture(path_dist_tex, map_uv).r * path_dist_max;
 	}
-	float d_path = raw_dist + coarse_wobble + tuft_breakup;
+	float d_path = raw_dist + coarse_wobble + edge_med_breakup + tuft_breakup;
 	float path_mask = smoothstep(path_width + path_softness, path_width - path_softness, d_path);
 
 	// Cỏ/đường đất trên mặt hướng lên, vách đá trên mặt bên
