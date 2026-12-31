@@ -82,12 +82,12 @@ void fragment() {
 		// Broad soft shafts angled down-right (from upper-left sky over left cliffs/sea)
 		float shaft1 = 0.5 + 0.5 * sin(ang * 11.0 + TIME * 0.06);
 		float shaft2 = 0.5 + 0.5 * sin(ang * 19.0 - TIME * 0.04 + 1.4);
-		float shafts = pow(shaft1 * 0.65 + shaft2 * 0.35, 1.6);
-		float radial_falloff = exp(-dist * 1.95) * smoothstep(0.85, 0.08, uv.y);
-		// Keep shafts concentrated in the upper-left & mid-left sky/cliff corridor
-		float dir_cone = smoothstep(-0.35, 0.45, da.y) * smoothstep(1.35, 0.0, dist);
-		float ray_amt = sun_ray_strength * radial_falloff * dir_cone * (0.55 + 0.45 * shafts);
-		col = col + sun_ray_color.rgb * ray_amt * (1.0 - col * 0.55);
+		float shafts = pow(shaft1 * 0.65 + shaft2 * 0.35, 1.5);
+		// Keep god-ray mist tightly concentrated in upper-left sky/bay corridor (never washing foreground darks)
+		float radial_falloff = exp(-dist * 1.75) * smoothstep(0.46, 0.04, uv.y);
+		float dir_cone = smoothstep(-0.30, 0.35, da.y) * smoothstep(1.20, 0.0, dist);
+		float ray_amt = sun_ray_strength * radial_falloff * dir_cone * (0.50 + 0.50 * shafts);
+		col = col + sun_ray_color.rgb * ray_amt * (1.0 - col * 0.48);
 	}
 
 	// Soft warm vignette framing diorama corners

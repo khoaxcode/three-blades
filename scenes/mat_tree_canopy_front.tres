@@ -7,7 +7,7 @@
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/albedo_tex = ExtResource("2_tex")
-shader_parameter/tint = Color(0.82, 0.82, 0.62, 1)
+shader_parameter/tint = Color(0.88, 0.82, 0.52, 1)
 shader_parameter/anim_fps = 8.0
 shader_parameter/cluster_size_px = 18.0
 shader_parameter/max_shift_px = 2.0
