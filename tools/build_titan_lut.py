@@ -3,9 +3,9 @@
 Generate a custom 32x32x32 3D color-grading LUT (saved as 1024x32 horizontal strip PNG)
 derived from the Titan's Rest concept palette (docs/concepts/titan.png).
 
-Round 4 calibration (rich golden-olive meadow & cool slate-teal coastal drama):
-- Gentle warm espresso-umber shadow toe (toe_crush=0.025, mid_gamma=1.00, contrast_s=0.24)
-- Gentle warm toning with subtle green_to_olive=0.06 so calibrated olive tints stay crisp
+Round 5 calibration (bullseye exposure, p05≈0.055 shadow anchor, emerald-olive meadow & cool slate-teal coastal drama):
+- Grounded warm espresso-umber shadow toe (toe_crush=0.042, mid_gamma=1.06, contrast_s=0.28)
+- Gentle warm toning with subtle green_to_olive=0.06 so calibrated emerald-olive tints stay crisp
 - Strong cool slate-teal sea & luminous pale blue-white sky protection (cool_protect=1.0, any pixel with b >= r - 0.04 stays 100% cool-neutral!)
 - Preserves natural silver/steel colors on knight sprites
 """
@@ -30,10 +30,10 @@ def grade_rgb(
     mid_tint: Tuple[float, float, float] = (1.01, 1.00, 0.96),
     hi_tint: Tuple[float, float, float] = (1.01, 1.00, 0.98),
     green_to_olive: float = 0.06,
-    contrast_s: float = 0.24,
-    mid_gamma: float = 1.00,
-    sat_boost: float = 1.03,
-    toe_crush: float = 0.025,
+    contrast_s: float = 0.28,
+    mid_gamma: float = 1.06,
+    sat_boost: float = 1.04,
+    toe_crush: float = 0.042,
     cool_protect: float = 1.0,
 ) -> np.ndarray:
     c = np.clip(rgb.astype(np.float64), 0.0, 1.0)

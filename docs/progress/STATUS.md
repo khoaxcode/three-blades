@@ -51,3 +51,10 @@
 - **R04 Top 3 Fixes Dispatched (Round 5):**
   1. `shader-engineer`: Dial exact exposure (`0.76`), anchor `p05 ≈ 0.055` espresso crevices, cool weathered limestone (`mat_ruin_stone.tres`), deeper emerald-olive grass sprites, slightly punchier slate-teal sea, optical tilt-shift (`far_blur=0.36`, `near_blur=0.88`, `max_blur=3.8`), corner vignette `0.62`, slightly stronger upper-left sun shafts (`0.14`).
   2. `level-builder`: Raise `tier_height` `0.68 → 0.95 m`, trim `lip_overhang` `0.24 → 0.15 m`, re-ground EVERY node (`dy = 0.00`), raise `DistantCoastLeft` slightly into `A1–B1`, warm campfire bounce `energy = 4.2 / range = 6.2`, sync R5 `TitanAtmosphere`/`VignetteRect`, verify `check_map.gd` exit `0`.
+
+### Round 5 Score Update (Strict Independent Art Director)
+- **R05 Scores:** Comp `5.5`, Shapes `4.5`, Color `4.5`, Light `4.0`, Detail `4.0` (**Mean `4.5 / 10.0`**, +0.3 vs R04, +1.2 vs R00; **`Shadows dE = 0.9`!!**; `Mean dE: 10.70 → 6.34`; `Pix dE: 26.07 → 25.09`; `hist_L1: 0.457 → 0.405`; **`near/mid = 0.35`** vs `0.37`; `Far Sea/Ruins dE = 3.2`).
+- **R05 Top 3 Fixes Dispatched (Round 6):**
+  1. `shader-engineer`: KEEP `Shadows dE = 0.9` (`ambient=0.13`, `ssao=3.6`, `toe_crush=0.042`). Cut beige fog (`fog_density 0.22→0.14`, `vol_fog 0.0009→0.0004`, `sky_energy 0.72→0.62`, lower left sea glare) so `F1/F2`'s exact slate-teal extends across `A1–E1`! Boost warm sunlit golden-olive grass (`0.72, 0.78, 0.30`) & wheat-gold path (`1.22, 1.02, 0.56`) so `D3/C3/D2` glow while keeping `#1D180A` crevices!
+  2. `asset-artist`: Resculpt `giant_sword_v2.obj` 30% slenderer with tapered crossguard & crisp central fuller bevel; broaden/lower `tent_v2.obj` into a softly draped wide ridge tent (width `3.1m`, height `1.88m`, not steep teepee!).
+  3. `level-builder`: Raise `DirectionalLight3D` `energy` (`3.25 → 4.15`) for crisp sunlit hero pool; slightly widen `D3` sandy clearing in `levels/titan.txt` (`check_map.gd` exit 0); shift `TempleArchMain` slightly left (`scale 0.94`), `DistantCoastLeft` higher/back into `A1/B1`, `Tent` slightly left/angled, `MonolithLeftFront` outward into `B2`.

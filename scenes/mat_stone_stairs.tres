@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/stone_stairs.png" id="1_tex"]
 
 [resource]
-albedo_color = Color(1.0, 0.98, 0.9, 1)
+albedo_color = Color(0.84, 0.84, 0.76, 1)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 uv1_scale = Vector3(0.45, 0.45, 0.45)
