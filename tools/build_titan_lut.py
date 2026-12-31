@@ -3,10 +3,10 @@
 Generate a custom 32x32x32 3D color-grading LUT (saved as 1024x32 horizontal strip PNG)
 derived from the Titan's Rest concept palette (docs/concepts/titan.png).
 
-Round 7 calibration (rich golden-olive meadow & cool slate-teal coastal drama):
-- Deep warm espresso-umber shadow toe (#1E1809, toe_crush=0.055, mid_gamma=1.12, contrast_s=0.32)
+Round 4 calibration (rich golden-olive meadow & cool slate-teal coastal drama):
+- Gentle warm espresso-umber shadow toe (toe_crush=0.025, mid_gamma=1.00, contrast_s=0.24)
 - Gentle warm toning with subtle green_to_olive=0.06 so calibrated olive tints stay crisp
-- Strong cool slate-teal sea & luminous pale blue-white sky protection (cool_protect=1.0, any pixel with b >= r - 0.035 stays 100% cool-neutral!)
+- Strong cool slate-teal sea & luminous pale blue-white sky protection (cool_protect=1.0, any pixel with b >= r - 0.04 stays 100% cool-neutral!)
 - Preserves natural silver/steel colors on knight sprites
 """
 
@@ -30,10 +30,10 @@ def grade_rgb(
     mid_tint: Tuple[float, float, float] = (1.01, 1.00, 0.96),
     hi_tint: Tuple[float, float, float] = (1.01, 1.00, 0.98),
     green_to_olive: float = 0.06,
-    contrast_s: float = 0.32,
-    mid_gamma: float = 1.12,
-    sat_boost: float = 1.02,
-    toe_crush: float = 0.055,
+    contrast_s: float = 0.24,
+    mid_gamma: float = 1.00,
+    sat_boost: float = 1.03,
+    toe_crush: float = 0.025,
     cool_protect: float = 1.0,
 ) -> np.ndarray:
     c = np.clip(rgb.astype(np.float64), 0.0, 1.0)
@@ -58,7 +58,7 @@ def grade_rgb(
 
     # 2. Subtle emerald -> olive nudge (protected from affecting teal/cyan sea pixels)
     r, g, b = c[..., 0], c[..., 1], c[..., 2]
-    teal_guard = 1.0 - smoothstep(-0.075, -0.035, b - r)
+    teal_guard = 1.0 - smoothstep(-0.08, -0.04, b - r)
     green_dom = np.clip(g - np.maximum(r * 0.94, b * 1.04), 0.0, 1.0)
     green_mask = smoothstep(0.015, 0.22, green_dom) * smoothstep(0.08, 0.35, sat) * teal_guard
     r_ol = r + green_mask * green_to_olive * g * 0.56
@@ -66,7 +66,7 @@ def grade_rgb(
     b_ol = b * (1.0 - green_mask * green_to_olive * 0.30)
     c = np.stack([r_ol, g_ol, b_ol], axis=-1)
 
-    # 3. Warm split toning with full cool-sea (b >= r - 0.035) & luminous sky protection
+    # 3. Warm split toning with full cool-sea (b >= r - 0.04) & luminous sky protection
     luma2 = 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
     w_sh = 1.0 - smoothstep(0.04, 0.32, luma2)
     w_hi = smoothstep(0.58, 0.92, luma2)
@@ -78,7 +78,7 @@ def grade_rgb(
         + w_hi[..., None] * np.array(hi_tint, dtype=np.float64)
     )
 
-    cool_lean = smoothstep(-0.075, -0.035, c[..., 2] - c[..., 0])
+    cool_lean = smoothstep(-0.08, -0.04, c[..., 2] - c[..., 0])
     neutral_hi = (1.0 - smoothstep(0.04, 0.24, sat)) * smoothstep(0.24, 0.72, luma2)
     protect = np.clip(np.maximum(cool_lean, neutral_hi * 0.90) * cool_protect, 0.0, 1.0)
     eff_mult = zone_mult * (1.0 - protect[..., None]) + protect[..., None]

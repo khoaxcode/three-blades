@@ -7,7 +7,7 @@
 render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/albedo_tex = ExtResource("2_tex")
-shader_parameter/tint = Color(0.5, 0.62, 0.24, 1)
+shader_parameter/tint = Color(0.68, 0.76, 0.3, 1)
 shader_parameter/random_flip = true
 shader_parameter/anim_fps = 8.0
 shader_parameter/fixed_bottom_rows = 4.0
@@ -16,7 +16,7 @@ shader_parameter/wind_speed = 2.6
 shader_parameter/gust_speed = 2.2
 shader_parameter/gust_pixels = 1.8
 shader_parameter/roughness_value = 0.9
-shader_parameter/cloud_shadow_strength = 0.42
+shader_parameter/cloud_shadow_strength = 0.28
 shader_parameter/cloud_shadow_scale = 0.052
 shader_parameter/cloud_shadow_speed = Vector2(0.45, 0.16)
 shader_parameter/cloud_phase_offset = Vector2(1.8, -0.9)

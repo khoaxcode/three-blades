@@ -42,3 +42,12 @@
 - **R03 Top 3 Fixes Dispatched (Round 4):**
   1. `shader-engineer`: Dial exposure right between R02 (+0.124) and R03 (-0.133) -> `tonemap_exposure = 0.90`, lift ambient/SSIL, reduce `ssao_intensity` (`4.5 → 2.6`), soften LUT `toe_crush` (`0.055 → 0.025`), brighten golden sand `#BDA15C` & sunlit olive grass, push unmistakable slate-teal sea + glitter/foam, pull near tilt-shift back (`0.16 → ~0.37`), lift Titan `ambient_fill = 0.28` & limestone albedos.
   2. `level-builder`: Sync R4 `TitanAtmosphere`/`VignetteRect`, scale/position `TempleArchMain` inside `D1` frame, slimmer `MonolithLeftFront`, tilt `GiantSword` to `11°`, boost `Rubble1..4` & lush `Bush1..6`, soften sun angle so `D2` path shadow opens up.
+
+### Round 4 Score Update (Strict Independent Art Director)
+- **R04 Scores:** Comp `5.5`, Shapes `4.5`, Color `4.0`, Light `3.5`, Detail `3.5` (**Mean `4.2 / 10.0`**, +0.2 vs R03, +0.9 vs R00; `Mean dE: 16.93 → 10.70`, `Pix dE: 27.75 → 26.07`, `hist_L1: 0.613 → 0.457`, `Lab a: -0.7`).
+- **R04 Root-Cause Math Discovery:**
+  1. `tier_height = 0.68` with `lip_overhang = 0.24` hid almost half of every vertical cliff face at `-18.8°` camera angle, making ledges look like paper-thin floating ribbons! Fix: raise **`tier_height = 0.95 m`** and trim **`lip_overhang = 0.15 m`** (dramatic bold dark earth strata walls everywhere, still easily walkable — stairs slope 39.1° < 52°!).
+  2. Exposure bracketed: `R03 (0.64) → L=0.232`, `R04 (0.90) → L=0.457`. Fix: **`tonemap_exposure = 0.76`, `ambient_light_energy = 0.13`, `ssao_intensity = 3.6`, `sky_energy = 0.72`** → bullseye `L ≈ 0.365` & `p05 ≈ 0.055`!
+- **R04 Top 3 Fixes Dispatched (Round 5):**
+  1. `shader-engineer`: Dial exact exposure (`0.76`), anchor `p05 ≈ 0.055` espresso crevices, cool weathered limestone (`mat_ruin_stone.tres`), deeper emerald-olive grass sprites, slightly punchier slate-teal sea, optical tilt-shift (`far_blur=0.36`, `near_blur=0.88`, `max_blur=3.8`), corner vignette `0.62`, slightly stronger upper-left sun shafts (`0.14`).
+  2. `level-builder`: Raise `tier_height` `0.68 → 0.95 m`, trim `lip_overhang` `0.24 → 0.15 m`, re-ground EVERY node (`dy = 0.00`), raise `DistantCoastLeft` slightly into `A1–B1`, warm campfire bounce `energy = 4.2 / range = 6.2`, sync R5 `TitanAtmosphere`/`VignetteRect`, verify `check_map.gd` exit `0`.

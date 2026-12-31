@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/sword_stone.png" id="1_tex"]
 
 [resource]
-albedo_color = Color(0.96, 0.95, 0.86, 1)
+albedo_color = Color(1.08, 1.06, 0.96, 1)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.92
 uv1_scale = Vector3(0.38, 0.38, 0.38)
