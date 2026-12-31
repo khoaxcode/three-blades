@@ -164,6 +164,21 @@ void fragment() {
 	float val_shift = 1.0 + (n2 - 0.5) * 2.0 * grass_variation_strength;
 	grass_col *= mix(vec3(1.0), tint_shift, clamp(grass_variation_strength * 4.5, 0.0, 1.0)) * val_shift;
 
+	// Mip-gated tufted micro-blade contrast so ground between MultiMesh blades blends as a velvety carpet
+	vec2 turf_uv_mid = vec2(world_pos.x * 14.0, world_pos.z * 9.5);
+	vec2 turf_uv_fine = vec2(world_pos.x * 19.0, world_pos.z * 28.0);
+	vec2 fw_t14 = fwidth(turf_uv_mid);
+	vec2 fw_t28 = fwidth(turf_uv_fine);
+	float turf_mid_fade = 1.0 - smoothstep(0.45, 1.15, max(fw_t14.x, fw_t14.y));
+	float turf_fine_fade = 1.0 - smoothstep(0.45, 1.15, max(fw_t28.x, fw_t28.y));
+	float turf_fade = max(turf_mid_fade, turf_fine_fade);
+	float tuft_a = value_noise(turf_uv_mid + vec2(3.7, -8.2));
+	float tuft_b = value_noise(turf_uv_fine + vec2(-11.4, 5.9));
+	float turf_val = mix(0.5, tuft_a, turf_mid_fade) * 0.58 + mix(0.5, tuft_b, turf_fine_fade) * 0.42;
+	float turf_t = smoothstep(0.22, 0.78, turf_val);
+	vec3 turf_col_mul = mix(vec3(0.84, 0.86, 0.80), vec3(1.12, 1.10, 0.96), turf_t);
+	grass_col *= mix(vec3(1.0), turf_col_mul, turf_fade);
+
 	// Hòa trộn mềm, tự nhiên giữa đường đất và cỏ (liên tục không nhảy bậc pixel khi di chuyển)
 	float coarse_wobble = (fbm(world_pos.xz * 1.45 + vec2(3.1, 7.4)) - 0.5) * 2.0 * path_edge_noise;
 	float edge_med_breakup = (value_noise(world_pos.xz * 3.8 + vec2(-6.1, 14.3)) - 0.5) * 1.15 * path_edge_noise;

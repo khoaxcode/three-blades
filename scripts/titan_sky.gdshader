@@ -64,14 +64,16 @@ void sky() {
 	float horizon_t = pow(1.0 - clamp(max(y, 0.0), 0.0, 1.0), 3.4);
 	vec3 sky_col = mix(sky_zenith_color, sky_horizon_color, horizon_t);
 
-	// Soft painterly coastal clouds in upper sky
-	if (y > 0.002) {
-		vec2 cuv = dir.xz / (y + 0.22) * 1.1 + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.35);
+	// Soft painterly coastal clouds (visible in the low y ∈ [0.00, 0.032] horizon sky band)
+	if (y > 0.0002) {
+		vec2 cuv = dir.xz / (y + 0.08) * 0.48 + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.35);
 		float n = fbm(cuv);
-		float cloud_mask = smoothstep(0.56 - cloud_coverage * 0.35, 0.82 - cloud_coverage * 0.2, n);
-		cloud_mask *= smoothstep(0.004, 0.07, y) * smoothstep(0.75, 0.14, y);
-		vec3 ccol = mix(cloud_shadow_color, cloud_color, smoothstep(0.25, 0.85, sdot) * 0.65 + 0.35);
-		sky_col = mix(sky_col, ccol, cloud_mask * 0.68);
+		float cloud_mask = smoothstep(0.46 - cloud_coverage * 0.28, 0.72 - cloud_coverage * 0.18, n);
+		cloud_mask *= smoothstep(0.0005, 0.010, y) * smoothstep(0.75, 0.14, y);
+		float puff_top = smoothstep(0.36, 0.68, n);
+		float lit = clamp(smoothstep(0.25, 0.85, sdot) * 0.42 + puff_top * 0.58, 0.0, 1.0);
+		vec3 ccol = mix(cloud_shadow_color, cloud_color, lit);
+		sky_col = mix(sky_col, ccol, cloud_mask * 0.82);
 	}
 
 	// Luminous coastal sun haze & cloud-break glow (upper center-left)

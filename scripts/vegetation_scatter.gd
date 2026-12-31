@@ -14,13 +14,17 @@ extends Node3D
 # Bật chế độ thảm cỏ đồng cỏ dày nhiều biến thể (mặc định tắt để giữ nguyên hành vi cũ / market.tscn)
 @export_group("Rich Meadow")
 @export var enable_rich_meadow: bool = false
+@export var rich_meadow_spacing: float = 0.47
+@export var rich_meadow_jitter: float = 0.16
+@export var rich_grass_scale_min: float = 0.58
+@export var rich_grass_scale_max: float = 0.95
 @export var rich_field_grass_clumps: int = 320
 @export var rich_grass_per_clump: int = 6
-@export var rich_path_edge_grass_count: int = 360
-@export var rich_cliff_lip_grass_count: int = 460
-@export var rich_grass_target_min: int = 3200
-@export var rich_grass_target_max: int = 3800
-@export var rich_flower_count: int = 230
+@export var rich_path_edge_grass_count: int = 240
+@export var rich_cliff_lip_grass_count: int = 300
+@export var rich_grass_target_min: int = 4400
+@export var rich_grass_target_max: int = 4800
+@export var rich_flower_count: int = 260
 
 const CELL_SEA: int = 0
 const CELL_LAND: int = 1
@@ -310,37 +314,65 @@ func _scatter_all() -> void:
 func _scatter_rich_meadow(rng: RandomNumberGenerator) -> void:
 	var all_grass: Array[Transform3D] = []
 
-	# 1. Cỏ ôm chân cây, đá, cột đổ, thanh kiếm, monolith, mảnh đá vụn và bụi cây
+	# 1. Thảm cỏ đồng cỏ liên tục dạng lưới lệch (jittered grid) phủ kín mọi tầng đất 0..6 không hở khoảng trọc
+	_add_jittered_meadow_carpet(rng, all_grass)
+
+	# 2. Cỏ ôm chân cây, đá, cột đổ, thanh kiếm, monolith, mảnh đá vụn và bụi cây
 	_add_anchor_grass_rich(rng, all_grass)
 
-	# 2. Cỏ rậm quanh vành hố tượng Titan (che đường tiếp giáp + ôm hai bên)
+	# 3. Cỏ rậm quanh vành hố tượng Titan (che đường tiếp giáp + ôm hai bên)
 	if _has_titan:
 		_add_titan_crater_grass(rng, all_grass)
 
-	# 3. Cỏ mọc sát mép vách đá (sau trại, kệ tiền cảnh, bậc đá phải/trái)
+	# 4. Cỏ mọc sát mép vách đá (sau trại, kệ tiền cảnh, bậc đá phải/trái)
 	_add_cliff_lip_grass(rng, all_grass, rich_cliff_lip_grass_count)
 
-	# 4. Cỏ dọc hai bên đường đất uốn lượn (giữ mặt đường & bậc thang đá S thông thoáng)
-	var eff_path_count := maxi(path_edge_grass_count, rich_path_edge_grass_count)
-	_add_path_edge_grass_rich(rng, all_grass, eff_path_count)
+	# 5. Cỏ viền mềm dọc hai bên đường đất uốn lượn (giữ mặt đường & bậc thang đá S thông thoáng)
+	_add_path_edge_grass_rich(rng, all_grass, rich_path_edge_grass_count)
 
-	# 5. Thảm cỏ đồng cỏ phủ đều trên TẤT CẢ các tầng đất 0..6 (chia theo tầng để tầng cao không bị thưa)
-	var eff_field_clumps := maxi(field_grass_clumps, rich_field_grass_clumps)
-	var eff_per_clump := maxi(grass_per_clump, rich_grass_per_clump)
-	_add_stratified_tier_grass(rng, all_grass, eff_field_clumps, eff_per_clump)
-
-	# Cân chỉnh về vùng mật độ mục tiêu (~3200..3800)
+	# Cân chỉnh về vùng mật độ mục tiêu (~4400..4800)
 	if all_grass.size() < rich_grass_target_min:
-		_top_up_grass_all_tiers(rng, all_grass, rich_grass_target_min + 220)
+		_top_up_grass_all_tiers(rng, all_grass, rich_grass_target_min + 120)
 	if all_grass.size() > rich_grass_target_max:
 		_trim_transforms_random(rng, all_grass, rich_grass_target_max)
 
-	# 6. Hoa dại trắng nhỏ gọn gàng ở các gờ trên-phải/trái (E2, A3, C2, D3)
+	# 6. Hoa dại trắng nhỏ gọn gàng ở các gờ cảnh quan E2, A2/A3, C2, D3, C4/D4
 	var all_flowers: Array[Transform3D] = []
 	_add_rich_wildflowers(rng, all_flowers, rich_flower_count)
 
 	_distribute_pair(rng, grass_mm, grass_mm_alt, all_grass, 0.55)
 	_distribute_pair(rng, flower_mm, flower_mm_alt, all_flowers, 0.50)
+
+
+func _add_jittered_meadow_carpet(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
+	var bounds := _get_scatter_bounds()
+	var step := maxf(rich_meadow_spacing, 0.25)
+	var jit := minf(rich_meadow_jitter, step * 0.48)
+	var row_idx := 0
+	var z := bounds.position.y
+	while z <= bounds.end.y:
+		var x_offset := step * 0.5 if (row_idx & 1) == 1 else 0.0
+		var x := bounds.position.x + x_offset
+		while x <= bounds.end.x:
+			var p := Vector2(
+				x + rng.randf_range(-jit, jit),
+				z + rng.randf_range(-jit, jit)
+			)
+			if _is_valid_point_rich(p, 0.72, 0.18):
+				var y := _sample_height(p.x, p.y, -999.0)
+				if y > -100.0:
+					# Bỏ qua dải đáy tầng 0 không thể đi tới và nằm ngoài khung nhìn phía Nam
+					if y < 0.05 and p.y > 15.2:
+						x += step
+						continue
+					var d_path := _path_distance(p)
+					var edge_blend := clampf((d_path - 0.72) / 0.65, 0.0, 1.0)
+					var s_min := lerpf(rich_grass_scale_min * 0.88, rich_grass_scale_min, edge_blend)
+					var s_max := lerpf(rich_grass_scale_max * 0.82, rich_grass_scale_max, edge_blend)
+					out.append(_make_transform_varied(rng, p, y, s_min, s_max, 0.30))
+			x += step
+		z += step
+		row_idx += 1
 
 
 func _distribute_pair(
@@ -443,39 +475,39 @@ func _add_rich_tuft_cluster(
 func _add_anchor_grass_rich(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
 	for a in _anchors:
 		var center := Vector2(a.x, a.y)
-		var count := 11 if a.z > 0.82 else 8
+		var count := 6 if a.z > 0.82 else 4
 		for _i in range(count):
 			var ang := rng.randf() * TAU
-			var dist := a.z + rng.randf_range(0.05, 0.88)
+			var dist := a.z + rng.randf_range(0.05, 0.72)
 			var p := center + Vector2(cos(ang), sin(ang)) * dist
-			if not _is_valid_point_rich(p, 0.74, 0.24):
+			if not _is_valid_point_rich(p, 0.72, 0.18):
 				continue
-			_add_rich_tuft_cluster(rng, out, p, 0.78, 1.18, 2, 0.22)
+			_add_rich_tuft_cluster(rng, out, p, rich_grass_scale_min * 1.05, rich_grass_scale_max * 1.04, 1, 0.18)
 
 
 func _add_titan_crater_grass(rng: RandomNumberGenerator, out: Array[Transform3D]) -> void:
 	# Hàng cỏ rậm dọc chân trước đầu tượng Titan
-	for i in range(34):
-		var t := float(i) / 33.0
+	for i in range(28):
+		var t := float(i) / 27.0
 		var x := _titan_pos.x + lerpf(-3.25, 3.25, t) + rng.randf_range(-0.18, 0.18)
 		var z := _titan_pos.y + rng.randf_range(0.02, 0.92)
 		var p := Vector2(x, z)
 		if not _is_pure_land_cell(p.x, p.y):
 			continue
-		if _path_distance(p) < 0.75:
+		if _path_distance(p) < 0.72:
 			continue
-		_add_rich_tuft_cluster(rng, out, p, 0.86, 1.24, 2, 0.24)
+		_add_rich_tuft_cluster(rng, out, p, 0.72, 0.98, 2, 0.20)
 
 	# Vành cỏ hình móng ngựa ôm hai sườn và sau gáy hố tượng
-	for i in range(32):
-		var t := float(i) / 31.0
+	for i in range(24):
+		var t := float(i) / 23.0
 		var ang := lerpf(-0.22 * PI, 1.22 * PI, t) + rng.randf_range(-0.08, 0.08)
 		var rx := rng.randf_range(3.2, 4.45)
 		var rz := rng.randf_range(1.15, 2.25)
 		var p := _titan_pos + Vector2(cos(ang) * rx, sin(ang) * rz * 0.85)
-		if not _is_valid_point_rich(p, 0.74, 0.24):
+		if not _is_valid_point_rich(p, 0.72, 0.20):
 			continue
-		_add_rich_tuft_cluster(rng, out, p, 0.78, 1.16, 2, 0.22)
+		_add_rich_tuft_cluster(rng, out, p, 0.68, 0.95, 1, 0.20)
 
 
 func _add_cliff_lip_grass(rng: RandomNumberGenerator, out: Array[Transform3D], target_placements: int) -> void:
@@ -529,12 +561,11 @@ func _add_cliff_lip_grass(rng: RandomNumberGenerator, out: Array[Transform3D], t
 			break
 		var cell := pool[rng.randi_range(0, pool.size() - 1)]
 		var center := _cell_to_world_center(cell.x, cell.y)
-		var jitter := Vector2(rng.randf_range(-cs * 0.22, cs * 0.22), rng.randf_range(-cs * 0.22, cs * 0.22))
+		var jitter := Vector2(rng.randf_range(-cs * 0.26, cs * 0.26), rng.randf_range(-cs * 0.26, cs * 0.26))
 		var p := center + jitter
-		if not _is_valid_point_rich(p, 0.74, 0.22):
+		if not _is_valid_point_rich(p, 0.72, 0.14):
 			continue
-		var blades := 2 if (_has_camp and p.distance_to(_camp_pos) < 10.5) else (2 if rng.randf() < 0.6 else 1)
-		_add_rich_tuft_cluster(rng, out, p, 0.78, 1.18, blades, 0.20)
+		_add_rich_tuft_cluster(rng, out, p, rich_grass_scale_min, rich_grass_scale_max, 1, 0.14)
 		placed += 1
 
 
@@ -549,11 +580,11 @@ func _add_path_edge_grass_rich(rng: RandomNumberGenerator, out: Array[Transform3
 			rng.randf_range(bounds.position.y, bounds.end.y)
 		)
 		var d_path := _path_distance(p)
-		if d_path < 0.74 or d_path > 1.85:
+		if d_path < 0.70 or d_path > 1.35:
 			continue
-		if not _is_valid_point_rich(p, 0.74, 0.26):
+		if not _is_valid_point_rich(p, 0.70, 0.18):
 			continue
-		_add_rich_tuft_cluster(rng, out, p, 0.72, 1.06, 2, 0.22)
+		_add_rich_tuft_cluster(rng, out, p, rich_grass_scale_min * 0.94, rich_grass_scale_max * 0.88, 1, 0.18)
 		placed += 1
 
 
@@ -634,16 +665,17 @@ func _top_up_grass_all_tiers(rng: RandomNumberGenerator, out: Array[Transform3D]
 
 func _add_rich_wildflowers(rng: RandomNumberGenerator, out: Array[Transform3D], target_count: int) -> void:
 	var bounds := _get_scatter_bounds()
-	# Các vùng gờ cảnh quan E2, A3, C2, D3 tính theo tỉ lệ bản đồ để tự khớp khi đổi cell_size
+	# Các vùng gờ cảnh quan E2, A2/A3, C2, D3, C4/D4 tính theo tỉ lệ bản đồ để tự khớp khi đổi cell_size
 	var zones: Array[Rect2] = [
-		Rect2(bounds.position.x + bounds.size.x * 0.62, bounds.position.y + bounds.size.y * 0.26, bounds.size.x * 0.30, bounds.size.y * 0.30), # E2
-		Rect2(bounds.position.x + bounds.size.x * 0.04, bounds.position.y + bounds.size.y * 0.40, bounds.size.x * 0.28, bounds.size.y * 0.26), # A3
-		Rect2(bounds.position.x + bounds.size.x * 0.28, bounds.position.y + bounds.size.y * 0.26, bounds.size.x * 0.30, bounds.size.y * 0.22), # C2
-		Rect2(bounds.position.x + bounds.size.x * 0.52, bounds.position.y + bounds.size.y * 0.52, bounds.size.x * 0.30, bounds.size.y * 0.28), # D3
+		Rect2(bounds.position.x + bounds.size.x * 0.66, bounds.position.y + bounds.size.y * 0.24, bounds.size.x * 0.28, bounds.size.y * 0.28), # E2
+		Rect2(bounds.position.x + bounds.size.x * 0.04, bounds.position.y + bounds.size.y * 0.32, bounds.size.x * 0.24, bounds.size.y * 0.30), # A2/A3
+		Rect2(bounds.position.x + bounds.size.x * 0.34, bounds.position.y + bounds.size.y * 0.26, bounds.size.x * 0.24, bounds.size.y * 0.22), # C2
+		Rect2(bounds.position.x + bounds.size.x * 0.56, bounds.position.y + bounds.size.y * 0.48, bounds.size.x * 0.26, bounds.size.y * 0.26), # D3
+		Rect2(bounds.position.x + bounds.size.x * 0.36, bounds.position.y + bounds.size.y * 0.70, bounds.size.x * 0.36, bounds.size.y * 0.20), # C4/D4
 	]
 
 	var attempts := 0
-	var max_attempts := target_count * 30
+	var max_attempts := target_count * 35
 	while out.size() < target_count and attempts < max_attempts:
 		attempts += 1
 		var zone := zones[rng.randi_range(0, zones.size() - 1)]
@@ -651,23 +683,23 @@ func _add_rich_wildflowers(rng: RandomNumberGenerator, out: Array[Transform3D], 
 			rng.randf_range(zone.position.x, zone.end.x),
 			rng.randf_range(zone.position.y, zone.end.y)
 		)
-		if not _is_valid_point_rich(center, 0.88, 0.30):
+		if not _is_valid_point_rich(center, 0.84, 0.26):
 			continue
 		var cluster_size := mini(rng.randi_range(3, 6), target_count - out.size())
 		var y0 := _sample_height(center.x, center.y, -999.0)
 		if y0 < -100.0:
 			continue
-		out.append(_make_transform_varied(rng, center, y0, 0.64, 0.94, 0.28))
+		out.append(_make_transform_varied(rng, center, y0, 0.66, 0.98, 0.28))
 		for _k in range(cluster_size - 1):
 			var ang := rng.randf() * TAU
-			var dist := rng.randf_range(0.18, 0.92)
+			var dist := rng.randf_range(0.18, 0.88)
 			var p := center + Vector2(cos(ang), sin(ang)) * dist
-			if not _is_valid_point_rich(p, 0.82, 0.26):
+			if not _is_valid_point_rich(p, 0.78, 0.22):
 				continue
 			var y := _sample_height(p.x, p.y, -999.0)
 			if y < -100.0 or absf(y - y0) > 0.12:
 				continue
-			out.append(_make_transform_varied(rng, p, y, 0.62, 0.92, 0.28))
+			out.append(_make_transform_varied(rng, p, y, 0.64, 0.96, 0.28))
 
 
 func _make_transform_varied(rng: RandomNumberGenerator, p: Vector2, y: float, min_s: float, max_s: float, yaw_range: float) -> Transform3D:

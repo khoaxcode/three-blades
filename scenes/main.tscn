@@ -389,6 +389,7 @@ cliff_jitter = 0.24
 wall_crag = 0.18
 lip_overhang = 0.15
 smooth_dirt_ramps = true
+organic_cliff_contours = true
 stair_steps_per_tier = 4
 
 [node name="ForegroundBoulderA" type="StaticBody3D" parent="."]
@@ -842,6 +843,25 @@ cast_shadow = 0
 mesh = ExtResource("mesh_coast_right")
 surface_material_override/0 = ExtResource("mat_distant_grass")
 surface_material_override/1 = ExtResource("mat_distant_cliff")
+
+[node name="DistantTree1" parent="Landmarks/DistantCoasts" instance=ExtResource("tree_round")]
+transform = Transform3D(0.68, 0, 0, 0, 0.68, 0, 0, 0, 0.68, -48.5, 7.2, -47.3)
+collision_layer = 0
+collision_mask = 0
+shade_shift = -0.06
+
+[node name="DistantTree2" parent="Landmarks/DistantCoasts" instance=ExtResource("tree_airy")]
+transform = Transform3D(0.62, 0, 0, 0, 0.62, 0, 0, 0, 0.62, -40.7, 7.05, -48.5)
+collision_layer = 0
+collision_mask = 0
+flip_x = true
+shade_shift = -0.06
+
+[node name="DistantTree3" parent="Landmarks/DistantCoasts" instance=ExtResource("tree_round")]
+transform = Transform3D(0.56, 0, 0, 0, 0.56, 0, 0, 0, 0.56, -36.3, 6.45, -50.0)
+collision_layer = 0
+collision_mask = 0
+shade_shift = -0.06
 
 [node name="Campfire" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.24, 1.9, 5.1)

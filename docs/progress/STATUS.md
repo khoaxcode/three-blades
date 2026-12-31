@@ -64,3 +64,15 @@
 - **R06 Top 3 Fixes Dispatched (Round 7):**
   1. `shader-engineer`: Kill opaque beige curtain over `A1–C1` (`sun_ray_strength 0.11 → 0.045`, `sun_glitter_strength 0.78 → 0.42`, cooler silver glitter), create crisp sky/sea horizon split (`horizon_fade_strength = 0.55`, darker slate sea horizon vs bright blue-white sky), pull `far_blur_strength` (`0.36 → 0.18` so `far/mid → ~0.32`), desaturate mustard path → dusty `#BDA15C` + add high-freq sand pebble/grit detail in `terrain_triplanar.gdshader`, cooler mossy `mat_ruin_stone.tres`, muted `mat_distant_sand.tres`, stronger Knight warm rim light.
   2. `level-builder`: Soften cast shadow opacity on sand (`DirectionalLight3D.shadow_opacity 0.88 → 0.72` for warm umber `#432C12`), sync `TitanAtmosphere`/`VignetteRect` R7 overrides (`sun_ray_strength=0.045`, `far_blur_strength=0.18`), reposition/shrink blocky `Rubble7` onto grassy bank with mossy stone, shift `MonolithRight` slightly inward/upright, check `check_map.gd` exit `0`.
+
+### Round 7 & Round 8 Progress Updates
+- **R07 Scores (Strict Independent Art Director):** Comp `5.5`, Shapes `4.0`, Color `4.5`, Light `4.0`, Detail `4.5` (**Mean `4.5 / 10.0`**; `Mean dE = 3.33`, `Pix dE = 23.43`, `dL = -0.002`).
+- **R08 Architectural Breakthroughs Applied:**
+  - `terrain_builder.gd`: `organic_cliff_contours = true` (2-pass contour smoothing, sunlit talus batter `0.28 m`, **removed all upside-down hanging comb tufts**; `flips = 0`).
+  - `vegetation_scatter.gd`: continuous jittered-grid velvety meadow carpet (**`4,800` grass tufts + `260` wildflowers**).
+  - `titan_sky.gdshader`: fixed cloud projection inside `EYEDIR.y ∈ [0.00, 0.032]`.
+  - `terrain_triplanar.gdshader`: mip-gated turf micro-blade contrast + sand micro-grit.
+  - `distant_coast_left.obj` / `right.obj`: smooth vertex-averaged normals (`max y = 10.5 m` bluff) + 3 distant coastal trees!
+  - `temple_arch_main.obj`: beveled weathered Romanesque masonry crown (`7,308` tris).
+  - `check_map.gd` passed **exit `0`** on BOTH `main.tscn` and `market.tscn`.
+- **R08 Metrics:** **`Mean dE = 3.03` (ALL-TIME BEST!)**, `Pix dE = 24.12`, `Midtones dE = 3.6 (L=0.354 vs 0.353)`, `Foreground dE = 2.1`, `Top(far) = 4.80 vs 5.13`.

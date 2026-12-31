@@ -825,8 +825,108 @@ def add_beveled_stone_block(
 # 1. Temple Ruins Kit (matching D1-E1)
 # ---------------------------------------------------------------------------
 
+def add_weathered_cap_block(
+    mb: MeshBuilder,
+    x0: float, x1: float,
+    y0: float, y1: float,
+    z0: float, z1: float,
+    slope_x: float = 0.0,
+    slope_z: float = 0.0,
+    top_inset_x0: float = 0.0,
+    top_inset_x1: float = 0.0,
+    top_inset_z0: float = 0.0,
+    top_inset_z1: float = 0.0,
+    bevel: float = 0.055,
+    top_bevel: float = 0.065,
+    mat: str = "stone",
+    uv_scale: float = 0.33,
+    rng: random.Random | None = None,
+    chip: float = 0.022,
+) -> None:
+    """Build a watertight beveled masonry block with sloped, chipped ruined top."""
+    if x1 < x0:
+        x0, x1 = x1, x0
+    if z1 < z0:
+        z0, z1 = z1, z0
+    if y1 <= y0 + 0.05:
+        return
+
+    cx = (x0 + x1) * 0.5
+    cz = (z0 + z1) * 0.5
+    w = x1 - x0
+    d = z1 - z0
+    h = y1 - y0
+    bx = min(bevel, w * 0.24)
+    bz = min(bevel, d * 0.24)
+    by_bot = min(0.04, h * 0.14)
+    by_top = min(top_bevel, h * 0.34)
+
+    # Top bounds after asymmetric batter/step chamfering
+    tx0 = min(cx - 0.04, x0 + max(0.0, top_inset_x0))
+    tx1 = max(cx + 0.04, x1 - max(0.0, top_inset_x1))
+    tz0 = min(cz - 0.04, z0 + max(0.0, top_inset_z0))
+    tz1 = max(cz + 0.04, z1 - max(0.0, top_inset_z1))
+    tbx = min(bx * 1.15, (tx1 - tx0) * 0.26)
+    tbz = min(bz * 1.15, (tz1 - tz0) * 0.26)
+
+    def oct_xz(ax0: float, ax1: float, az0: float, az1: float, cb_x: float, cb_z: float) -> list[tuple[float, float]]:
+        return [
+            (ax0 + cb_x, az1),
+            (ax1 - cb_x, az1),
+            (ax1, az1 - cb_z),
+            (ax1, az0 + cb_z),
+            (ax1 - cb_x, az0),
+            (ax0 + cb_x, az0),
+            (ax0, az0 + cb_z),
+            (ax0, az1 - cb_z),
+        ]
+
+    # Mid-top shoulder ring just under final chamfer
+    sx0 = x0 + (tx0 - x0) * 0.72
+    sx1 = x1 + (tx1 - x1) * 0.72
+    sz0 = z0 + (tz0 - z0) * 0.72
+    sz1 = z1 + (tz1 - z1) * 0.72
+    sbx = min(bx, (sx1 - sx0) * 0.25)
+    sbz = min(bz, (sz1 - sz0) * 0.25)
+
+    p_bot = oct_xz(x0 + bx * 0.35, x1 - bx * 0.35, z0 + bz * 0.35, z1 - bz * 0.35, bx * 0.75, bz * 0.75)
+    p_low = oct_xz(x0, x1, z0, z1, bx, bz)
+    p_shd = oct_xz(sx0, sx1, sz0, sz1, sbx, sbz)
+    p_top = oct_xz(tx0 + tbx * 0.38, tx1 - tbx * 0.38, tz0 + tbz * 0.38, tz1 - tbz * 0.38, tbx * 0.85, tbz * 0.85)
+
+    tw_half = max(0.05, (tx1 - tx0) * 0.5)
+    td_half = max(0.05, (tz1 - tz0) * 0.5)
+
+    def top_y(px: float, pz: float, jitter_scale: float) -> float:
+        nx_u = max(-1.2, min(1.2, (px - cx) / max(0.05, w * 0.5)))
+        nz_u = max(-1.2, min(1.2, (pz - cz) / max(0.05, d * 0.5)))
+        j = rng.uniform(-chip, chip) * jitter_scale if (rng and chip > 0.0) else 0.0
+        # Slight rounding drop near extreme outer corners for weathered stone silhouette
+        edge_round = 0.015 * ((abs(px - cx) / max(0.08, tw_half)) ** 2.0 + (abs(pz - cz) / max(0.08, td_half)) ** 2.0)
+        return y1 + slope_x * nx_u + slope_z * nz_u + j - edge_round
+
+    rings: list[list[Vec3]] = []
+    r0, r1, r2, r3 = [], [], [], []
+    for i in range(8):
+        px0, pz0 = p_bot[i]
+        px1, pz1 = p_low[i]
+        px2, pz2 = p_shd[i]
+        px3, pz3 = p_top[i]
+        jx = rng.uniform(-chip * 0.6, chip * 0.6) if (rng and chip > 0.0) else 0.0
+        jz = rng.uniform(-chip * 0.6, chip * 0.6) if (rng and chip > 0.0) else 0.0
+        yt = max(y0 + by_bot + by_top + 0.04, top_y(px3, pz3, 1.0))
+        ys = max(y0 + by_bot + 0.025, yt - by_top)
+        yl = min(ys - 0.02, y0 + by_bot)
+        r0.append((px0, y0, pz0))
+        r1.append((px1 + jx * 0.25, yl, pz1 + jz * 0.25))
+        r2.append((px2 + jx * 0.65, ys, pz2 + jz * 0.65))
+        r3.append((px3 + jx * 0.85, yt, pz3 + jz * 0.85))
+    rings.extend([r0, r1, r2, r3])
+    mb.add_loft(rings, mat=mat, uv_scale=uv_scale, cap_bottom=True, cap_top=True)
+
+
 def build_temple_arch_main(path: Path) -> None:
-    """~8.5 m W x 8.6 m H x 6.6 m D deep 3D ruined Romanesque sanctuary arcade."""
+    """~8.5 m W x 8.5 m H x 6.9 m D deep 3D ruined Romanesque sanctuary arcade."""
     mb = MeshBuilder("stone", uv_scale=0.33)
     rng = random.Random(101)
 
@@ -892,75 +992,196 @@ def build_temple_arch_main(path: Path) -> None:
     mb.add_box_bounds(-4.06, -2.50, pier_y_spring, 4.66, wall_z0, wall_z1)
     mb.add_box_bounds(-0.64, 0.64, pier_y_spring, 4.54, wall_z0, wall_z1)
     mb.add_box_bounds(2.50, 3.60, pier_y_spring, 4.62, wall_z0, wall_z1)
-    mb.add_box_bounds(3.60, 3.96, pier_y_spring, 4.02, wall_z0, wall_z1)
+    # Beveled weathered far-right lower shoulder instead of square corner block
+    add_weathered_cap_block(
+        mb, 3.56, 4.00, pier_y_spring, 4.18, wall_z0 + 0.02, wall_z1 - 0.02,
+        slope_x=-0.22, top_inset_x1=0.22, top_inset_z0=0.14, top_inset_z1=0.14,
+        bevel=0.06, top_bevel=0.10, rng=rng, chip=0.025,
+    )
 
     add_spandrel_over_arch(mb, -2.50, -0.64, -1.57, pier_y_spring, r_out - 0.06, 4.62, wall_z0, wall_z1, segments=12)
     add_spandrel_over_arch(mb, 0.64, 2.50, 1.57, pier_y_spring, r_out - 0.06, 4.58, wall_z0, wall_z1, segments=12)
 
-    # Broken horizontal stringcourse cornice molding (gap weathered over center!)
-    mb.add_box_bounds(-4.18, -0.45, 4.62, 4.78, wall_z0 - 0.16, wall_z1 + 0.16)
-    mb.add_box_bounds(-4.24, -0.92, 4.78, 4.96, wall_z0 - 0.24, wall_z1 + 0.24)
-    # Right cornice remnant framing the right arch tooth
-    mb.add_box_bounds(1.24, 3.48, 4.58, 4.76, wall_z0 - 0.16, wall_z1 + 0.16)
-    mb.add_box_bounds(1.86, 3.22, 4.76, 4.94, wall_z0 - 0.22, wall_z1 + 0.22)
+    # --- Eroded Broken Horizontal Stringcourse Cornices (angled chipped ends, no boxy cuts!) ---
+    add_weathered_cap_block(
+        mb, -4.20, -0.44, 4.60, 4.79, wall_z0 - 0.16, wall_z1 + 0.16,
+        slope_x=-0.04, top_inset_x1=0.38, top_inset_z0=0.06, top_inset_z1=0.06,
+        bevel=0.045, top_bevel=0.055, rng=rng, chip=0.018,
+    )
+    add_weathered_cap_block(
+        mb, -4.24, -0.92, 4.77, 4.97, wall_z0 - 0.24, wall_z1 + 0.24,
+        slope_x=-0.06, top_inset_x1=0.52, top_inset_z0=0.08, top_inset_z1=0.08,
+        bevel=0.05, top_bevel=0.065, rng=rng, chip=0.020,
+    )
+    # Chipped detached cornice tooth dangling beside central breach
+    add_weathered_cap_block(
+        mb, -0.82, -0.34, 4.74, 4.94, wall_z0 - 0.08, wall_z1 + 0.04,
+        slope_x=-0.08, top_inset_x0=0.06, top_inset_x1=0.18, top_inset_z0=0.12, top_inset_z1=0.16,
+        bevel=0.05, top_bevel=0.06, rng=rng, chip=0.022,
+    )
+    # Right cornice remnant framing the right arch tooth (eroded on both ends!)
+    add_weathered_cap_block(
+        mb, 1.18, 3.54, 4.56, 4.77, wall_z0 - 0.16, wall_z1 + 0.16,
+        slope_x=0.04, top_inset_x0=0.40, top_inset_x1=0.32, top_inset_z0=0.06, top_inset_z1=0.06,
+        bevel=0.045, top_bevel=0.06, rng=rng, chip=0.020,
+    )
+    add_weathered_cap_block(
+        mb, 1.72, 3.24, 4.75, 4.96, wall_z0 - 0.22, wall_z1 + 0.22,
+        slope_x=0.05, top_inset_x0=0.28, top_inset_x1=0.26, top_inset_z0=0.08, top_inset_z1=0.08,
+        bevel=0.05, top_bevel=0.065, rng=rng, chip=0.022,
+    )
 
-    # --- Crumbled Organic Ruined Upper Skyline (NO regular diagonal stair-step!) ---
-    # 1. Tall weathered turret/pier peak on FAR LEFT rising ~8.60 m high!
+    # --- Organic Weathered Ruined Romanesque Upper Crown (angled chipped capstones, NO voxel stairs!) ---
     gz0, gz1 = wall_z0 + 0.08, wall_z1 - 0.08
     g_spring = 6.08
     g_rin, g_rout = 0.42, 0.64
 
-    # Massive left turret body framing a single upper Romanesque gallery opening (cx=-2.50)
-    mb.add_box_bounds(-4.06, -2.92, 4.96, 7.68, gz0 - 0.04, gz1 + 0.04)
-    # Corner vertical turret buttresses for monumental 3D silhouette
-    mb.add_box_bounds(-4.18, -3.52, 4.96, 7.98, wall_z1 - 0.10, wall_z1 + 0.22)
-    mb.add_box_bounds(-4.18, -3.52, 4.96, 8.28, wall_z0 - 0.22, wall_z0 + 0.10)
-    # Jagged turret peak reaching y = 8.60 m
-    turret_crown = [
-        (-4.12, -3.26, 7.68, 8.24, gz0 - 0.02, gz1 + 0.02),
-        (-4.04, -3.48, 8.24, 8.60, gz0 + 0.06, gz1 - 0.18),  # 8.60 m apex!
-        (-3.46, -2.98, 7.68, 7.98, gz0 + 0.14, gz1 - 0.14),
-        (-4.18, -2.86, 7.52, 7.72, gz0 - 0.14, gz1 + 0.14),  # broken projecting cornice band
-    ]
-    for x0, x1, y0, y1, z0, z1 in turret_crown:
-        mb.add_box_bounds(x0, x1, y0, y1, z0, z1)
+    # 1. Left Romanesque gallery turret body (battered corners + upper gallery opening cx=-2.50)
+    add_weathered_cap_block(
+        mb, -4.08, -2.92, 4.94, 7.22, gz0 - 0.05, gz1 + 0.05,
+        slope_x=0.04, top_inset_x0=0.08, top_inset_x1=0.02, top_inset_z0=0.06, top_inset_z1=0.06,
+        bevel=0.07, top_bevel=0.08, rng=rng, chip=0.018,
+    )
+    # Tapered engaged turret pilasters / battered corner buttresses
+    add_weathered_cap_block(
+        mb, -4.18, -3.50, 4.94, 7.36, wall_z1 - 0.12, wall_z1 + 0.20,
+        slope_x=0.14, top_inset_x0=0.12, top_inset_x1=0.04, top_inset_z1=0.12,
+        bevel=0.065, top_bevel=0.10, rng=rng, chip=0.022,
+    )
+    add_weathered_cap_block(
+        mb, -4.18, -3.50, 4.94, 7.56, wall_z0 - 0.20, wall_z0 + 0.12,
+        slope_x=0.16, top_inset_x0=0.12, top_inset_x1=0.04, top_inset_z0=0.12,
+        bevel=0.065, top_bevel=0.11, rng=rng, chip=0.022,
+    )
+    # Weathered projecting turret cornice fragments flanking the upper gallery level
+    add_weathered_cap_block(
+        mb, -4.16, -2.92, 7.12, 7.36, gz0 - 0.16, gz1 + 0.16,
+        slope_x=0.08, top_inset_x0=0.10, top_inset_x1=0.06, top_inset_z0=0.08, top_inset_z1=0.08,
+        bevel=0.055, top_bevel=0.075, rng=rng, chip=0.022,
+    )
 
     # Inner gallery pier & deep recessed upper arched window (cx=-2.50, span -2.92..-2.08)
-    mb.add_box_bounds(-2.08, -1.32, 4.96, 6.72, gz0 + 0.04, gz1 - 0.04)
-    mb.add_box_bounds(-2.96, -2.88, 5.96, g_spring, gz0 - 0.06, gz1 + 0.06)
-    mb.add_box_bounds(-2.12, -1.28, 5.96, g_spring, gz0 - 0.08, gz1 + 0.08)
+    add_weathered_cap_block(
+        mb, -2.08, -1.32, 4.94, 6.66, gz0 + 0.04, gz1 - 0.04,
+        slope_x=-0.12, top_inset_x1=0.14, top_inset_z0=0.06, top_inset_z1=0.06,
+        bevel=0.06, top_bevel=0.08, rng=rng, chip=0.018,
+    )
+    mb.add_box_bounds(-2.96, -2.88, 5.96, g_spring, gz0 - 0.04, gz1 + 0.04)
+    mb.add_box_bounds(-2.12, -1.38, 5.96, g_spring, gz0 + 0.02, gz1 - 0.02)
     # Projecting upper arch voussoirs (front & back) + recessed vault
-    add_arch_voussoirs(mb, -2.50, g_spring, gz1 - 0.22, gz1 + 0.08, r_in=g_rin, r_out=g_rout, n_blocks=9, keystone_extra=0.05)
-    add_arch_voussoirs(mb, -2.50, g_spring, gz0 - 0.08, gz0 + 0.22, r_in=g_rin, r_out=g_rout, n_blocks=9, keystone_extra=0.05)
+    add_arch_voussoirs(mb, -2.50, g_spring, gz1 - 0.22, gz1 + 0.08, r_in=g_rin, r_out=g_rout, n_blocks=9, rng=rng, keystone_extra=0.055)
+    add_arch_voussoirs(mb, -2.50, g_spring, gz0 - 0.08, gz0 + 0.22, r_in=g_rin, r_out=g_rout, n_blocks=9, rng=rng, keystone_extra=0.055)
     add_arch_voussoirs(mb, -2.50, g_spring, gz0 + 0.20, gz1 - 0.20, r_in=g_rin + 0.03, r_out=g_rout - 0.02, n_blocks=9, keystone_extra=0.0)
-    add_spandrel_over_arch(mb, -2.92, -2.08, -2.50, g_spring, g_rout - 0.05, 7.02, gz0 + 0.02, gz1 - 0.02, segments=8)
-    # Eroded masonry topping right of gallery arch dipping sharply into center gap
-    mb.add_box_bounds(-2.92, -2.28, 7.02, 7.42, gz0 + 0.08, gz1 - 0.20)
-    mb.add_box_bounds(-2.28, -1.68, 6.72, 7.12, gz0 + 0.16, gz1 - 0.10)
-    mb.add_box_bounds(-1.74, -1.18, 5.88, 6.32, gz0 + 0.24, gz1 - 0.30)
+    add_spandrel_over_arch(mb, -2.92, -2.08, -2.50, g_spring, g_rout - 0.05, 6.98, gz0 + 0.02, gz1 - 0.02, segments=8)
 
-    # 2. Lower irregular broken GAP over middle pier (x=-1.18..+1.16 dips to y~4.54..5.14!)
-    center_gap_blocks = [
-        (-1.18, -0.52, 4.78, 5.26, wall_z0 + 0.16, wall_z1 - 0.34),
-        (-0.56, 0.18, 4.54, 4.86, wall_z0 + 0.26, wall_z1 - 0.28),
-        (0.10, 0.72, 4.54, 5.02, wall_z0 + 0.18, wall_z1 - 0.42),
-        (0.68, 1.32, 4.58, 4.82, wall_z0 + 0.30, wall_z1 - 0.22),
-    ]
-    for x0, x1, y0, y1, z0, z1 in center_gap_blocks:
-        mb.add_box_bounds(x0, x1, y0, y1, z0, z1)
+    # Sculpted weathered Romanesque gable crest + fractured vertical pier stubs (replaces blocky stairs!)
+    # Far-left battered shoulder rising smoothly toward crest apex
+    add_weathered_cap_block(
+        mb, -4.08, -3.44, 7.26, 7.98, gz0 + 0.02, gz1 - 0.04,
+        slope_x=0.22, slope_z=-0.04, top_inset_x0=0.16, top_inset_x1=0.03,
+        top_inset_z0=0.10, top_inset_z1=0.10, bevel=0.065, top_bevel=0.09, rng=rng, chip=0.022,
+    )
+    # Central-left apex pier stub (tall weathered broken Romanesque peak ~8.50 m!)
+    add_weathered_cap_block(
+        mb, -3.68, -2.96, 7.26, 8.32, gz0 + 0.06, gz1 - 0.14,
+        slope_x=-0.10, slope_z=-0.05, top_inset_x0=0.08, top_inset_x1=0.10,
+        top_inset_z0=0.12, top_inset_z1=0.14, bevel=0.065, top_bevel=0.10, rng=rng, chip=0.024,
+    )
+    # Tallest chipped capstone crowning the left gable crest (angled beveled ridge slab)
+    add_beveled_stone_block(
+        mb, -3.38, 8.30, -0.06, 0.56, 0.30, 0.86, bevel=0.055, rot=(0.04, 0.06, -0.16), jitter=0.016, rng=rng,
+    )
+    # Secondary small broken vertical pier stub immediately right of apex
+    add_weathered_cap_block(
+        mb, -3.06, -2.62, 6.94, 7.78, gz0 + 0.10, gz1 - 0.18,
+        slope_x=-0.18, slope_z=0.04, top_inset_x0=0.06, top_inset_x1=0.08,
+        top_inset_z0=0.12, top_inset_z1=0.12, bevel=0.06, top_bevel=0.085, rng=rng, chip=0.020,
+    )
+    # Angled weathered gable coping slabs sweeping smoothly down over the upper gallery arch!
+    add_beveled_stone_block(
+        mb, -2.84, 7.60, -0.04, 0.64, 0.24, 0.96, bevel=0.05, rot=(0.03, -0.04, -0.38), jitter=0.015, rng=rng,
+    )
+    add_weathered_cap_block(
+        mb, -2.86, -2.14, 6.94, 7.46, gz0 + 0.08, gz1 - 0.16,
+        slope_x=-0.24, top_inset_x0=0.04, top_inset_x1=0.09,
+        top_inset_z0=0.10, top_inset_z1=0.12, bevel=0.06, top_bevel=0.085, rng=rng, chip=0.020,
+    )
+    add_beveled_stone_block(
+        mb, -2.30, 7.18, -0.08, 0.62, 0.22, 0.88, bevel=0.05, rot=(-0.03, 0.05, -0.42), jitter=0.015, rng=rng,
+    )
+    # Eroded sloped shoulder descending right of gallery arch toward central breach
+    add_weathered_cap_block(
+        mb, -2.20, -1.54, 6.54, 7.02, gz0 + 0.16, gz1 - 0.14,
+        slope_x=-0.22, top_inset_x0=0.05, top_inset_x1=0.11,
+        top_inset_z0=0.10, top_inset_z1=0.12, bevel=0.06, top_bevel=0.085, rng=rng, chip=0.020,
+    )
+    add_weathered_cap_block(
+        mb, -1.78, -1.16, 5.70, 6.38, gz0 + 0.20, gz1 - 0.22,
+        slope_x=-0.24, slope_z=0.04, top_inset_x0=0.06, top_inset_x1=0.12,
+        top_inset_z0=0.12, top_inset_z1=0.12, bevel=0.06, top_bevel=0.09, rng=rng, chip=0.022,
+    )
+    add_beveled_stone_block(
+        mb, -1.48, 6.18, -0.06, 0.56, 0.20, 0.82, bevel=0.048, rot=(0.02, -0.05, -0.42), jitter=0.014, rng=rng,
+    )
 
-    # 3. Jagged crumbled masonry capping rising BACK UP over right arch/pier (organic broken tooth!)
-    right_crown_blocks = [
-        (1.36, 1.98, 4.76, 5.34, wall_z0 + 0.14, wall_z1 - 0.20),
-        (1.94, 2.58, 4.94, 5.66, wall_z0 + 0.08, wall_z1 - 0.12),
-        (2.44, 3.16, 4.94, 6.08, wall_z0 + 0.12, wall_z1 - 0.16),  # right broken masonry peak!
-        (3.04, 3.54, 4.62, 5.28, wall_z0 + 0.24, wall_z1 - 0.28),
-        (3.48, 3.92, 4.02, 4.46, wall_z0 + 0.30, wall_z1 - 0.34),
-    ]
-    for x0, x1, y0, y1, z0, z1 in right_crown_blocks:
-        mb.add_box_bounds(x0, x1, y0, y1, z0, z1)
-    # Slightly tilted fallen cap stone resting atop right cornice gap
-    add_beveled_stone_block(mb, 2.02, 5.76, -0.22, 0.56, 0.26, 0.62, bevel=0.04, rot=(0.04, 0.18, -0.07))
+    # 2. Lower irregular broken GAP over middle pier (x=-1.18..+1.28 dips organically to y~4.54..5.28!)
+    add_weathered_cap_block(
+        mb, -1.24, -0.50, 4.76, 5.34, wall_z0 + 0.16, wall_z1 - 0.30,
+        slope_x=-0.16, top_inset_x0=0.05, top_inset_x1=0.10,
+        top_inset_z0=0.10, top_inset_z1=0.10, bevel=0.055, top_bevel=0.07, rng=rng, chip=0.018,
+    )
+    add_weathered_cap_block(
+        mb, -0.58, 0.20, 4.52, 4.92, wall_z0 + 0.24, wall_z1 - 0.26,
+        slope_x=-0.06, top_inset_x0=0.06, top_inset_x1=0.08,
+        top_inset_z0=0.10, top_inset_z1=0.10, bevel=0.05, top_bevel=0.065, rng=rng, chip=0.018,
+    )
+    add_weathered_cap_block(
+        mb, 0.10, 0.74, 4.52, 5.04, wall_z0 + 0.18, wall_z1 - 0.38,
+        slope_x=0.08, top_inset_x0=0.08, top_inset_x1=0.06,
+        top_inset_z0=0.10, top_inset_z1=0.10, bevel=0.05, top_bevel=0.065, rng=rng, chip=0.018,
+    )
+    add_weathered_cap_block(
+        mb, 0.66, 1.38, 4.56, 4.92, wall_z0 + 0.26, wall_z1 - 0.20,
+        slope_x=0.12, top_inset_x0=0.08, top_inset_x1=0.05,
+        top_inset_z0=0.10, top_inset_z1=0.10, bevel=0.05, top_bevel=0.065, rng=rng, chip=0.016,
+    )
+    add_beveled_stone_block(
+        mb, -0.22, 4.86, -0.10, 0.48, 0.20, 0.56, bevel=0.045, rot=(0.04, 0.18, -0.09), jitter=0.012, rng=rng,
+    )
+
+    # 3. Organic crumbled Romanesque masonry crown rising back up over right arch/pier!
+    add_weathered_cap_block(
+        mb, 1.32, 2.02, 4.74, 5.40, wall_z0 + 0.14, wall_z1 - 0.18,
+        slope_x=0.18, top_inset_x0=0.10, top_inset_x1=0.04,
+        top_inset_z0=0.10, top_inset_z1=0.10, bevel=0.06, top_bevel=0.08, rng=rng, chip=0.020,
+    )
+    add_weathered_cap_block(
+        mb, 1.92, 2.58, 4.92, 5.74, wall_z0 + 0.10, wall_z1 - 0.12,
+        slope_x=0.14, top_inset_x0=0.05, top_inset_x1=0.05,
+        top_inset_z0=0.10, top_inset_z1=0.10, bevel=0.06, top_bevel=0.08, rng=rng, chip=0.020,
+    )
+    # Right broken pier stub crown (battered fractured tooth reaching ~6.22 m!)
+    add_weathered_cap_block(
+        mb, 2.40, 3.16, 4.92, 6.18, wall_z0 + 0.12, wall_z1 - 0.14,
+        slope_x=-0.12, slope_z=0.04, top_inset_x0=0.08, top_inset_x1=0.10,
+        top_inset_z0=0.12, top_inset_z1=0.12, bevel=0.065, top_bevel=0.095, rng=rng, chip=0.022,
+    )
+    add_beveled_stone_block(
+        mb, 2.74, 6.08, -0.04, 0.58, 0.24, 0.80, bevel=0.052, rot=(-0.03, -0.08, 0.16), jitter=0.015, rng=rng,
+    )
+    # Sloped weathered outer-right shoulder descending cleanly toward corner buttress
+    add_weathered_cap_block(
+        mb, 3.00, 3.58, 4.58, 5.42, wall_z0 + 0.20, wall_z1 - 0.24,
+        slope_x=-0.22, top_inset_x0=0.05, top_inset_x1=0.12,
+        top_inset_z0=0.12, top_inset_z1=0.12, bevel=0.06, top_bevel=0.085, rng=rng, chip=0.020,
+    )
+    add_weathered_cap_block(
+        mb, 3.46, 3.94, 4.02, 4.56, wall_z0 + 0.26, wall_z1 - 0.30,
+        slope_x=-0.18, top_inset_x0=0.04, top_inset_x1=0.12,
+        top_inset_z0=0.12, top_inset_z1=0.12, bevel=0.055, top_bevel=0.08, rng=rng, chip=0.018,
+    )
+    # Slightly tilted beveled capstone seated firmly onto right masonry slope
+    add_beveled_stone_block(mb, 2.18, 5.62, -0.14, 0.56, 0.26, 0.68, bevel=0.048, rot=(0.03, 0.12, -0.10), jitter=0.012, rng=rng)
 
     # --- Perpendicular Flanking Return Walls (-Z, ~3.8 m deep!) ---
     ret_z0 = wall_z0 - 3.80  # -5.00 m (exact 3.80 m deep behind main wall!)
@@ -991,17 +1212,37 @@ def build_temple_arch_main(path: Path) -> None:
     mb.add_box_bounds(rx0, rx1, win_cy, 4.92, -2.48, wall_z0)
     mb.add_box_bounds(rx0, rx1, win_cy, 4.62, ret_z0, -3.72)
     add_spandrel_over_arch_x(mb, -3.72, -2.48, win_cz, win_cy, win_rout - 0.04, 4.76, rx0, rx1, segments=10)
-    # Return wall cornice fragments + organic ruined skyline
-    mb.add_box_bounds(rx0 - 0.14, rx1 + 0.12, 4.74, 4.92, -3.85, wall_z0)
-    left_ret_crown = [
-        (rx0, rx1, 4.92, 6.72, -2.28, wall_z0),          # meets tall left turret cleanly
-        (rx0 + 0.06, rx1 - 0.10, 6.72, 7.34, -1.94, wall_z0),
-        (rx0 + 0.04, rx1 - 0.08, 4.92, 5.76, -3.12, -2.28),
-        (rx0 + 0.10, rx1 - 0.18, 4.76, 5.20, -3.82, -3.10),  # eroded dip over window!
-        (rx0 - 0.02, rx1 - 0.04, 4.62, 5.56, ret_z0 + 0.06, -3.82),  # back-left corner bastion tooth
-    ]
-    for x0, x1, y0, y1, z0, z1 in left_ret_crown:
-        mb.add_box_bounds(x0, x1, y0, y1, z0, z1)
+    # Return wall eroded cornice + weathered organic ruined skyline
+    add_weathered_cap_block(
+        mb, rx0 - 0.14, rx1 + 0.12, 4.72, 4.93, -3.88, wall_z0,
+        slope_z=0.06, top_inset_z0=0.22, top_inset_x0=0.05, top_inset_x1=0.05,
+        bevel=0.05, top_bevel=0.065, rng=rng, chip=0.018,
+    )
+    add_weathered_cap_block(
+        mb, rx0, rx1, 4.90, 6.66, -2.30, wall_z0,
+        slope_z=0.22, top_inset_z0=0.14, top_inset_x0=0.08, top_inset_x1=0.08,
+        bevel=0.065, top_bevel=0.10, rng=rng, chip=0.024,
+    )
+    add_weathered_cap_block(
+        mb, rx0 + 0.06, rx1 - 0.10, 6.64, 7.30, -1.96, wall_z0,
+        slope_z=0.28, top_inset_z0=0.24, top_inset_x0=0.12, top_inset_x1=0.12,
+        bevel=0.065, top_bevel=0.11, rng=rng, chip=0.026,
+    )
+    add_weathered_cap_block(
+        mb, rx0 + 0.04, rx1 - 0.08, 4.90, 5.76, -3.14, -2.26,
+        slope_z=0.24, top_inset_z0=0.16, top_inset_x0=0.10, top_inset_x1=0.10,
+        bevel=0.06, top_bevel=0.10, rng=rng, chip=0.024,
+    )
+    add_weathered_cap_block(
+        mb, rx0 + 0.10, rx1 - 0.18, 4.74, 5.20, -3.84, -3.08,
+        slope_z=-0.08, top_inset_z0=0.12, top_inset_z1=0.12, top_inset_x0=0.10, top_inset_x1=0.10,
+        bevel=0.055, top_bevel=0.085, rng=rng, chip=0.022,
+    )
+    add_weathered_cap_block(
+        mb, rx0 - 0.02, rx1 - 0.04, 4.60, 5.56, ret_z0 + 0.06, -3.80,
+        slope_z=-0.18, top_inset_z0=0.18, top_inset_x0=0.10, top_inset_x1=0.10,
+        bevel=0.065, top_bevel=0.11, rng=rng, chip=0.024,
+    )
 
     # B. CENTER PIER RETURN WALL (x=-0.58..+0.58, z=-4.92..-1.20) WITH SIDE ARCHED PASSAGE!
     cx0, cx1 = -0.58, 0.58
@@ -1020,11 +1261,27 @@ def build_temple_arch_main(path: Path) -> None:
     mb.add_box_bounds(cx0, cx1, p_cy, 4.38, -2.22, wall_z0)
     mb.add_box_bounds(cx0, cx1, p_cy, 3.32, -3.96, -3.38)
     add_spandrel_over_arch_x(mb, -3.38, -2.22, p_cz, p_cy, p_rout - 0.04, 3.92, cx0, cx1, segments=10)
-    # Crumbled buttress tail extending back to c_ret_z0
-    mb.add_box_bounds(cx0 + 0.04, cx1 - 0.04, 0.64, 2.38, -4.48, -3.96)
-    mb.add_box_bounds(cx0 + 0.08, cx1 - 0.08, 0.64, 1.48, c_ret_z0, -4.48)
-    mb.add_box_bounds(cx0 - 0.06, cx1 + 0.06, 4.38, 4.86, -1.96, wall_z0)
-    mb.add_box_bounds(cx0 + 0.06, cx1 - 0.06, 3.92, 4.24, -2.92, -2.30)
+    # Crumbled weathered buttress tail extending back to c_ret_z0
+    add_weathered_cap_block(
+        mb, cx0 + 0.04, cx1 - 0.04, 0.64, 2.40, -4.48, -3.94,
+        slope_z=0.22, top_inset_z0=0.14, top_inset_x0=0.06, top_inset_x1=0.06,
+        bevel=0.06, top_bevel=0.10, rng=rng, chip=0.022,
+    )
+    add_weathered_cap_block(
+        mb, cx0 + 0.08, cx1 - 0.08, 0.64, 1.50, c_ret_z0, -4.44,
+        slope_z=0.24, top_inset_z0=0.18, top_inset_x0=0.08, top_inset_x1=0.08,
+        bevel=0.055, top_bevel=0.10, rng=rng, chip=0.020,
+    )
+    add_weathered_cap_block(
+        mb, cx0 - 0.06, cx1 + 0.06, 4.36, 4.88, -1.98, wall_z0,
+        slope_z=0.18, top_inset_z0=0.14, top_inset_x0=0.08, top_inset_x1=0.08,
+        bevel=0.06, top_bevel=0.10, rng=rng, chip=0.022,
+    )
+    add_weathered_cap_block(
+        mb, cx0 + 0.06, cx1 - 0.06, 3.90, 4.28, -2.96, -2.26,
+        slope_z=0.14, top_inset_z0=0.14, top_inset_x0=0.08, top_inset_x1=0.08,
+        bevel=0.055, top_bevel=0.09, rng=rng, chip=0.022,
+    )
 
     # Grounded small protruding rubble accents at pier corners
     add_beveled_stone_block(mb, -4.24, 0.16, 1.04, 0.48, 0.34, 0.44, bevel=0.045, rot=(0.04, 0.25, -0.05))
@@ -1032,7 +1289,7 @@ def build_temple_arch_main(path: Path) -> None:
     add_beveled_stone_block(mb, -3.72, 0.18, -5.22, 0.54, 0.36, 0.44, bevel=0.045, rot=(0.02, -0.22, 0.03))
 
     mb.shift_to_y_min(0.0)
-    mb.write_obj(path, "Deep 3D ruined Romanesque sanctuary arcade (~8.5 x 8.6 x 6.6 m)")
+    mb.write_obj(path, "Deep 3D ruined Romanesque sanctuary arcade (~8.5 x 8.5 x 6.9 m, weathered crown)")
 
 
 def _build_column_base(mb: MeshBuilder, mat: str = "stone") -> None:
@@ -2004,8 +2261,14 @@ def _build_closed_terrain_shell(
     mat_fn: Callable[[Vec3], str],
     uv_scale: float = 0.08,
     base_y: float = 0.0,
+    smooth_ny_threshold: float = 0.55,
+    mat_order: tuple[str, ...] = (),
 ) -> None:
-    """Build watertight closed terrain solid with crisp faceted cliffs & sealed skirt."""
+    """Build watertight terrain solid: smooth vertex-averaged normals on tops/beaches,
+    crisp faceted normals on steep vertical cliff risers (n.y < smooth_ny_threshold)."""
+    for m in mat_order:
+        mb._register_mat(m)
+
     nx, nz = len(xs), len(zs)
     top_idx = [[0] * nz for _ in range(nx)]
     for ix, x in enumerate(xs):
@@ -2013,26 +2276,67 @@ def _build_closed_terrain_shell(
             y = max(base_y, height_fn(x, z))
             top_idx[ix][iz] = mb.add_vert((x, y, z))
 
-    # Top surface quads (ensure outward +Y normals!)
+    # First pass: collect top-surface triangles and accumulate area-weighted smooth normals
+    # strictly from non-steep triangles (grassy tops, rolling slopes, sandy beaches).
+    top_tris: list[tuple[int, int, int, Vec3, str]] = []
+    smooth_accum: dict[int, Vec3] = {}
+
     for ix in range(nx - 1):
         for iz in range(nz - 1):
             a = top_idx[ix][iz]
             b = top_idx[ix][iz + 1]
             c = top_idx[ix + 1][iz + 1]
             d = top_idx[ix + 1][iz]
-            # Split along shortest/cleanest diagonal
-            for t0, t1, t2 in ((a, b, c), (a, c, d)):
+            # Contour-aligned diagonal split prevents sawtooth zippering across curved cliff risers
+            dy_ac = abs(mb.verts[a][1] - mb.verts[c][1])
+            dy_bd = abs(mb.verts[b][1] - mb.verts[d][1])
+            tri_pair = ((a, b, c), (a, c, d)) if dy_ac <= dy_bd else ((a, b, d), (b, c, d))
+            for t0, t1, t2 in tri_pair:
                 pa, pb, pc = mb.verts[t0], mb.verts[t1], mb.verts[t2]
-                fn = tri_normal(pa, pb, pc)
-                if fn[1] < 0.0:
+                raw_n = v_cross(v_sub(pb, pa), v_sub(pc, pa))
+                area2 = v_len(raw_n)
+                if area2 < 1e-10:
+                    continue
+                if raw_n[1] < 0.0:
                     t1, t2 = t2, t1
-                    fn = v_scale(fn, -1.0)
+                    pb, pc = pc, pb
+                    raw_n = v_scale(raw_n, -1.0)
+                fn = v_scale(raw_n, 1.0 / area2)
                 m = mat_fn(fn)
-                # Also allow sand override when triangle average y is very low
                 avg_y = (pa[1] + pb[1] + pc[1]) / 3.0
-                if m == "grass" and avg_y < 0.82 and "sand" in ("sand",):
-                    m = mat_fn((fn[0], -999.0 + avg_y, fn[2]))  # signal low elevation hook
-                mb.add_tri(t0, t1, t2, mat=m, uv_scale=uv_scale)
+                if m == "grass" and avg_y < 0.92 and fn[1] >= smooth_ny_threshold:
+                    m = mat_fn((fn[0], -999.0 + avg_y, fn[2]))
+                top_tris.append((t0, t1, t2, fn, m))
+                if fn[1] >= smooth_ny_threshold:
+                    for vid in (t0, t1, t2):
+                        prev = smooth_accum.get(vid, (0.0, 0.0, 0.0))
+                        smooth_accum[vid] = v_add(prev, raw_n)
+
+    smooth_normals: dict[int, Vec3] = {}
+    for vid, acc in smooth_accum.items():
+        if v_len(acc) > 1e-9:
+            smooth_normals[vid] = v_norm(acc)
+
+    # Second pass: emit top-surface triangles with smooth normals on tops/beaches
+    # and crisp faceted normals on steep vertical cliff risers (n.y < 0.55).
+    for t0, t1, t2, fn, m in top_tris:
+        pa, pb, pc = mb.verts[t0], mb.verts[t1], mb.verts[t2]
+        if fn[1] >= smooth_ny_threshold:
+            tri_ns: list[Vec3] = []
+            for vid in (t0, t1, t2):
+                vn = smooth_normals.get(vid, fn)
+                if v_dot(fn, vn) <= 0.05:
+                    vn = v_norm(v_add(vn, fn))
+                tri_ns.append(vn)
+            # Continuous planar top-down UVs prevent seam flips on gentle grassy slopes
+            top_uvs: tuple[Vec2, Vec2, Vec2] = (
+                (pa[0] * uv_scale, pa[2] * uv_scale),
+                (pb[0] * uv_scale, pb[2] * uv_scale),
+                (pc[0] * uv_scale, pc[2] * uv_scale),
+            )
+            mb.add_tri(t0, t1, t2, mat=m, uvs=top_uvs, norms=(tri_ns[0], tri_ns[1], tri_ns[2]), uv_scale=uv_scale)
+        else:
+            mb.add_tri(t0, t1, t2, mat=m, norms=(fn, fn, fn), uv_scale=uv_scale)
 
     # Outer skirt walls sealed down to y=base_y + flat bottom cap
     def add_skirt_edge(edge_indices: list[int], outward_dir: Vec3) -> None:
@@ -2069,7 +2373,7 @@ def _build_closed_terrain_shell(
 
 
 def build_distant_coast_left(path: Path) -> None:
-    """~54 m W x 26 m D x 7.2 m H lower, longer, craggier terraced peninsula & sandy cove.
+    """~54 m W x 26 m D x 10.5 m H smooth-top tall terraced headland bluff & curving sandy cove.
 
     Surfaces:
       0: grass
@@ -2077,114 +2381,136 @@ def build_distant_coast_left(path: Path) -> None:
       2: sand
     """
     mb = MeshBuilder("grass", uv_scale=0.10)
-    nx, nz = 42, 24
+    nx, nz = 56, 32
     xs = [-27.0 + 54.0 * i / (nx - 1) for i in range(nx)]
     zs = [-13.0 + 26.0 * j / (nz - 1) for j in range(nz)]
 
-    def step_terrace(raw: float, crag: float) -> float:
-        """Snap peninsula into crisp jagged multi-tiered coastal cliff shelves."""
-        if raw < 0.07:
+    def smooth01(t: float) -> float:
+        t = max(0.0, min(1.0, t))
+        return t * t * (3.0 - 2.0 * t)
+
+    def step_terrace(raw: float, roll: float) -> float:
+        """Clean stepped rocky terraces descending from ~10.5 m far-left bluff to sandy cove."""
+        if raw < 0.06:
             return 0.0
-        if raw < 0.14:
-            return (raw - 0.07) / 0.07 * 0.38  # smooth sandy slope into waterline
-        if raw < 0.24:
-            return 0.38 + (raw - 0.14) * 1.9 + crag * 0.08  # curved sandy cove beach
+        if raw < 0.21:
+            # Smooth gentle curving sandy cove shoreline (0..0.84 m)
+            return smooth01((raw - 0.06) / 0.15) * 0.84 + roll * 0.04
+        if raw < 0.245:
+            # Steep rocky coastal riser 1 (0.84 -> 3.10 m, crisp faceted n.y < 0.55)
+            t = (raw - 0.21) / 0.035
+            return 0.84 + t * 2.26 + roll * 0.10
         if raw < 0.45:
-            t = min(1.0, (raw - 0.24) / 0.055)
-            return 0.58 + t * 2.05 + (raw - 0.295) * 0.6 + crag * 0.28  # low cliff shelf (~2.6 m)
+            # Smooth rolling lower grassy terrace (3.10 -> 3.75 m)
+            return 3.10 + smooth01((raw - 0.245) / 0.205) * 0.65 + roll * 0.18
+        if raw < 0.488:
+            # Steep rocky riser 2 (3.75 -> 6.20 m, crisp faceted n.y < 0.55)
+            t = (raw - 0.45) / 0.038
+            return 3.75 + t * 2.45 + roll * 0.12
         if raw < 0.69:
-            t = min(1.0, (raw - 0.45) / 0.055)
-            return 2.72 + t * 2.15 + (raw - 0.505) * 0.55 + crag * 0.34  # mid terrace (~4.9 m)
-        if raw < 0.88:
-            t = min(1.0, (raw - 0.69) / 0.06)
-            return 4.98 + t * 1.55 + (raw - 0.75) * 0.45 + crag * 0.32  # upper ridge (~6.6 m)
-        t = min(1.0, (raw - 0.88) / 0.07)
-        return min(7.2, 6.58 + t * 0.52 + crag * 0.22)  # craggy plateau cap (<= 7.2 m)
+            # Smooth rolling mid coastal terrace (6.20 -> 6.95 m)
+            return 6.20 + smooth01((raw - 0.488) / 0.202) * 0.75 + roll * 0.20
+        if raw < 0.728:
+            # Steep upper headland cliff riser 3 (6.95 -> 9.25 m, crisp faceted n.y < 0.55)
+            t = (raw - 0.69) / 0.038
+            return 6.95 + t * 2.30 + roll * 0.14
+        if raw < 0.90:
+            # Tall sweeping A1 grassy headland bluff (9.25 -> 10.05 m)
+            return 9.25 + smooth01((raw - 0.728) / 0.172) * 0.80 + roll * 0.22
+        # High far-left A1 crown rising cleanly to ~10.50 m
+        return min(10.50, 10.05 + smooth01((raw - 0.90) / 0.14) * 0.45 + roll * 0.14)
 
     def height_fn(x: float, z: float) -> float:
-        u = (x + 27.0) / 54.0  # 0 left -> 1 right
-        v = (z + 13.0) / 26.0  # 0 back -> 1 front
-        # Longer gently-sloped peninsula silhouette curving seaward on right & front
-        raw = 1.04 - 0.90 * (u ** 1.05) - 0.66 * (v ** 1.12)
-        # Dual jagged coastal headland spurs along the cliff face
-        prom_a = math.exp(-((u - 0.38) ** 2 / 0.032 + (v - 0.64) ** 2 / 0.040)) * 0.30
-        prom_b = math.exp(-((u - 0.62) ** 2 / 0.025 + (v - 0.46) ** 2 / 0.038)) * 0.26
-        # Deep sweeping semicircular sandy cove carved on right/front
-        cove = math.exp(-((u - 0.74) ** 2 / 0.032 + (v - 0.72) ** 2 / 0.044)) * 0.58
-        # Crisp multi-frequency coastal crag & horizontal strata breakup (no flat wedge slab!)
+        u = (x + 27.0) / 54.0  # 0 far-left A1 edge -> 1 right tip behind sword
+        v = (z + 13.0) / 26.0  # 0 back horizon -> 1 front sea/cove facing camera
+        # Sweeping peninsula mass peaking high on far-left A1 edge and tapering toward B1-B2
+        raw = 1.12 - 0.96 * (u ** 1.02) - 0.62 * (v ** 1.18)
+        # Dual organic headland spurs curving forward along the bay cliff edge
+        prom_a = math.exp(-((u - 0.30) ** 2 / 0.036 + (v - 0.56) ** 2 / 0.048)) * 0.28
+        prom_b = math.exp(-((u - 0.58) ** 2 / 0.028 + (v - 0.44) ** 2 / 0.040)) * 0.22
+        # Broad curving semicircular sandy cove carved into B1-B2 foreground shoreline
+        cove = math.exp(-((u - 0.74) ** 2 / 0.038 + (v - 0.70) ** 2 / 0.052)) * 0.60
+        # Gentle organic headland contour wobble (avoids straight wedge lines without sharp spikes)
         strata_wobble = (
-            0.055 * math.sin(u * 13.0 + v * 6.5)
-            + 0.042 * math.cos(v * 14.0 - u * 7.5)
-            + 0.026 * math.sin(u * 27.0 - v * 19.0)
+            0.045 * math.sin(u * 10.5 + v * 5.0)
+            + 0.032 * math.cos(v * 11.0 - u * 6.0)
+            + 0.015 * math.sin(u * 19.0 - v * 13.0)
         )
-        crag = (
-            0.55 * math.sin(x * 0.42 + z * 0.33)
-            + 0.30 * math.cos(x * 0.85 - z * 0.62)
-            + 0.15 * math.sin(x * 1.45 + z * 1.15)
+        roll = (
+            0.55 * math.sin(x * 0.22 + z * 0.18)
+            + 0.30 * math.cos(x * 0.38 - z * 0.30)
+            + 0.15 * math.sin(x * 0.62 + z * 0.52)
         )
-        h = step_terrace(raw + prom_a + prom_b - cove + strata_wobble, crag)
-        # Subtle horizontal rock-strata rib notches on mid-height cliff faces
-        if 1.1 < h < 6.4:
-            h += 0.12 * math.sin(h * 3.8 + x * 0.25)
-        return max(0.0, min(7.2, h))
+        h = step_terrace(raw + prom_a + prom_b - cove + strata_wobble, roll)
+        return max(0.0, min(10.50, h))
 
     def mat_fn(fn: Vec3) -> str:
         if fn[1] < -100.0:
             return "sand"
-        return "grass" if fn[1] >= 0.77 else "cliff"
+        return "grass" if fn[1] >= 0.68 else "cliff"
 
-    _build_closed_terrain_shell(mb, xs, zs, height_fn, mat_fn, uv_scale=0.10, base_y=0.0)
+    _build_closed_terrain_shell(
+        mb, xs, zs, height_fn, mat_fn, uv_scale=0.10, base_y=0.0,
+        smooth_ny_threshold=0.55, mat_order=("grass", "cliff", "sand"),
+    )
     mb.shift_to_y_min(0.0)
-    mb.write_obj(path, "Lower craggy terraced coastal peninsula with sandy cove (~54 x 26 x 7.2 m)")
+    mb.write_obj(path, "Smooth-top tall terraced coastal headland & curving sandy cove (~54 x 26 x 10.5 m)")
 
 
 def build_distant_coast_right(path: Path) -> None:
-    """~62 m W x 15 m D x 4.2 m H low narrow distant horizon headland sliver.
+    """~62 m W x 15 m D x 5.6 m H smooth rolling hazy coastal headland.
 
     Surfaces:
       0: grass
       1: cliff
     """
     mb = MeshBuilder("grass", uv_scale=0.09)
-    nx, nz = 38, 16
+    nx, nz = 48, 20
     xs = [-31.0 + 62.0 * i / (nx - 1) for i in range(nx)]
     zs = [-7.5 + 15.0 * j / (nz - 1) for j in range(nz)]
 
+    def smooth01(t: float) -> float:
+        t = max(0.0, min(1.0, t))
+        return t * t * (3.0 - 2.0 * t)
+
     def height_fn(x: float, z: float) -> float:
-        u = (x + 31.0) / 62.0  # 0 left tip tapering cleanly into horizon sea -> 1 right headland
+        u = (x + 31.0) / 62.0  # 0 left tip tapering cleanly into sea -> 1 right bluff
         v = (z + 7.5) / 15.0   # 0 back -> 1 front waterline
-        # Narrow elongated ridge with gentle shoulder dips instead of a blob
-        slope = (u ** 0.88) * (1.0 - 0.82 * (v ** 1.15))
-        shoulders = (
-            0.18 * math.sin(u * math.pi * 3.2 - 0.6)
-            + 0.08 * math.cos(u * 17.0 + v * 5.0)
-            + 0.04 * math.sin(x * 0.55 - z * 0.90)
-        ) * (1.0 - v * 0.55)
-        raw = slope + shoulders
-        if raw < 0.16:
+        # Natural rolling headland profile climbing softly from left tip to ~5.6 m right bluff
+        env = smooth01((u - 0.05) / 0.85) * (1.0 - 0.78 * (v ** 1.25))
+        # Twin gentle coastal hills / saddle silhouette instead of a flat strip
+        hill_mid = math.exp(-((u - 0.56) ** 2 / 0.055 + (v - 0.30) ** 2 / 0.20)) * 0.24
+        hill_far = math.exp(-((u - 0.86) ** 2 / 0.070 + (v - 0.24) ** 2 / 0.26)) * 0.36
+        roll = (
+            0.09 * math.sin(u * math.pi * 2.8 - 0.5)
+            + 0.04 * math.cos(u * 12.0 + v * 4.5)
+            + 0.02 * math.sin(x * 0.28 - z * 0.45)
+        ) * (1.0 - v * 0.50)
+        raw = env + hill_mid + hill_far + roll
+        if raw < 0.14:
             return 0.0
-        # Crisp gently stepped coastal bluff terraces capped strictly at 4.2 m
-        if raw < 0.28:
-            h = (raw - 0.16) / 0.12 * 1.45
-        elif raw < 0.52:
-            t = min(1.0, (raw - 0.28) / 0.06)
-            h = 1.45 + t * 1.25 + (raw - 0.34) * 0.8
+        # Smooth shoreline rocky cliff rise to a rolling coastal bluff shoulder + rounded grassy crown
+        if raw < 0.20:
+            h = (raw - 0.14) / 0.06 * 2.25  # crisp rocky shoreline cliff base (n.y < 0.55)
+        elif raw < 0.58:
+            h = 2.25 + smooth01((raw - 0.20) / 0.38) * 1.95
+        elif raw < 0.64:
+            h = 4.20 + (raw - 0.58) / 0.06 * 0.85
         else:
-            t = min(1.0, (raw - 0.52) / 0.07)
-            h = 2.84 + t * 1.10 + (raw - 0.59) * 0.5
-        # Subtle strata break along face
-        if 0.6 < h < 3.8:
-            h += 0.09 * math.sin(h * 4.2 + x * 0.3)
-        return max(0.0, min(4.2, h))
+            h = 5.05 + smooth01((raw - 0.64) / 0.38) * 0.55
+        return max(0.0, min(5.60, h))
 
     def mat_fn(fn: Vec3) -> str:
         if fn[1] < -100.0:
             return "grass"
-        return "grass" if fn[1] >= 0.72 else "cliff"
+        return "grass" if fn[1] >= 0.68 else "cliff"
 
-    _build_closed_terrain_shell(mb, xs, zs, height_fn, mat_fn, uv_scale=0.09, base_y=0.0)
+    _build_closed_terrain_shell(
+        mb, xs, zs, height_fn, mat_fn, uv_scale=0.09, base_y=0.0,
+        smooth_ny_threshold=0.55, mat_order=("grass", "cliff"),
+    )
     mb.shift_to_y_min(0.0)
-    mb.write_obj(path, "Low narrow distant horizon headland sliver (~62 x 15 x 4.2 m)")
+    mb.write_obj(path, "Smooth rolling distant coastal headland (~62 x 15 x 5.6 m)")
 
 
 # ---------------------------------------------------------------------------

@@ -61,6 +61,11 @@ const SHORE_PAD_M: float = 4.0
 		smooth_dirt_ramps = value
 		if is_node_ready():
 			rebuild_terrain()
+@export var organic_cliff_contours: bool = false:
+	set(value):
+		organic_cliff_contours = value
+		if is_node_ready():
+			rebuild_terrain()
 @export_range(1, 8, 1) var stair_steps_per_tier: int = 4:
 	set(value):
 		stair_steps_per_tier = value
@@ -562,6 +567,9 @@ func _build_subgrid_xz() -> void:
 	_sub_h = grid_h * SUB + 1
 	_sub_xz.resize(_sub_w * _sub_h)
 	var sub_step := cell_size / float(SUB)
+	var is_cliff_smooth := PackedByteArray()
+	if organic_cliff_contours:
+		is_cliff_smooth.resize(_sub_w * _sub_h)
 
 	for sz in range(_sub_h):
 		for sx in range(_sub_w):
@@ -599,16 +607,176 @@ func _build_subgrid_xz() -> void:
 			var jx := 0.0
 			var jz := 0.0
 			if is_cliff_edge and not on_border:
-				# Kết hợp nhiễu thô và nhiễu chi tiết để đường mép vách gãy khúc tự nhiên
-				var safe_j := minf(cliff_jitter, sub_step * 0.45)
-				var coarse_x := (sin(float(sz) * 0.65 + 1.3) * 0.4 + cos(float(sx) * 0.45) * 0.25)
-				var coarse_z := (cos(float(sx) * 0.62 + 0.7) * 0.4 + sin(float(sz) * 0.48) * 0.25)
-				var fine_x := (_hash2(sx, sz, 11) - 0.5) * 2.0
-				var fine_z := (_hash2(sx, sz, 29) - 0.5) * 2.0
-				jx = clampf((fine_x * 0.78 + coarse_x * 0.35) * safe_j, -safe_j, safe_j)
-				jz = clampf((fine_z * 0.78 + coarse_z * 0.35) * safe_j, -safe_j, safe_j)
+				if organic_cliff_contours:
+					is_cliff_smooth[sz * _sub_w + sx] = 1
+					# Kết hợp uốn lượn đa tần số (macro-scallop ~0.18-0.26 m) và rung chi tiết nhẹ
+					var safe_j := minf(cliff_jitter, sub_step * 0.42)
+					var scallop_x := (
+						sin(base_z * 0.58 + 0.9) * 0.14
+						+ cos(base_z * 1.15 - base_x * 0.22 + 2.1) * 0.075
+						+ sin(base_x * 0.44 + base_z * 0.31) * 0.045
+					)
+					var scallop_z := (
+						cos(base_x * 0.52 + 0.4) * 0.14
+						+ sin(base_x * 1.08 + base_z * 0.25 + 1.4) * 0.075
+						+ cos(base_z * 0.42 - base_x * 0.29) * 0.045
+					)
+					var fine_x := (_hash2(sx, sz, 11) - 0.5) * 2.0
+					var fine_z := (_hash2(sx, sz, 29) - 0.5) * 2.0
+					jx = scallop_x + fine_x * safe_j * 0.38
+					jz = scallop_z + fine_z * safe_j * 0.38
+				else:
+					# Kết hợp nhiễu thô và nhiễu chi tiết để đường mép vách gãy khúc tự nhiên
+					var safe_j := minf(cliff_jitter, sub_step * 0.45)
+					var coarse_x := (sin(float(sz) * 0.65 + 1.3) * 0.4 + cos(float(sx) * 0.45) * 0.25)
+					var coarse_z := (cos(float(sx) * 0.62 + 0.7) * 0.4 + sin(float(sz) * 0.48) * 0.25)
+					var fine_x := (_hash2(sx, sz, 11) - 0.5) * 2.0
+					var fine_z := (_hash2(sx, sz, 29) - 0.5) * 2.0
+					jx = clampf((fine_x * 0.78 + coarse_x * 0.35) * safe_j, -safe_j, safe_j)
+					jz = clampf((fine_z * 0.78 + coarse_z * 0.35) * safe_j, -safe_j, safe_j)
 
 			_sub_xz[sz * _sub_w + sx] = Vector2(base_x + jx, base_z + jz)
+
+	if organic_cliff_contours:
+		_smooth_organic_cliff_contours(is_cliff_smooth, sub_step)
+
+
+func _is_cliff_edge_segment(sx0: int, sz0: int, sx1: int, sz1: int) -> bool:
+	# Kiểm tra đoạn nối giữa 2 đỉnh phụ liền kề có thật sự nằm trên biên chênh độ cao/bờ biển không
+	if sx0 == sx1:
+		var z_mid := mini(sz0, sz1)
+		var r := z_mid / SUB
+		var c_l := (sx0 - 1) / SUB if sx0 > 0 else -1
+		var c_r := sx0 / SUB
+		var tl := _cell_type[_idx(c_l, r)] if _in_bounds(c_l, r) else CELL_SEA
+		var tr := _cell_type[_idx(c_r, r)] if _in_bounds(c_r, r) else CELL_SEA
+		if _is_ramp_or_stairs(tl) or _is_ramp_or_stairs(tr):
+			return false
+		if tl == CELL_SEA and tr == CELL_SEA:
+			return false
+		if tl == CELL_SEA or tr == CELL_SEA:
+			return true
+		return _cell_height[_idx(c_l, r)] != _cell_height[_idx(c_r, r)]
+	else:
+		var x_mid := mini(sx0, sx1)
+		var c := x_mid / SUB
+		var r_u := (sz0 - 1) / SUB if sz0 > 0 else -1
+		var r_d := sz0 / SUB
+		var tu := _cell_type[_idx(c, r_u)] if _in_bounds(c, r_u) else CELL_SEA
+		var td := _cell_type[_idx(c, r_d)] if _in_bounds(c, r_d) else CELL_SEA
+		if _is_ramp_or_stairs(tu) or _is_ramp_or_stairs(td):
+			return false
+		if tu == CELL_SEA and td == CELL_SEA:
+			return false
+		if tu == CELL_SEA or td == CELL_SEA:
+			return true
+		return _cell_height[_idx(c, r_u)] != _cell_height[_idx(c, r_d)]
+
+
+func _smooth_organic_cliff_contours(is_cliff_smooth: PackedByteArray, sub_step: float) -> void:
+	# 2 lượt làm mượt đường đồng mức: kéo mỗi đỉnh mép vách 35% về trung bình XZ các đỉnh lân cận cùng biên
+	var next_xz := PackedVector2Array()
+	next_xz.resize(_sub_xz.size())
+	var dirs4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var max_shift := sub_step * 0.72
+
+	for _pass in range(2):
+		for i in range(_sub_xz.size()):
+			next_xz[i] = _sub_xz[i]
+		for sz in range(1, _sub_h - 1):
+			for sx in range(1, _sub_w - 1):
+				var vidx := sz * _sub_w + sx
+				if is_cliff_smooth[vidx] == 0:
+					continue
+				var avg := Vector2.ZERO
+				var count := 0
+				for d in dirs4:
+					var nx := sx + d.x
+					var nz := sz + d.y
+					var nidx := nz * _sub_w + nx
+					if is_cliff_smooth[nidx] != 0 and _is_cliff_edge_segment(sx, sz, nx, nz):
+						avg += _sub_xz[nidx]
+						count += 1
+				if count > 0:
+					avg /= float(count)
+					var relaxed := _sub_xz[vidx].lerp(avg, 0.35)
+					var base := Vector2(origin_x + float(sx) * sub_step, origin_z + float(sz) * sub_step)
+					var off := relaxed - base
+					if off.length() > max_shift:
+						relaxed = base + off.normalized() * max_shift
+					next_xz[vidx] = relaxed
+		for i in range(_sub_xz.size()):
+			_sub_xz[i] = next_xz[i]
+
+	# Kéo nhẹ đỉnh đất liền bên cạnh mép vách để mặt cỏ 2x2 đều đặn, tuyệt đối không gập tam giác
+	for i in range(_sub_xz.size()):
+		next_xz[i] = _sub_xz[i]
+	for sz in range(1, _sub_h - 1):
+		for sx in range(1, _sub_w - 1):
+			var vidx := sz * _sub_w + sx
+			if is_cliff_smooth[vidx] != 0:
+				continue
+			# Bỏ qua mọi đỉnh chạm vào cầu thang/dốc
+			var c_min := maxi(0, (sx - 1) / SUB)
+			var c_max := mini(grid_w - 1, sx / SUB)
+			var r_min := maxi(0, (sz - 1) / SUB)
+			var r_max := mini(grid_h - 1, sz / SUB)
+			var touches_ramp := false
+			for r in range(r_min, r_max + 1):
+				for c in range(c_min, c_max + 1):
+					if _is_ramp_or_stairs(_cell_type[_idx(c, r)]):
+						touches_ramp = true
+						break
+				if touches_ramp:
+					break
+			if touches_ramp:
+				continue
+			var avg_disp := Vector2.ZERO
+			var ncount := 0
+			for d in dirs4:
+				var nx := sx + d.x
+				var nz := sz + d.y
+				var nidx := nz * _sub_w + nx
+				if is_cliff_smooth[nidx] != 0:
+					var nbase := Vector2(origin_x + float(nx) * sub_step, origin_z + float(nz) * sub_step)
+					avg_disp += (_sub_xz[nidx] - nbase)
+					ncount += 1
+			if ncount > 0:
+				var base := Vector2(origin_x + float(sx) * sub_step, origin_z + float(sz) * sub_step)
+				next_xz[vidx] = base + (avg_disp / float(ncount)) * 0.35
+	for i in range(_sub_xz.size()):
+		_sub_xz[i] = next_xz[i]
+
+	# Bảo đảm thứ tự đơn điệu trên lưới phụ để 100% không bao giờ lật tam giác
+	var min_span := sub_step * 0.25
+	for _guard in range(3):
+		var adjusted := false
+		for sz in range(_sub_h):
+			for sx in range(_sub_w - 1):
+				var i0 := sz * _sub_w + sx
+				var i1 := i0 + 1
+				var dx := _sub_xz[i1].x - _sub_xz[i0].x
+				if dx < min_span:
+					var mid := (_sub_xz[i0].x + _sub_xz[i1].x) * 0.5
+					if sx > 0 and is_cliff_smooth[i0] != 0:
+						_sub_xz[i0].x = mid - min_span * 0.5
+					if sx + 1 < _sub_w - 1 and is_cliff_smooth[i1] != 0:
+						_sub_xz[i1].x = mid + min_span * 0.5
+					adjusted = true
+		for sz in range(_sub_h - 1):
+			for sx in range(_sub_w):
+				var i0 := sz * _sub_w + sx
+				var i1 := i0 + _sub_w
+				var dz := _sub_xz[i1].y - _sub_xz[i0].y
+				if dz < min_span:
+					var mid := (_sub_xz[i0].y + _sub_xz[i1].y) * 0.5
+					if sz > 0 and is_cliff_smooth[i0] != 0:
+						_sub_xz[i0].y = mid - min_span * 0.5
+					if sz + 1 < _sub_h - 1 and is_cliff_smooth[i1] != 0:
+						_sub_xz[i1].y = mid + min_span * 0.5
+					adjusted = true
+		if not adjusted:
+			break
 
 
 func _get_sub_xz(sx: int, sz: int) -> Vector2:
@@ -1255,12 +1423,25 @@ func _emit_craggy_cliff_seg(
 
 		var disp0 := 0.0
 		var disp1 := 0.0
-		if not lock0 and not anchored_levels.has(Vector3i(sv0.x, sv0.y, yk0)):
-			var batter0 := 0.09 if cur_y0 <= sea_level + 0.2 else 0.03
-			disp0 = ((_hash2(sv0.x, sv0.y, 100 + yk0 * 13) - 0.5) * 2.0 * wall_crag) + batter0
-		if not lock1 and not anchored_levels.has(Vector3i(sv1.x, sv1.y, yk1)):
-			var batter1 := 0.09 if cur_y1 <= sea_level + 0.2 else 0.03
-			disp1 = ((_hash2(sv1.x, sv1.y, 100 + yk1 * 13) - 0.5) * 2.0 * wall_crag) + batter1
+		if organic_cliff_contours:
+			# Độ thoải chân vách tự nhiên (talus batter) để mặt đá hứng ánh nắng ấm thay vì tối phẳng
+			var batter := frac * 0.28
+			if not lock0:
+				var crag0 := (_hash2(sv0.x, sv0.y, 100 + yk0 * 13) - 0.5) * 2.0 * wall_crag
+				disp0 = crag0 + batter
+			if not lock1:
+				var crag1 := (_hash2(sv1.x, sv1.y, 100 + yk1 * 13) - 0.5) * 2.0 * wall_crag
+				disp1 = crag1 + batter
+			if not is_sea_drop and step == v_steps:
+				cur_y0 -= 0.02
+				cur_y1 -= 0.02
+		else:
+			if not lock0 and not anchored_levels.has(Vector3i(sv0.x, sv0.y, yk0)):
+				var batter0 := 0.09 if cur_y0 <= sea_level + 0.2 else 0.03
+				disp0 = ((_hash2(sv0.x, sv0.y, 100 + yk0 * 13) - 0.5) * 2.0 * wall_crag) + batter0
+			if not lock1 and not anchored_levels.has(Vector3i(sv1.x, sv1.y, yk1)):
+				var batter1 := 0.09 if cur_y1 <= sea_level + 0.2 else 0.03
+				disp1 = ((_hash2(sv1.x, sv1.y, 100 + yk1 * 13) - 0.5) * 2.0 * wall_crag) + batter1
 
 		var cur0 := Vector3(p0.x + wn0.x * disp0, cur_y0, p0.y + wn0.z * disp0)
 		var cur1 := Vector3(p1.x + wn1.x * disp1, cur_y1, p1.y + wn1.z * disp1)
@@ -1352,8 +1533,8 @@ func _emit_grass_lips_and_tufts(
 		var view_bias := (out_n + Vector3(0.0, 0.0, 0.55)).normalized()
 		var base_yaw := atan2(view_bias.x, view_bias.z)
 
-		# 1. Cỏ rủ ngược xuống thân vách đá ngay dưới mép cỏ nhô (thêm biến thiên hữu cơ nhẹ)
-		if seg_hash < 0.84:
+		# 1. Cỏ rủ ngược xuống thân vách đá ngay dưới mép cỏ nhô (tắt khi bật organic_cliff_contours để lộ rõ vách đất đá)
+		if not organic_cliff_contours and seg_hash < 0.84:
 			var var_w := _hash2(sv0.x, sv1.y, 157)
 			var hang_s := 0.62 + seg_hash2 * 0.48
 			var hang_y_s := 0.72 + _hash2(sv0.x, sv1.y, 131) * 0.68
