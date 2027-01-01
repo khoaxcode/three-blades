@@ -2396,27 +2396,27 @@ def build_distant_coast_left(path: Path) -> None:
         if raw < 0.21:
             # Smooth gentle curving sandy cove shoreline (0..0.60 m)
             return smooth01((raw - 0.06) / 0.15) * 0.60 + roll * 0.03
-        if raw < 0.245:
-            # Steep rocky coastal riser 1 (0.60 -> 3.65 m, crisp faceted n.y < 0.55)
-            t = (raw - 0.21) / 0.035
+        if raw < 0.295:
+            # Smooth rounded coastal riser 1 (0.60 -> 3.65 m)
+            t = smooth01((raw - 0.21) / 0.085)
             return 0.60 + t * 3.05 + roll * 0.12
         if raw < 0.45:
             # Smooth rolling lower grassy terrace (3.65 -> 4.45 m)
-            return 3.65 + smooth01((raw - 0.245) / 0.205) * 0.80 + roll * 0.20
-        if raw < 0.488:
-            # Steep rocky riser 2 (4.45 -> 7.65 m, crisp faceted n.y < 0.55)
-            t = (raw - 0.45) / 0.038
+            return 3.65 + smooth01((raw - 0.295) / 0.155) * 0.80 + roll * 0.20
+        if raw < 0.535:
+            # Smooth rounded coastal riser 2 (4.45 -> 7.65 m)
+            t = smooth01((raw - 0.45) / 0.085)
             return 4.45 + t * 3.20 + roll * 0.14
         if raw < 0.69:
             # Smooth rolling mid coastal terrace (7.65 -> 8.65 m)
-            return 7.65 + smooth01((raw - 0.488) / 0.202) * 1.00 + roll * 0.22
-        if raw < 0.728:
-            # Steep upper headland cliff riser 3 (8.65 -> 11.75 m, crisp faceted n.y < 0.55)
-            t = (raw - 0.69) / 0.038
+            return 7.65 + smooth01((raw - 0.535) / 0.155) * 1.00 + roll * 0.22
+        if raw < 0.775:
+            # Smooth rounded upper headland cliff riser 3 (8.65 -> 11.75 m)
+            t = smooth01((raw - 0.69) / 0.085)
             return 8.65 + t * 3.10 + roll * 0.16
         if raw < 0.90:
             # Tall sweeping A1 grassy headland bluff (11.75 -> 12.85 m)
-            return 11.75 + smooth01((raw - 0.728) / 0.172) * 1.10 + roll * 0.24
+            return 11.75 + smooth01((raw - 0.775) / 0.125) * 1.10 + roll * 0.24
         # High far-left A1 crown rising cleanly to ~13.50 m
         return min(13.50, 12.85 + smooth01((raw - 0.90) / 0.14) * 0.65 + roll * 0.16)
 
@@ -2453,7 +2453,7 @@ def build_distant_coast_left(path: Path) -> None:
 
     _build_closed_terrain_shell(
         mb, xs, zs, height_fn, mat_fn, uv_scale=0.10, base_y=0.0,
-        smooth_ny_threshold=0.55, mat_order=("grass", "cliff", "sand"),
+        smooth_ny_threshold=0.25, mat_order=("grass", "cliff", "sand"),
     )
     mb.shift_to_y_min(0.0)
     mb.write_obj(path, "Smooth-top tall terraced coastal headland & curving sandy cove (~54 x 26 x 13.5 m)")

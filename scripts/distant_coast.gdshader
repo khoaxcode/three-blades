@@ -84,6 +84,6 @@ void fragment() {
 	}
 
 	ALBEDO = c;
-	EMISSION = c * 0.20;
+	EMISSION = c * 0.08;
 	ROUGHNESS = 0.95;
 }
