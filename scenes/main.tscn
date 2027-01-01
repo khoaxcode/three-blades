@@ -1,4 +1,4 @@
-﻿[gd_scene load_steps=121 format=3]
+[gd_scene load_steps=122 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/camera_follow.gd" id="2_camera"]
@@ -34,6 +34,7 @@
 [ext_resource type="Material" path="res://scenes/mat_distant_grass.tres" id="mat_distant_grass"]
 [ext_resource type="Material" path="res://scenes/mat_distant_cliff.tres" id="mat_distant_cliff"]
 [ext_resource type="Material" path="res://scenes/mat_distant_sand.tres" id="mat_distant_sand"]
+[ext_resource type="Material" path="res://scenes/mat_distant_horizon_right.tres" id="mat_distant_horizon_right"]
 [ext_resource type="PackedScene" path="res://scenes/tree_round.tscn" id="tree_round"]
 [ext_resource type="PackedScene" path="res://scenes/tree_airy.tscn" id="tree_airy"]
 [ext_resource type="ArrayMesh" path="res://assets/meshes/temple_arch_main.obj" id="mesh_temple_arch_main"]
@@ -361,9 +362,9 @@ shader_parameter/far_blur_strength = 0.18
 shader_parameter/near_blur_strength = 1.05
 shader_parameter/max_blur_px = 3.8
 shader_parameter/bokeh_highlight_boost = 0.35
-shader_parameter/sun_ray_strength = 0.10
-shader_parameter/sun_ray_origin = Vector2(0.24, -0.02)
-shader_parameter/sun_ray_color = Color(1, 0.86, 0.58, 1)
+shader_parameter/sun_ray_strength = 0.14
+shader_parameter/sun_ray_origin = Vector2(0.14, -0.04)
+shader_parameter/sun_ray_color = Color(1, 0.89, 0.62, 1)
 shader_parameter/vignette_intensity = 0.62
 shader_parameter/vignette_softness = 0.47
 shader_parameter/vignette_radius = 0.79
@@ -430,13 +431,13 @@ script = ExtResource("12_veg_scatter")
 enable_rich_meadow = true
 rich_meadow_spacing = 0.62
 rich_meadow_jitter = 0.24
-carpet_scale_mul = 0.42
-carpet_keep = 0.55
-rich_path_edge_grass_count = 70
-rich_cliff_lip_grass_count = 170
+carpet_scale_mul = 0.40
+carpet_keep = 0.52
+rich_path_edge_grass_count = 65
+rich_cliff_lip_grass_count = 160
 rich_grass_target_min = 900
-rich_grass_target_max = 2300
-rich_flower_count = 140
+rich_grass_target_max = 2200
+rich_flower_count = 160
 
 [node name="GrassMultiMesh" type="MultiMeshInstance3D" parent="Vegetation"]
 cast_shadow = 0
@@ -514,7 +515,7 @@ shade_shift = 0.03
 [node name="TempleRuins" type="Node3D" parent="Landmarks"]
 
 [node name="TempleArchMain" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.912078, 0.000000, -0.227407, 0.000000, 0.940000, 0.000000, 0.227407, 0.000000, 0.912078, 3.8, 5.7, -15.8)
+transform = Transform3D(1.106137, 0, -0.275791, 0, 1.14, 0, 0.275791, 0, 1.106137, 5.4, 6.65, -17.6)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/TempleArchMain"]
 cast_shadow = 1
@@ -534,7 +535,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 2.2, -0.1)
 shape = SubResource("BoxShape3D_arch_pier_outer")
 
 [node name="ColTall1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.920000, 0.000000, 0.000000, 0.000000, 0.920000, 0.000000, 0.000000, 0.000000, 0.920000, 8.9, 5.7, -15.6)
+transform = Transform3D(1.04, 0, 0, 0, 1.04, 0, 0, 0, 1.04, 10.6, 6.65, -17.2)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColTall1"]
 cast_shadow = 1
@@ -546,7 +547,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 shape = SubResource("CylinderShape3D_col_tall")
 
 [node name="ColTall2" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.830696, 0.000000, 0.222584, 0.000000, 0.860000, 0.000000, -0.222584, 0.000000, 0.830696, 10.8, 5.7, -15.9)
+transform = Transform3D(0.946607, 0, -0.253643, 0, 0.98, 0, 0.253643, 0, 0.946607, 12.4, 6.65, -17.4)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColTall2"]
 cast_shadow = 1
@@ -558,7 +559,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 shape = SubResource("CylinderShape3D_col_tall")
 
 [node name="ColMed1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.870055, 0.000000, 0.405714, 0.000000, 0.960000, 0.000000, -0.405714, 0.000000, 0.870055, 9.3, 5.7, -13.9)
+transform = Transform3D(0.951623, 0, -0.443749, 0, 1.05, 0, 0.443749, 0, 0.951623, 10.9, 6.65, -15.3)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColMed1"]
 cast_shadow = 1
@@ -570,7 +571,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
 shape = SubResource("CylinderShape3D_col_med")
 
 [node name="ColMed2" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.735403, 0.000000, -0.617076, 0.000000, 0.960000, 0.000000, 0.617076, 0.000000, 0.735403, 11.3, 5.7, -14.2)
+transform = Transform3D(0.796686, 0, 0.668499, 0, 1.04, 0, -0.668499, 0, 0.796686, 12.9, 6.65, -15.6)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColMed2"]
 cast_shadow = 1
@@ -582,7 +583,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
 shape = SubResource("CylinderShape3D_col_med")
 
 [node name="ColShort1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.939022, 0, 0.199595, 0, 0.96, 0, -0.199595, 0, 0.939022, 13.2, 5.7, -14.5)
+transform = Transform3D(1.017274, 0, -0.216228, 0, 1.04, 0, 0.216228, 0, 1.017274, 14.6, 6.65, -15.8)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColShort1"]
 cast_shadow = 1
@@ -594,7 +595,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("CylinderShape3D_col_short")
 
 [node name="ColDrum1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.743145, 0, 0.669131, 0, 1, 0, -0.669131, 0, 0.743145, 11.8, 5.7, -13)
+transform = Transform3D(0.743145, 0, -0.669131, 0, 1, 0, 0.669131, 0, 0.743145, 13.2, 6.65, -14.2)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColDrum1"]
 cast_shadow = 1
@@ -606,7 +607,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 shape = SubResource("CylinderShape3D_col_drum")
 
 [node name="ColDrum2" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, 13.7, 5.7, -13.1)
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 14.9, 6.65, -14.3)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/ColDrum2"]
 cast_shadow = 1
@@ -618,7 +619,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 shape = SubResource("CylinderShape3D_col_drum")
 
 [node name="WallStub1" type="StaticBody3D" parent="Landmarks/TempleRuins"]
-transform = Transform3D(0.961262, 0, -0.275637, 0, 1, 0, 0.275637, 0, 0.961262, 14.9, 5.7, -16.7)
+transform = Transform3D(0.961262, 0, 0.275637, 0, 1, 0, -0.275637, 0, 0.961262, 16.0, 6.65, -17.6)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/TempleRuins/WallStub1"]
 cast_shadow = 1
@@ -630,7 +631,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 0)
 shape = SubResource("BoxShape3D_wall_stub")
 
 [node name="TitanHead" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(0.94, 0, 0, 0, 0.94, 0, 0, 0, 0.94, -5.6, 2.81, -3.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0, 3.05, -4.4)
 
 [node name="Sprite3D" type="Sprite3D" parent="Landmarks/TitanHead"]
 material_override = ExtResource("mat_titan_head")
@@ -649,7 +650,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("BoxShape3D_titan")
 
 [node name="GiantSword" type="StaticBody3D" parent="Landmarks"]
-transform = Transform3D(1.008185, -0.195971, 0.218307, 0.200349, 1.030708, 0, -0.214296, 0.041655, 1.027055, -7.1, 4.75, -11.6)
+transform = Transform3D(0.998583, -0.194105, 0.216228, 0.198441, 1.020892, 0, -0.212255, 0.041258, 1.017274, -7.4, 5.7, -11.5)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/GiantSword"]
 cast_shadow = 1
@@ -663,7 +664,7 @@ shape = SubResource("BoxShape3D_sword")
 [node name="Monoliths" type="Node3D" parent="Landmarks"]
 
 [node name="MonolithLeftFront" type="StaticBody3D" parent="Landmarks/Monoliths"]
-transform = Transform3D(0.781446, 0.051192, 0.170488, -0.041869, 0.998630, 0.000000, -0.166101, -0.010881, 0.802081, -11.4, 2.85, -1.8)
+transform = Transform3D(0.860873, -0.139808, -0.232937, 0.125256, 1.029879, 0, 0.230670, -0.037461, 0.869333, -13.2, 2.85, -2.6)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Monoliths/MonolithLeftFront"]
 cast_shadow = 1
@@ -675,7 +676,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 shape = SubResource("BoxShape3D_monolith_tall")
 
 [node name="MonolithLeftBack" type="StaticBody3D" parent="Landmarks/Monoliths"]
-transform = Transform3D(0.950477, -0.033191, -0.309017, 0.034899, 0.999391, 0, 0.308829, -0.010785, 0.951057, -9.4, 2.85, -4.8)
+transform = Transform3D(0.949587, -0.052813, 0.237083, 0.051289, 1.038575, 0, -0.236759, 0.013168, 0.950890, -10.8, 3.8, -8.2)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Monoliths/MonolithLeftBack"]
 cast_shadow = 1
@@ -687,7 +688,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.725, 0)
 shape = SubResource("BoxShape3D_monolith_med")
 
 [node name="MonolithRight" type="StaticBody3D" parent="Landmarks/Monoliths"]
-transform = Transform3D(0.848336, 0.089164, -0.344638, -0.096166, 0.914960, 0.000000, 0.342750, 0.036024, 0.853009, -0.35, 2.85, -1.95)
+transform = Transform3D(0.868450, 0.111268, 0.284296, -0.112120, 0.952844, 0, -0.282177, -0.036153, 0.874972, -0.7, 2.85, -2.6)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/Monoliths/MonolithRight"]
 cast_shadow = 1
@@ -701,10 +702,10 @@ shape = SubResource("BoxShape3D_monolith_tall")
 [node name="Rubble" type="Node3D" parent="Landmarks"]
 
 [node name="Rubble1" type="MeshInstance3D" parent="Landmarks/Rubble"]
-transform = Transform3D(1.041878, 0, 0.553976, 0, 1.18, 0, -0.553976, 0, 1.041878, -2.6, 2.85, -1.4)
+transform = Transform3D(1.334649, -0.183385, -0.498036, 0.296892, 1.367868, 0.234425, 0.482772, -0.334226, 1.232682, -3.2, 2.85, -2.5)
 cast_shadow = 1
 mesh = ExtResource("mesh_rubble_a")
-surface_material_override/0 = ExtResource("mat_ruin_stone")
+surface_material_override/0 = ExtResource("mat_monolith_stone")
 
 [node name="Rubble2" type="MeshInstance3D" parent="Landmarks/Rubble"]
 transform = Transform3D(1.076613, 0, -0.308714, 0, 1.12, 0, 0.308714, 0, 1.076613, -11.9, 2.85, -0.9)
@@ -731,7 +732,7 @@ mesh = ExtResource("mesh_rubble_b")
 surface_material_override/0 = ExtResource("mat_ruin_stone")
 
 [node name="Rubble6" type="MeshInstance3D" parent="Landmarks/Rubble"]
-transform = Transform3D(0.808398, 0, 0.262664, 0, 0.85, 0, -0.262664, 0, 0.808398, 1.2, 5.7, -14.2)
+transform = Transform3D(0.808398, 0, -0.262664, 0, 0.85, 0, 0.262664, 0, 0.808398, 2.4, 6.65, -15.6)
 cast_shadow = 1
 mesh = ExtResource("mesh_rubble_a")
 surface_material_override/0 = ExtResource("mat_ruin_stone")
@@ -788,7 +789,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 shape = SubResource("BoxShape3D_crate")
 
 [node name="Crate3" type="StaticBody3D" parent="Landmarks/CampProps"]
-transform = Transform3D(0.817909, 0, -0.265755, 0, 0.86, 0, 0.265755, 0, 0.817909, -10.65, 2.62, 4.72)
+transform = Transform3D(0.836930, 0, 0.271935, 0, 0.88, 0, -0.271935, 0, 0.836930, -10.55, 2.6, 4.82)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Landmarks/CampProps/Crate3"]
 cast_shadow = 1
@@ -839,7 +840,7 @@ shape = SubResource("BoxShape3D_chest")
 [node name="DistantCoasts" type="Node3D" parent="Landmarks"]
 
 [node name="DistantCoastLeft" type="MeshInstance3D" parent="Landmarks/DistantCoasts"]
-transform = Transform3D(1.122247, 0.000000, 0.324468, 0.000000, 1.320000, 0.000000, -0.364640, 0.000000, 0.998609, -42, -1.7, -45)
+transform = Transform3D(1.160289, 0, 0.355370, 0, 1.38, 0, -0.377001, 0, 1.093715, -46, -1.7, -56)
 cast_shadow = 1
 mesh = ExtResource("mesh_coast_left")
 surface_material_override/0 = ExtResource("mat_distant_grass")
@@ -847,11 +848,11 @@ surface_material_override/1 = ExtResource("mat_distant_cliff")
 surface_material_override/2 = ExtResource("mat_distant_sand")
 
 [node name="DistantCoastRight" type="MeshInstance3D" parent="Landmarks/DistantCoasts"]
-transform = Transform3D(1.083289, 0, -0.173648, 0, 0.9, 0, 0.191013, 0, 0.984808, 95, -1.7, -130)
+transform = Transform3D(1.329490, 0, -0.182331, 0, 0.85, 0, 0.234425, 0, 1.034048, 138, -1.7, -255)
 cast_shadow = 0
 mesh = ExtResource("mesh_coast_right")
-surface_material_override/0 = ExtResource("mat_distant_grass")
-surface_material_override/1 = ExtResource("mat_distant_cliff")
+surface_material_override/0 = ExtResource("mat_distant_horizon_right")
+surface_material_override/1 = ExtResource("mat_distant_horizon_right")
 
 [node name="Campfire" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.24, 1.9, 5.1)
@@ -927,15 +928,15 @@ draw_pass_1 = SubResource("QuadMesh_dust_part")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.51, 1.9, 5.85)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.241922, 0.455527, -0.856721, 0, 0.882948, 0.469472, 0.970296, -0.113576, 0.213604, 0, 8, 0)
-light_color = Color(1, 0.82, 0.54, 1)
-light_energy = 5.2
+transform = Transform3D(0.422618, 0.446288, -0.788811, 0, 0.870356, 0.492424, 0.906308, -0.208107, 0.367828, 0, 8, 0)
+light_color = Color(1, 0.9, 0.7, 1)
+light_energy = 4.85
 light_indirect_energy = 1.25
 light_volumetric_fog_energy = 4.2
 shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.2
-shadow_opacity = 0.72
+shadow_opacity = 0.74
 shadow_blur = 2.1
 directional_shadow_mode = 2
 directional_shadow_split_1 = 0.08
@@ -978,7 +979,7 @@ focus_band_half = 0.19
 far_blur_strength = 0.18
 near_blur_strength = 1.05
 max_blur_px = 3.8
-sun_ray_strength = 0.10
+sun_ray_strength = 0.14
 vignette_intensity = 0.62
 
 [node name="VignetteLayer" type="CanvasLayer" parent="."]

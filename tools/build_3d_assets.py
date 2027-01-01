@@ -2373,7 +2373,7 @@ def _build_closed_terrain_shell(
 
 
 def build_distant_coast_left(path: Path) -> None:
-    """~54 m W x 26 m D x 10.5 m H smooth-top tall terraced headland bluff & curving sandy cove.
+    """~54 m W x 26 m D x 13.5 m H smooth-top tall terraced headland bluff & curving sandy cove.
 
     Surfaces:
       0: grass
@@ -2381,7 +2381,7 @@ def build_distant_coast_left(path: Path) -> None:
       2: sand
     """
     mb = MeshBuilder("grass", uv_scale=0.10)
-    nx, nz = 56, 32
+    nx, nz = 72, 40
     xs = [-27.0 + 54.0 * i / (nx - 1) for i in range(nx)]
     zs = [-13.0 + 26.0 * j / (nz - 1) for j in range(nz)]
 
@@ -2390,41 +2390,43 @@ def build_distant_coast_left(path: Path) -> None:
         return t * t * (3.0 - 2.0 * t)
 
     def step_terrace(raw: float, roll: float) -> float:
-        """Clean stepped rocky terraces descending from ~10.5 m far-left bluff to sandy cove."""
+        """Three crisp stepped rocky terraces descending from ~13.5 m far-left bluff to sandy cove."""
         if raw < 0.06:
             return 0.0
         if raw < 0.21:
-            # Smooth gentle curving sandy cove shoreline (0..0.84 m)
-            return smooth01((raw - 0.06) / 0.15) * 0.84 + roll * 0.04
+            # Smooth gentle curving sandy cove shoreline (0..0.60 m)
+            return smooth01((raw - 0.06) / 0.15) * 0.60 + roll * 0.03
         if raw < 0.245:
-            # Steep rocky coastal riser 1 (0.84 -> 3.10 m, crisp faceted n.y < 0.55)
+            # Steep rocky coastal riser 1 (0.60 -> 3.65 m, crisp faceted n.y < 0.55)
             t = (raw - 0.21) / 0.035
-            return 0.84 + t * 2.26 + roll * 0.10
+            return 0.60 + t * 3.05 + roll * 0.12
         if raw < 0.45:
-            # Smooth rolling lower grassy terrace (3.10 -> 3.75 m)
-            return 3.10 + smooth01((raw - 0.245) / 0.205) * 0.65 + roll * 0.18
+            # Smooth rolling lower grassy terrace (3.65 -> 4.45 m)
+            return 3.65 + smooth01((raw - 0.245) / 0.205) * 0.80 + roll * 0.20
         if raw < 0.488:
-            # Steep rocky riser 2 (3.75 -> 6.20 m, crisp faceted n.y < 0.55)
+            # Steep rocky riser 2 (4.45 -> 7.65 m, crisp faceted n.y < 0.55)
             t = (raw - 0.45) / 0.038
-            return 3.75 + t * 2.45 + roll * 0.12
+            return 4.45 + t * 3.20 + roll * 0.14
         if raw < 0.69:
-            # Smooth rolling mid coastal terrace (6.20 -> 6.95 m)
-            return 6.20 + smooth01((raw - 0.488) / 0.202) * 0.75 + roll * 0.20
+            # Smooth rolling mid coastal terrace (7.65 -> 8.65 m)
+            return 7.65 + smooth01((raw - 0.488) / 0.202) * 1.00 + roll * 0.22
         if raw < 0.728:
-            # Steep upper headland cliff riser 3 (6.95 -> 9.25 m, crisp faceted n.y < 0.55)
+            # Steep upper headland cliff riser 3 (8.65 -> 11.75 m, crisp faceted n.y < 0.55)
             t = (raw - 0.69) / 0.038
-            return 6.95 + t * 2.30 + roll * 0.14
+            return 8.65 + t * 3.10 + roll * 0.16
         if raw < 0.90:
-            # Tall sweeping A1 grassy headland bluff (9.25 -> 10.05 m)
-            return 9.25 + smooth01((raw - 0.728) / 0.172) * 0.80 + roll * 0.22
-        # High far-left A1 crown rising cleanly to ~10.50 m
-        return min(10.50, 10.05 + smooth01((raw - 0.90) / 0.14) * 0.45 + roll * 0.14)
+            # Tall sweeping A1 grassy headland bluff (11.75 -> 12.85 m)
+            return 11.75 + smooth01((raw - 0.728) / 0.172) * 1.10 + roll * 0.24
+        # High far-left A1 crown rising cleanly to ~13.50 m
+        return min(13.50, 12.85 + smooth01((raw - 0.90) / 0.14) * 0.65 + roll * 0.16)
 
     def height_fn(x: float, z: float) -> float:
         u = (x + 27.0) / 54.0  # 0 far-left A1 edge -> 1 right tip behind sword
         v = (z + 13.0) / 26.0  # 0 back horizon -> 1 front sea/cove facing camera
         # Sweeping peninsula mass peaking high on far-left A1 edge and tapering toward B1-B2
-        raw = 1.12 - 0.96 * (u ** 1.02) - 0.62 * (v ** 1.18)
+        raw = 1.16 - 0.96 * (u ** 1.02) - 0.60 * (v ** 1.18)
+        # Extra bluff lift in far-left A1 corner (u < 0.35, v < 0.45)
+        bluff = math.exp(-((u - 0.12) ** 2 / 0.055 + (v - 0.22) ** 2 / 0.058)) * 0.22
         # Dual organic headland spurs curving forward along the bay cliff edge
         prom_a = math.exp(-((u - 0.30) ** 2 / 0.036 + (v - 0.56) ** 2 / 0.048)) * 0.28
         prom_b = math.exp(-((u - 0.58) ** 2 / 0.028 + (v - 0.44) ** 2 / 0.040)) * 0.22
@@ -2441,8 +2443,8 @@ def build_distant_coast_left(path: Path) -> None:
             + 0.30 * math.cos(x * 0.38 - z * 0.30)
             + 0.15 * math.sin(x * 0.62 + z * 0.52)
         )
-        h = step_terrace(raw + prom_a + prom_b - cove + strata_wobble, roll)
-        return max(0.0, min(10.50, h))
+        h = step_terrace(raw + bluff + prom_a + prom_b - cove + strata_wobble, roll)
+        return max(0.0, min(13.50, h))
 
     def mat_fn(fn: Vec3) -> str:
         if fn[1] < -100.0:
@@ -2454,7 +2456,7 @@ def build_distant_coast_left(path: Path) -> None:
         smooth_ny_threshold=0.55, mat_order=("grass", "cliff", "sand"),
     )
     mb.shift_to_y_min(0.0)
-    mb.write_obj(path, "Smooth-top tall terraced coastal headland & curving sandy cove (~54 x 26 x 10.5 m)")
+    mb.write_obj(path, "Smooth-top tall terraced coastal headland & curving sandy cove (~54 x 26 x 13.5 m)")
 
 
 def build_distant_coast_right(path: Path) -> None:

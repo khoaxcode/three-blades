@@ -185,18 +185,20 @@ void fragment() {
 		float wide_sheen = pow(az_align, max(sun_glitter_spread * 0.28, 2.0));
 		float fresnel = pow(1.0 - clamp(-view_dir.y, 0.0, 1.0), 3.0);
 
-		// Lấp lánh hữu cơ theo nhiễu 2D gợn sóng biển (không dùng sọc ridge để tránh vệt scanline ngang)
-		float spark_n1 = value_noise(vec2(world_pos.x * 0.42 + tw * 0.28, world_pos.z * 0.68 - tw * 0.36));
-		float spark_n2 = value_noise(vec2(world_pos.x * 0.95 - tw * 0.22 + 3.7, world_pos.z * 1.15 + tw * 0.24 - 1.9));
+		// Lấp lánh pixel-stepped sắc nét, thưa thoáng trên nền biển xanh slate-teal (khử nhấp nháy ở xa)
+		vec2 gpx = floor(world_pos.xz * 2.2) / 2.2;
+		float spark_n1 = value_noise(vec2(gpx.x * 0.92 + t * 0.38, gpx.y * 1.35 - t * 0.44));
+		float spark_n2 = value_noise(vec2(gpx.x * 1.85 - t * 0.31 + 3.7, gpx.y * 2.15 + t * 0.34 - 1.9));
 		float spark_patch = fbm(vec2(world_pos.x * 0.16 + tw * 0.10, world_pos.z * 0.24 - tw * 0.14));
-		float sparkle = smoothstep(0.50, 0.88, spark_n1 * 0.45 + spark_n2 * 0.30 + spark_patch * 0.25);
-		sparkle *= smoothstep(0.28, 0.72, value_noise(vec2(world_pos.x * 0.26 - tw * 0.15, world_pos.z * 0.32 + tw * 0.12)));
-		float dist_gate = smoothstep(14.0, 46.0, cam_dist);
+		float glint_raw = spark_n1 * 0.48 + spark_n2 * 0.32 + spark_patch * 0.20;
+		float glint_anti_shimmer = 1.0 - smoothstep(120.0, 280.0, cam_dist);
+		float sparkle = smoothstep(0.75, 0.92, glint_raw) * glint_anti_shimmer;
+		float dist_gate = smoothstep(14.0, 44.0, cam_dist);
 
-		float sheen_amt = wide_sheen * (0.18 + 0.30 * fresnel) * dist_gate * sun_glitter_strength;
-		float spark_amt = sun_band * (0.18 + 0.85 * sparkle) * dist_gate * sun_glitter_strength;
-		water_col = mix(water_col, sun_glitter_color.rgb, clamp(sheen_amt * 0.42, 0.0, 0.48));
-		glitter_emit = sun_glitter_color.rgb * (spark_amt * 0.48 + sheen_amt * 0.18);
+		float sheen_amt = wide_sheen * (0.06 + 0.12 * fresnel) * dist_gate * sun_glitter_strength;
+		float spark_amt = (0.30 + 0.70 * sun_band) * sparkle * dist_gate * sun_glitter_strength;
+		water_col = mix(water_col, sun_glitter_color.rgb, clamp(sheen_amt * 0.22, 0.0, 0.18));
+		glitter_emit = sun_glitter_color.rgb * (spark_amt * 0.68 + sheen_amt * 0.10);
 	}
 
 	vec3 final_col = mix(water_col, foam_color.rgb, foam_mask);
@@ -212,6 +214,6 @@ void fragment() {
 
 	ALBEDO = final_col * (0.74 * water_brightness);
 	EMISSION = final_col * (mix(0.24, 0.44, max(foam_mask, h_fade * 0.85)) * water_emission_scale) + warm_glow * 0.38 + glitter_emit * (1.0 - foam_mask * 0.5);
-	ROUGHNESS = mix(0.42, 0.90, foam_mask);
-	SPECULAR = mix(0.28, 0.06, foam_mask);
+	ROUGHNESS = mix(0.78, 0.94, foam_mask);
+	SPECULAR = mix(0.08, 0.02, foam_mask);
 }

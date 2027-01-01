@@ -1,4 +1,4 @@
-﻿[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
 [ext_resource type="Shader" path="res://scripts/distant_coast.gdshader" id="1_sh"]
 [ext_resource type="Texture2D" path="res://assets/textures/cliff_stratified_earth.png" id="2_tex"]
@@ -7,11 +7,12 @@
 render_priority = 0
 shader = ExtResource("1_sh")
 shader_parameter/albedo_tex = ExtResource("2_tex")
-shader_parameter/tint = Color(0.98, 0.86, 0.66, 1)
-shader_parameter/tex_scale = 0.55
+shader_parameter/tint = Color(0.92, 0.8, 0.58, 1)
+shader_parameter/tex_scale = 0.5
 shader_parameter/contrast = 1.45
 shader_parameter/sea_y = -1.6
-shader_parameter/foam_strength = 1
-shader_parameter/haze_amount = 0.5
-shader_parameter/haze_color = Color(0.62, 0.72, 0.66, 1)
-
+shader_parameter/foam_height = 0.32
+shader_parameter/foam_strength = 0.9
+shader_parameter/haze_color = Color(0.66, 0.73, 0.68, 1)
+shader_parameter/haze_amount = 0.42
+shader_parameter/warm_left_haze = 0.28

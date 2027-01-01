@@ -16,9 +16,9 @@ uniform float max_blur_px : hint_range(0.0, 16.0) = 3.8;
 uniform float bokeh_highlight_boost : hint_range(0.0, 1.5) = 0.35;
 
 // Soft diagonal upper-left sun mist veil (complements 3D volumetric fog god rays)
-uniform float sun_ray_strength : hint_range(0.0, 0.45) = 0.065;
-uniform vec2 sun_ray_origin = vec2(0.24, -0.02);
-uniform vec4 sun_ray_color : source_color = vec4(1.0, 0.92, 0.74, 1.0);
+uniform float sun_ray_strength : hint_range(0.0, 0.45) = 0.14;
+uniform vec2 sun_ray_origin = vec2(0.14, -0.04);
+uniform vec4 sun_ray_color : source_color = vec4(1.0, 0.89, 0.62, 1.0);
 
 // Warm espresso diorama edge vignette (asymmetric so top sky edge stays luminous)
 uniform float vignette_intensity : hint_range(0.0, 1.0) = 0.62;
@@ -83,8 +83,9 @@ void fragment() {
 		float shaft1 = 0.5 + 0.5 * sin(ang * 11.0 + TIME * 0.06);
 		float shaft2 = 0.5 + 0.5 * sin(ang * 19.0 - TIME * 0.04 + 1.4);
 		float shafts = pow(shaft1 * 0.65 + shaft2 * 0.35, 1.5);
-		// Broad soft shafts angled down-right over A1-B2 coastal bay & cliffs
-		float radial_falloff = exp(-dist * 1.45) * smoothstep(0.56, 0.02, uv.y);
+		// Broad soft shafts restricted to upper-left quadrant (A1-B2) so D1-F1 sea stays cool slate-teal
+		float left_mask = smoothstep(0.62, 0.08, uv.x);
+		float radial_falloff = exp(-dist * 1.45) * smoothstep(0.56, 0.02, uv.y) * left_mask;
 		float dir_cone = smoothstep(-0.25, 0.30, da.y) * smoothstep(1.35, 0.0, dist);
 		float ray_amt = sun_ray_strength * radial_falloff * dir_cone * (0.50 + 0.50 * shafts);
 		col = col + sun_ray_color.rgb * ray_amt * (1.0 - col * 0.44);

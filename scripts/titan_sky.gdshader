@@ -64,16 +64,20 @@ void sky() {
 	float horizon_t = pow(1.0 - clamp(max(y, 0.0), 0.0, 1.0), 3.4);
 	vec3 sky_col = mix(sky_zenith_color, sky_horizon_color, horizon_t);
 
-	// Soft painterly coastal clouds (visible in the low y ∈ [0.00, 0.032] horizon sky band)
+	// Soft painterly coastal cumulus clouds mapped in spherical horizon-band coordinates
+	// so luminous puffs read clearly inside the narrow visible strip y in [0.001, 0.045] behind the temple
 	if (y > 0.0002) {
-		vec2 cuv = dir.xz / (y + 0.08) * 0.48 + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.35);
-		float n = fbm(cuv);
-		float cloud_mask = smoothstep(0.46 - cloud_coverage * 0.28, 0.72 - cloud_coverage * 0.18, n);
-		cloud_mask *= smoothstep(0.0005, 0.010, y) * smoothstep(0.75, 0.14, y);
-		float puff_top = smoothstep(0.36, 0.68, n);
-		float lit = clamp(smoothstep(0.25, 0.85, sdot) * 0.42 + puff_top * 0.58, 0.0, 1.0);
+		float az = atan(dir.x, -dir.z);
+		vec2 cuv = vec2(az * 3.6 + TIME * cloud_speed, y * 36.0);
+		float n = fbm(cuv) * 0.65 + fbm(cuv * 2.1 + vec2(3.7, -1.2)) * 0.35;
+		float bank = smoothstep(-0.48, 0.08, az) * smoothstep(0.62, 0.18, az);
+		float cov = mix(cloud_coverage * 0.58, min(cloud_coverage * 1.25, 0.88), bank);
+		float cloud_mask = smoothstep(0.50 - cov * 0.30, 0.70 - cov * 0.18, n);
+		cloud_mask *= smoothstep(0.0005, 0.008, y) * smoothstep(0.18, 0.035, y);
+		float puff_top = smoothstep(0.38, 0.70, n) * (0.65 + 0.35 * smoothstep(0.002, 0.035, y));
+		float lit = clamp(smoothstep(0.20, 0.82, sdot) * 0.34 + puff_top * 0.66, 0.0, 1.0);
 		vec3 ccol = mix(cloud_shadow_color, cloud_color, lit);
-		sky_col = mix(sky_col, ccol, cloud_mask * 0.82);
+		sky_col = mix(sky_col, ccol, cloud_mask * (0.72 + 0.22 * bank));
 	}
 
 	// Luminous coastal sun haze & cloud-break glow (upper center-left)
