@@ -1,6 +1,7 @@
-[gd_resource type="Environment" load_steps=4 format=3]
+[gd_resource type="Environment" load_steps=5 format=3]
 
 [ext_resource type="Shader" path="res://scripts/titan_sky.gdshader" id="1_sky_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/titan_backdrop.png" id="2_backdrop_tex"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_titan_sky"]
 shader = ExtResource("1_sky_shader")
@@ -19,6 +20,16 @@ shader_parameter/cloud_coverage = 0.58
 shader_parameter/cloud_speed = 0.008
 shader_parameter/headland_color = Color(0.31, 0.37, 0.28, 1)
 shader_parameter/headland_opacity = 0.0
+shader_parameter/use_backdrop_tex = true
+shader_parameter/backdrop_tex = ExtResource("2_backdrop_tex")
+shader_parameter/backdrop_horizon_v = 0.246
+shader_parameter/backdrop_yaw_center = -0.05236
+shader_parameter/backdrop_h_span = 1.24
+shader_parameter/backdrop_sky_v_top = 0.04
+shader_parameter/backdrop_sky_elev_max = 0.022
+shader_parameter/backdrop_sea_v_bot = 0.96
+shader_parameter/backdrop_sea_elev_min = -0.34
+shader_parameter/backdrop_exposure = 0.94
 
 [sub_resource type="Sky" id="Sky_hd2d"]
 sky_material = SubResource("ShaderMaterial_titan_sky")
@@ -32,11 +43,11 @@ ambient_light_sky_contribution = 0.24
 ambient_light_energy = 0.095
 reflected_light_source = 2
 tonemap_mode = 2
-tonemap_exposure = 0.76
+tonemap_exposure = 0.74
 tonemap_white = 8.0
 ssao_enabled = true
 ssao_radius = 1.45
-ssao_intensity = 4.1
+ssao_intensity = 4.4
 ssao_power = 1.85
 ssao_detail = 0.72
 ssao_horizon = 0.06
@@ -62,7 +73,7 @@ fog_light_energy = 0.68
 fog_sun_scatter = 0.36
 fog_density = 0.065
 fog_aerial_perspective = 0.65
-fog_sky_affect = 0.05
+fog_sky_affect = 0.0
 fog_depth_curve = 1.25
 fog_depth_begin = 62.0
 fog_depth_end = 290.0
@@ -76,7 +87,7 @@ volumetric_fog_anisotropy = 0.78
 volumetric_fog_length = 96.0
 volumetric_fog_detail_spread = 1.6
 volumetric_fog_ambient_inject = 0.04
-volumetric_fog_sky_affect = 0.08
+volumetric_fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_brightness = 1.0
 adjustment_contrast = 1.0

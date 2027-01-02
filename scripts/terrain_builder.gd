@@ -1413,6 +1413,7 @@ func _emit_craggy_cliff_seg(
 	var prev1 := ct1
 	var prev_ao := 0.56
 	var prev_wet := _water_wetness(y_top, is_sea_drop)
+	var prev_d := 0.0
 
 	for step in range(1, v_steps + 1):
 		var frac := float(step) / float(v_steps)
@@ -1448,17 +1449,21 @@ func _emit_craggy_cliff_seg(
 
 		var cur_ao := clampf(lerpf(0.56, 0.98, clampf(frac * 2.2, 0.0, 1.0)), 0.56, 1.0)
 		var cur_wet := _water_wetness(minf(cur_y0, cur_y1), is_sea_drop)
+		var cur_d0 := clampf((y_top - cur_y0) / 4.0, 0.0, 1.0)
+		var cur_d1 := clampf((y_top - cur_y1) / 4.0, 0.0, 1.0)
 
-		var c_top := Color(prev_ao, 0.0, prev_wet, 1.0)
-		var c_bot := Color(cur_ao, 0.0, cur_wet, 1.0)
+		var c_top := Color(prev_ao, 0.0, prev_wet, prev_d)
+		var c_bot0 := Color(cur_ao, 0.0, cur_wet, cur_d0)
+		var c_bot1 := Color(cur_ao, 0.0, cur_wet, cur_d1)
 
-		_add_tri_flat(st, prev0, prev1, cur1, c_top, c_top, c_bot)
-		_add_tri_flat(st, prev0, cur1, cur0, c_top, c_bot, c_bot)
+		_add_tri_flat(st, prev0, prev1, cur1, c_top, c_top, c_bot1)
+		_add_tri_flat(st, prev0, cur1, cur0, c_top, c_bot1, c_bot0)
 
 		prev0 = cur0
 		prev1 = cur1
 		prev_ao = cur_ao
 		prev_wet = cur_wet
+		prev_d = maxf(cur_d0, cur_d1)
 
 
 func _water_wetness(y: float, is_sea_drop: bool) -> float:

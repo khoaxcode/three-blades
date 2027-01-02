@@ -26,6 +26,18 @@ uniform float cloud_speed : hint_range(0.0, 0.1) = 0.008;
 uniform vec3 headland_color : source_color = vec3(0.36, 0.42, 0.32);
 uniform float headland_opacity : hint_range(0.0, 1.0) = 0.0;
 
+// Optional painted panoramic backdrop locked mathematically to horizon (elev = 0.0)
+uniform bool use_backdrop_tex = false;
+uniform sampler2D backdrop_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform float backdrop_horizon_v : hint_range(0.05, 0.65) = 0.246;
+uniform float backdrop_yaw_center = -0.05236;
+uniform float backdrop_h_span = 1.24;
+uniform float backdrop_sky_v_top = 0.04;
+uniform float backdrop_sky_elev_max = 0.045;
+uniform float backdrop_sea_v_bot = 0.96;
+uniform float backdrop_sea_elev_min = -0.40;
+uniform float backdrop_exposure : hint_range(0.3, 2.5) = 1.0;
+
 float hash21(vec2 p) {
 	p = fract(p * vec2(127.1, 311.7));
 	p += dot(p, p + 34.5);
@@ -57,7 +69,21 @@ float fbm(vec2 p) {
 void sky() {
 	vec3 dir = normalize(EYEDIR);
 	float y = dir.y;
-	vec3 sdir = normalize(sun_glow_dir);
+	if (use_backdrop_tex) {
+		float az = atan(dir.x, -dir.z);
+		float elev = asin(clamp(y, -1.0, 1.0));
+		float u = clamp(0.5 + (az - backdrop_yaw_center) / backdrop_h_span, 0.002, 0.998);
+		float v = backdrop_horizon_v;
+		if (elev >= 0.0) {
+			v = mix(backdrop_horizon_v, backdrop_sky_v_top, clamp(elev / max(backdrop_sky_elev_max, 0.005), 0.0, 1.0));
+		} else {
+			v = mix(backdrop_horizon_v, backdrop_sea_v_bot, clamp(elev / min(backdrop_sea_elev_min, -0.05), 0.0, 1.0));
+		}
+		vec3 bg_col = texture(backdrop_tex, vec2(u, v)).rgb * backdrop_exposure;
+		float low_fade = smoothstep(-0.68, -0.46, elev);
+		COLOR = mix(ground_bottom_color, bg_col, low_fade);
+	} else {
+		vec3 sdir = normalize(sun_glow_dir);
 	float sdot = max(dot(dir, sdir), 0.0);
 
 	// Base sky vertical gradient with misty bright horizon
@@ -106,5 +132,6 @@ void sky() {
 	vec3 ground_col = mix(ground_bottom_color, ground_horizon_color, ground_t);
 	float blend_y = smoothstep(-0.22, -0.10, y);
 
-	COLOR = mix(ground_col, sky_col, blend_y) * sky_energy;
+		COLOR = mix(ground_col, sky_col, blend_y) * sky_energy;
+	}
 }

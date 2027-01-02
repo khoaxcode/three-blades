@@ -28,6 +28,10 @@ uniform float horizon_fade_start : hint_range(20.0, 300.0) = 90.0;
 uniform float horizon_fade_end : hint_range(60.0, 600.0) = 320.0;
 uniform vec4 horizon_color : source_color = vec4(0.76, 0.78, 0.74, 1.0);
 uniform float horizon_fade_strength : hint_range(0.0, 1.0) = 0.0;
+// Hòa tan biển 3D mượt vào nền tranh vẽ (mặc định = 0.0 cho dòng sông khu chợ)
+uniform float backdrop_blend_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float backdrop_fade_start = 3.0;
+uniform float backdrop_fade_end = 11.5;
 uniform float water_brightness : hint_range(0.2, 1.5) = 1.0;
 uniform float water_emission_scale : hint_range(0.0, 1.5) = 1.0;
 uniform float cloud_shadow_strength : hint_range(0.0, 0.6) = 0.0;
@@ -216,4 +220,8 @@ void fragment() {
 	EMISSION = final_col * (mix(0.24, 0.44, max(foam_mask, h_fade * 0.85)) * water_emission_scale) + warm_glow * 0.38 + glitter_emit * (1.0 - foam_mask * 0.5);
 	ROUGHNESS = mix(0.78, 0.94, foam_mask);
 	SPECULAR = mix(0.08, 0.02, foam_mask);
+	if (backdrop_blend_strength > 0.001) {
+		float shore_alpha = 1.0 - smoothstep(backdrop_fade_start, backdrop_fade_end, shore_d) * backdrop_blend_strength;
+		ALPHA = clamp(max(shore_alpha, foam_mask), 0.0, 1.0);
+	}
 }

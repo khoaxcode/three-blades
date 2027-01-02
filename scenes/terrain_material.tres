@@ -2,7 +2,7 @@
 
 [ext_resource type="Shader" path="res://scripts/terrain_triplanar.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://assets/textures/grass_coastal_olive.png" id="2_grass"]
-[ext_resource type="Texture2D" path="res://assets/textures/cliff_stratified_earth.png" id="3_cliff"]
+[ext_resource type="Texture2D" path="res://assets/textures/cliff_layered_lip.png" id="3_cliff"]
 [ext_resource type="Texture2D" path="res://assets/textures/path_golden_sand.png" id="4_path"]
 
 [resource]
@@ -11,7 +11,7 @@ shader = ExtResource("1_shader")
 shader_parameter/base_color = Color(1, 1, 1, 1)
 shader_parameter/grass_tint = Color(0.68, 0.76, 0.3, 1)
 shader_parameter/path_tint = Color(0.86, 0.8, 0.6, 1)
-shader_parameter/cliff_tint = Color(0.8, 0.58, 0.32, 1)
+shader_parameter/cliff_tint = Color(1, 0.96, 0.88, 1)
 shader_parameter/grass_tex = ExtResource("2_grass")
 shader_parameter/cliff_tex = ExtResource("3_cliff")
 shader_parameter/path_tex = ExtResource("4_path")
@@ -23,6 +23,10 @@ shader_parameter/grass_variation_strength = 0.24
 shader_parameter/path_width = 0.82
 shader_parameter/path_edge_noise = 0.28
 shader_parameter/path_softness = 0.34
+shader_parameter/use_layered_cliff = true
+shader_parameter/cliff_strip_width = 6.0
+shader_parameter/cliff_strip_height = 3.375
+shader_parameter/cliff_v_top = 0.08
 shader_parameter/cloud_shadow_strength = 0.34
 shader_parameter/cloud_shadow_scale = 0.052
 shader_parameter/cloud_shadow_speed = Vector2(0.45, 0.16)

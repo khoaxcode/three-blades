@@ -29,6 +29,10 @@ uniform float path_softness : hint_range(0.05, 0.8) = 0.32;
 // Bản đồ khoảng cách đường đất sinh tự động từ heightmap text (tắt mặc định để tương thích ngược)
 uniform bool use_path_map = false;
 uniform bool use_vertex_flags = true;
+uniform bool use_layered_cliff = false;
+uniform float cliff_strip_width = 6.0;
+uniform float cliff_strip_height = 3.375;
+uniform float cliff_v_top = 0.08;
 uniform sampler2D path_dist_tex : filter_linear, repeat_disable;
 uniform vec4 terrain_bounds = vec4(-20.0, -20.0, 40.0, 40.0);
 uniform float path_dist_max = 4.0;
@@ -152,8 +156,19 @@ void fragment() {
 	float path_grit = 1.0 + grit_mid * 0.16 + grit_fine * 0.12;
 	float pebble_speck = smoothstep(0.74, 0.90, value_noise(world_pos.xz * 26.0 + vec2(21.4, -7.8))) * grit_fine_fade;
 	path_col = path_col * path_grit * mix(vec3(1.0), vec3(0.84, 0.79, 0.70), pebble_speck * 0.42);
-	vec3 cliff_x = sample_pixel_aa(cliff_tex, vec2(world_pos.z, -world_pos.y) * uv_scale);
-	vec3 cliff_z = sample_pixel_aa(cliff_tex, vec2(world_pos.x, -world_pos.y) * uv_scale);
+	vec3 cliff_x;
+	vec3 cliff_z;
+	if (use_layered_cliff) {
+		float depth_m = v_color.a * 4.0;
+		float v_raw = cliff_v_top + depth_m / max(cliff_strip_height, 0.25);
+		// Keep thin grass lip pinned to top edge; wrap taller drops cleanly inside rock strata
+		float v_cliff = (v_raw <= 0.98) ? v_raw : 0.44 + fract((v_raw - 0.98) / 0.54) * 0.54;
+		cliff_x = sample_pixel_aa(cliff_tex, vec2(world_pos.z / max(cliff_strip_width, 0.5), v_cliff));
+		cliff_z = sample_pixel_aa(cliff_tex, vec2(world_pos.x / max(cliff_strip_width, 0.5), v_cliff));
+	} else {
+		cliff_x = sample_pixel_aa(cliff_tex, vec2(world_pos.z, -world_pos.y) * uv_scale);
+		cliff_z = sample_pixel_aa(cliff_tex, vec2(world_pos.x, -world_pos.y) * uv_scale);
+	}
 	float side_blend = smoothstep(0.42, 0.58, n.x / max(n.x + n.z, 0.001));
 	vec3 cliff_col = mix(cliff_z, cliff_x, side_blend) * cliff_tint.rgb;
 
@@ -197,6 +212,9 @@ void fragment() {
 	float wetness = 0.0;
 	if (use_path_map && use_vertex_flags) {
 		ao = clamp(v_color.r, 0.24, 1.0);
+		if (use_layered_cliff) {
+			ao = mix(ao, mix(0.76, 1.0, ao), 1.0 - top_mask);
+		}
 		float lip_mask = step(0.5, v_color.g);
 		top_mask = max(top_mask, lip_mask);
 		path_mask *= (1.0 - lip_mask);
